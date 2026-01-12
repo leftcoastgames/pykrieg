@@ -4,11 +4,11 @@ Pykrieg - A Pythonic wargame engine for Guy Debord's Le Jeu de la Guerre.
 This package is currently in early development. Check back soon for updates!
 """
 
-__version__ = "0.1.4"
+__version__ = "0.1.5"
 __author__ = "corey"
 __license__ = "GPL-3.0"
 
-from . import board, combat, constants, fen, movement, types
+from . import board, combat, console, constants, fen, movement, types
 from .board import Board
 from .combat import (
     CombatOutcome,
@@ -58,6 +58,7 @@ __all__ = [
     'types',
     'movement',
     'turn',
+    'console',
     'Board',
     'Fen',
     'Unit',
@@ -90,4 +91,8 @@ __all__ = [
     'validate_turn_action',
     'can_end_turn',
     'get_turn_summary',
+    'console',
+    'BoardDisplay',
+    'DisplayMode',
+    'ConsoleGame',
 ]
