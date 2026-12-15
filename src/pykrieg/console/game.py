@@ -102,7 +102,7 @@ class ConsoleGame:
             "",
             "╔══════════════════════════════════════════════════╗",
             "║                                                  ║",
-            "║        PYKRIEG - Console Interface v0.3.0        ║",
+            "║        PYKRIEG - Console Interface v0.4.0        ║",
             "║         Guy Debord's Le Jeu de la Guerre         ║",
             "║                                                  ║",
             "╚══════════════════════════════════════════════════╝",
@@ -722,22 +722,27 @@ class ConsoleGame:
             # Check for enemy arsenal destruction
             if arsenal_destroyed:
                 message += "\nENEMY ARSENAL DESTROYED!"
-                message += "\nThis counts as your attack. Turn ending."
 
-                # End turn immediately
-                captured_units = self.board.end_turn()
-                message += f"\nTurn ended. Now {self.board.turn}'s turn."
-
-                # Display capture notifications for units with no valid retreat
-                if captured_units:
-                    for cap_row, cap_col, cap_unit, cap_reason in captured_units:
-                        cap_coord = self.board.tuple_to_spreadsheet(cap_row, cap_col)
-                        cap_type = getattr(cap_unit, 'unit_type', 'Unit')
-                        message += f"\n{cap_type} at {cap_coord} captured ({cap_reason})"
-
-                # Display victory message if game over
                 if self.board.is_game_over():
+                    # The second arsenal was taken: there is no turn to end
                     message += "\n\n" + self._format_victory_message()
+                else:
+                    message += "\nThis counts as your attack. Turn ending."
+
+                    # End turn immediately
+                    captured_units = self.board.end_turn()
+                    message += f"\nTurn ended. Now {self.board.turn}'s turn."
+
+                    # Display capture notifications for units with no valid retreat
+                    if captured_units:
+                        for cap_row, cap_col, cap_unit, cap_reason in captured_units:
+                            cap_coord = self.board.tuple_to_spreadsheet(cap_row, cap_col)
+                            cap_type = getattr(cap_unit, 'unit_type', 'Unit')
+                            message += f"\n{cap_type} at {cap_coord} captured ({cap_reason})"
+
+                    # Display victory message if game over
+                    if self.board.is_game_over():
+                        message += "\n\n" + self._format_victory_message()
 
                 # Update curses input board reference
                 if self.curses_input:
@@ -845,19 +850,22 @@ class ConsoleGame:
             message += f"Defense Power: {result['defense_power']}"
 
             # Auto-advance to next turn after attack
-            captured_units = self.board.end_turn()
-            message += f"\n\nTurn ended. Now {self.board.turn}'s turn."
-
-            # Display capture notifications for units with no valid retreat
-            if captured_units:
-                for cap_row, cap_col, cap_unit, cap_reason in captured_units:
-                    cap_coord = self.board.tuple_to_spreadsheet(cap_row, cap_col)
-                    cap_type = getattr(cap_unit, 'unit_type', 'Unit')
-                    message += f"\n{cap_type} at {cap_coord} captured ({cap_reason})"
-
-            # Display victory message if game over
             if self.board.is_game_over():
                 message += "\n\n" + self._format_victory_message()
+            else:
+                captured_units = self.board.end_turn()
+                message += f"\n\nTurn ended. Now {self.board.turn}'s turn."
+
+                # Display capture notifications for units with no valid retreat
+                if captured_units:
+                    for cap_row, cap_col, cap_unit, cap_reason in captured_units:
+                        cap_coord = self.board.tuple_to_spreadsheet(cap_row, cap_col)
+                        cap_type = getattr(cap_unit, 'unit_type', 'Unit')
+                        message += f"\n{cap_type} at {cap_coord} captured ({cap_reason})"
+
+                # Display victory message if game over
+                if self.board.is_game_over():
+                    message += "\n\n" + self._format_victory_message()
 
             # Update curses input board reference
             if self.curses_input:
@@ -970,7 +978,6 @@ class ConsoleGame:
             # Auto-advance turn after pass
             captured_units = self.board.end_turn()
             message += f"\nTurn ended. Now {self.board.turn}'s turn."
-
             # Display capture notifications for units with no valid retreat
             if captured_units:
                 for cap_row, cap_col, cap_unit, cap_reason in captured_units:
@@ -1177,22 +1184,19 @@ class ConsoleGame:
                         print(message)
                         input("Press Enter to continue...")
 
-                    # Load board state only
-                    from ..fen import Fen
-                    with open(filename) as f:
-                        content = f.read()
-                        # Extract FEN from JSON if possible, otherwise use board_info.fen
-                        import json
-                        try:
-                            json_data = json.loads(content)
-                            fen_string = json_data.get('board_info', {}).get('fen', '')
-                            if fen_string:
-                                self.board = Fen.fen_to_board(fen_string)
-                            else:
-                                raise ValueError("No FEN in KFEN document")
-                        except json.JSONDecodeError:
-                            # Not valid JSON, try as plain FEN
-                            self.board = Fen.fen_to_board(content)
+                    # Load board state and game state only, without the
+                    # history, under the same checks as a full load
+                    from ..kfen import KFENDocument
+                    state_only = KFENDocument(
+                        kfen_version=document.kfen_version,
+                        metadata=document.metadata,
+                        board_info=document.board_info,
+                        game_state=document.game_state,
+                        turn_history=[],
+                        undo_redo=document.undo_redo,
+                        rules=document.rules,
+                    )
+                    self.board = reconstruct_board_from_history(state_only)
                 else:
                     # Valid history - full reconstruction
                     self.board = reconstruct_board_from_history(document)
@@ -1216,9 +1220,6 @@ class ConsoleGame:
 
             # After loading, enable networks
             self.board.enable_networks()
-
-            # Clear undo/redo history after load
-            self.board._undo_redo_manager.clear()
 
             # Update curses input board reference
             if self.curses_input:

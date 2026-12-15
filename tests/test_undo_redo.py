@@ -8,7 +8,16 @@ import pytest
 
 from pykrieg.board import Board
 from pykrieg.constants import PLAYER_NORTH, PLAYER_SOUTH
-from pykrieg.undo_redo import AttackAction, MoveAction, TurnBoundary, UndoRedoManager
+from pykrieg.undo_redo import (
+    AttackAction,
+    MoveAction,
+    PassAction,
+    PhaseChange,
+    TurnBoundary,
+    UndoRedoManager,
+)
+
+from .support import ongoing_board
 
 
 class TestUndoRedoManager:
@@ -85,7 +94,7 @@ class TestUndoRedoManager:
 
     def test_redo_stack_cleared_on_new_action(self):
         """Test that redo stack is cleared when new action is recorded."""
-        board = Board()
+        board = ongoing_board()
         manager = board._undo_redo_manager
 
         # Make a move
@@ -229,7 +238,7 @@ class TestUndoRedoManager:
 
     def test_undo_multiple(self):
         """Test undoing multiple actions at once."""
-        board = Board()
+        board = ongoing_board()
         manager = board._undo_redo_manager
 
         # Make 3 moves with non-overlapping positions
@@ -253,7 +262,7 @@ class TestUndoRedoManager:
 
     def test_redo_multiple(self):
         """Test redoing multiple actions at once."""
-        board = Board()
+        board = ongoing_board()
         manager = board._undo_redo_manager
 
         # Make a move and undo it
@@ -341,7 +350,7 @@ class TestBoardUndoRedoIntegration:
 
     def test_undo_multiple(self):
         """Test Board.undo() with count parameter."""
-        board = Board()
+        board = ongoing_board()
 
         # Make 3 moves with non-overlapping positions
         # Move 0: (0,0) -> (1,1)
@@ -374,7 +383,7 @@ class TestBoardUndoRedoIntegration:
 
     def test_redo(self):
         """Test Board.redo() method."""
-        board = Board()
+        board = ongoing_board()
 
         # Make a move
         board.create_and_place_unit(5, 10, 'INFANTRY', PLAYER_NORTH)
@@ -396,7 +405,7 @@ class TestBoardUndoRedoIntegration:
 
     def test_redo_multiple(self):
         """Test Board.redo() with count parameter."""
-        board = Board()
+        board = ongoing_board()
 
         # Make 3 moves with non-overlapping positions
         board.create_and_place_unit(0, 0, 'INFANTRY', PLAYER_NORTH)
@@ -480,7 +489,7 @@ class TestBoardUndoRedoIntegration:
 
     def test_undo_turn_boundary_restores_state(self):
         """Test that undoing a turn boundary properly restores turn state."""
-        board = Board()
+        board = ongoing_board()
 
         # Make a move
         board.create_and_place_unit(5, 10, 'INFANTRY', PLAYER_NORTH)
@@ -512,31 +521,35 @@ class TestBoardUndoRedoIntegration:
         assert board._moved_units == initial_moved_units
         assert board._moves_made == initial_moves_made
 
-    def test_network_marked_dirty_after_undo(self):
-        """Test that network is marked dirty after undo."""
-        board = Board()
+    def test_network_up_to_date_after_undo(self):
+        """Test that the network matches the position again after an undo.
+
+        Every accepted action, undo and redo among them, ends with the victory
+        check, which needs the network and so brings it up to date.
+        """
+        board = ongoing_board(arsenals=True)
+        # The moving unit starts on a line of its arsenal, so it is online
+        board.set_arsenal(5, 5, PLAYER_NORTH)
         board.enable_networks()
 
-        # Initially network is calculated
-        assert board._network_calculated is True
+        # Make a move: the unit leaves the lines of its arsenal
+        board.create_and_place_unit(5, 10, 'INFANTRY', PLAYER_NORTH)
+        assert board.is_unit_online(5, 10, PLAYER_NORTH) is True
+        board.make_turn_move(5, 10, 6, 11)
+        assert board.is_unit_online(6, 11, PLAYER_NORTH) is False
+
+        # Undo
+        board.undo()
+
+        # The network is clean and describes the restored position
         assert board._network_dirty is False
+        assert board.get_unit(5, 10) is not None
+        assert board.is_unit_online(5, 10, PLAYER_NORTH) is True
 
-        # Make a move
-        board.create_and_place_unit(5, 10, 'INFANTRY', PLAYER_NORTH)
-        board.make_turn_move(5, 10, 6, 11)
-
-        # Network is marked dirty by movement
-        assert board._network_dirty is True
-
-        # Undo
-        board.undo()
-
-        # Network should still be dirty after undo
-        assert board._network_dirty is True
-
-    def test_network_marked_dirty_after_redo(self):
-        """Test that network is marked dirty after redo."""
-        board = Board()
+    def test_network_up_to_date_after_redo(self):
+        """Test that the network matches the position again after a redo."""
+        board = ongoing_board(arsenals=True)
+        board.set_arsenal(5, 5, PLAYER_NORTH)
         board.enable_networks()
 
         # Make a move
@@ -545,12 +558,16 @@ class TestBoardUndoRedoIntegration:
 
         # Undo
         board.undo()
+        assert board.is_unit_online(5, 10, PLAYER_NORTH) is True
 
         # Redo
         board.redo()
 
-        # Network should be dirty after redo
-        assert board._network_dirty is True
+        # The redo replays the move through the validator, which recalculates
+        # the network: it is clean and describes the redone position
+        assert board._network_dirty is False
+        assert board.get_unit(6, 11) is not None
+        assert board.is_unit_online(6, 11, PLAYER_NORTH) is False
 
 
 class TestActionRecording:
@@ -599,8 +616,8 @@ class TestActionRecording:
         """Test that make_turn_attack records an action."""
         board = Board()
 
-        # Place attacker and defender
-        board.create_and_place_unit(5, 10, 'INFANTRY', PLAYER_NORTH)
+        # Place attacker and defender, the defender within infantry range
+        board.create_and_place_unit(8, 13, 'INFANTRY', PLAYER_NORTH)
         board.create_and_place_unit(10, 15, 'INFANTRY', PLAYER_SOUTH)
 
         # Switch to battle phase
@@ -609,19 +626,35 @@ class TestActionRecording:
         # Make attack
         board.make_turn_attack(10, 15)
 
-        # Action should be recorded
+        # Both the switch to the battle phase and the attack are recorded
         assert board.can_undo() is True
-        assert len(board._undo_redo_manager.undo_stack) == 1
+        assert len(board._undo_redo_manager.undo_stack) == 2
 
-        action = board._undo_redo_manager.undo_stack[0]
+        assert isinstance(board._undo_redo_manager.undo_stack[0], PhaseChange)
+        action = board._undo_redo_manager.undo_stack[1]
         assert isinstance(action, AttackAction)
         assert action.target_pos == (10, 15)
         assert action.attacker == PLAYER_NORTH
         assert action.outcome in ('CAPTURE', 'RETREAT', 'FAIL')
 
+    def test_pass_attack_records_action(self):
+        """Test that pass_attack records the spent attack for undo."""
+        board = ongoing_board()
+
+        # Switch to battle phase and pass
+        board.switch_to_battle_phase()
+        board.pass_attack()
+
+        # Both the switch to the battle phase and the pass are recorded
+        assert len(board._undo_redo_manager.undo_stack) == 2
+        assert isinstance(board._undo_redo_manager.undo_stack[0], PhaseChange)
+        action = board._undo_redo_manager.undo_stack[1]
+        assert isinstance(action, PassAction)
+        assert action.attacker == PLAYER_NORTH
+
     def test_end_turn_records_action(self):
         """Test that end_turn records a turn boundary action."""
-        board = Board()
+        board = ongoing_board()
 
         # Make a move
         board.create_and_place_unit(5, 10, 'INFANTRY', PLAYER_NORTH)
@@ -642,7 +675,7 @@ class TestActionRecording:
 
     def test_multiple_actions_recorded_correctly(self):
         """Test that multiple actions are recorded in correct order."""
-        board = Board()
+        board = ongoing_board()
 
         # Make 3 moves
         board.create_and_place_unit(0, 0, 'INFANTRY', PLAYER_NORTH)
@@ -776,7 +809,7 @@ class TestArsenalDestructionUndo:
 
     def test_undo_arsenal_destruction(self):
         """Test undoing arsenal destruction via move."""
-        board = Board()
+        board = ongoing_board()
         # Place enemy arsenal (in SOUTH territory) close to NORTH territory
         board.set_arsenal(11, 10, PLAYER_SOUTH)
 
@@ -804,7 +837,7 @@ class TestArsenalDestructionUndo:
 
     def test_redo_arsenal_destruction(self):
         """Test redoing arsenal destruction."""
-        board = Board()
+        board = ongoing_board()
         # Place enemy arsenal (in SOUTH territory) close to NORTH territory
         board.set_arsenal(11, 10, PLAYER_SOUTH)
 
@@ -831,7 +864,7 @@ class TestRetreatTrackingUndo:
 
     def test_undo_retreat_move(self):
         """Test undoing a retreat move."""
-        board = Board()
+        board = ongoing_board()
         # Switch to SOUTH turn
         board._turn = PLAYER_SOUTH
 
@@ -856,7 +889,7 @@ class TestRetreatTrackingUndo:
 
     def test_redo_retreat_move(self):
         """Test redoing a retreat move."""
-        board = Board()
+        board = ongoing_board()
         # Switch to SOUTH turn
         board._turn = PLAYER_SOUTH
 
@@ -885,7 +918,7 @@ class TestMultiTurnUndo:
 
     def test_undo_multiple_turns(self):
         """Test undoing past multiple turn boundaries."""
-        board = Board()
+        board = ongoing_board()
         # Make two moves in turn 1 (NORTH) with different units
         board.create_and_place_unit(0, 0, 'INFANTRY', PLAYER_NORTH)
         board.make_turn_move(0, 0, 1, 1)
@@ -911,7 +944,7 @@ class TestMultiTurnUndo:
 
     def test_redo_multiple_turns(self):
         """Test redoing multiple turn boundaries."""
-        board = Board()
+        board = ongoing_board()
         # Play two turns
         board.create_and_place_unit(0, 0, 'INFANTRY', PLAYER_NORTH)
         board.make_turn_move(0, 0, 1, 1)

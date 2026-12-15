@@ -7,6 +7,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - Unreleased
+
+Phase 0 of the rules conformance plan: every rule the plan marked as deviating
+is corrected, each ambiguous rule has a user-toggleable option, and
+`tests/test_conformance.py` holds one named test per rule.
+
+Relative to 0.3.0 three changes are visible to callers: `Board()` now starts
+with `adjacency_relay_propagation` off (pass
+`Board(adjacency_relay_propagation=True)` for the old reading); `end_turn()`
+and `switch_to_battle_phase()` raise `IllegalActionError` where they used to
+return silently; and victory is judged after every action instead of only at
+the end of a turn.
+
+### Fixed
+- Mountains block fire, for attack and defence alike.
+- Cavalry is unaffected by the pass and fortress bonuses (rule 2).
+- The default position carries the classic terrain (mountain 11N, fortresses 15L and 23O).
+- Units out of communication can neither move nor attack.
+- Communication runs on along adjacency, from unit to unit.
+- An attack adds the strength of every unit that fires.
+- Cavalry charges neither a target on a pass or in a fortress, nor from a fortress.
+- A target out of range cannot be attacked.
+- A relay may enter an enemy arsenal without taking it; any other unit takes it,
+  and that is the turn's attack.
+- A dislodged unit retreats first, and the retreat is its move.
+- Victory is judged after every action, not only at the end of a turn.
+- `end_turn()` and `switch_to_battle_phase()` raise `IllegalActionError` instead
+  of returning silently.
+- The save file shipped with the console
+  (`src/pykrieg/console/default_starting_position.kfen`) loads again.
+- A unit that has retreated this turn cannot attack in the same turn.
+- Undo of a phase switch, of a pass and of a whole turn gives back the position
+  from before that action, and a unit is the same object again after an undo.
+- A game saved as KFEN keeps its history, its rule options and a retreat the side
+  to move still owes, so undo works after the file is loaded.
+- A unit dislodged but not destroyed keeps its "adds no attack power" mark
+  through a KFEN save (`dislodged_units`). The plain FEN writer refuses such a
+  position and names KFEN as the format to use.
+- Console messages name the reason a move was refused. The help text, the
+  docstrings and the "Invalid move format" hint show coordinates in the order the
+  parser reads them (column number, then row letter).
+- Pasted input keeps every command the parser accepts, among them
+  `phase battle`, `undo 2`, `redo`, `set_undo_limit` and `11F 11G`.
+- The doctests under `src/pykrieg` run again.
+
+### Added
+- Rule options, through `pykrieg.RuleSet`, `Board(ruleset=...)` and
+  `board.set_rule(name, value)`: `adjacency_relay_propagation` (off),
+  `adjacency_through_relays` (on), `fortress_cavalry_breaks_charge` (on),
+  `relay_may_enter_enemy_arsenal` (on), `dislodged_offline_unit_destroyed` (on).
+- `RULE_OPTIONS`: every option with its default, the rule it belongs to and the
+  readings it tells apart.
+- `pykrieg.layout`: the classic terrain and the default deployment.
+- `scripts/random_selfplay.py`: seeded self-play with invariant checks, an
+  undo/redo check after every action and a rewind of every finished game.
+- `tests/test_conformance.py`: one named test per rule of the plan.
+- A CI workflow (`.github/workflows/phase0-gates.yml`) that runs the tests, the
+  doctests, ruff, mypy and a random self-play on every push and pull request.
+
+### Changed
+- `KFEN-SPECIFICATION.md` describes the formats the engine reads and writes: the
+  FEN string of version 0.2.1 and the JSON KFEN document with its turn history.
+- `README.md`, `USAGE.md` and `rules.md` describe the rule options, undo and redo
+  and the save formats, and every code snippet in them runs.
+
 ## [0.3.0] - 2026-01-17
 
 ### Added

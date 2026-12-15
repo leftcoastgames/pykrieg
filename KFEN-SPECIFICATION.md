@@ -1,529 +1,296 @@
-# KFEN (Kriegspiel FEN) Specification
+# Save formats: FEN and KFEN
 
-## Overview
-KFEN is a string format for representing Pykrieg board states, moves, and attacks. It supports arbitrarily sized boards using spreadsheet-style notation.
+This document describes the two save formats pykrieg 0.4.0 reads and writes. It
+is derived from the code, `src/pykrieg/fen.py` and `src/pykrieg/kfen.py`. Every
+example string below was written by the engine and read back before it was
+written down.
 
-**Version**: 2.0  
-**Last Updated**: 2026-01-18  
-**Status**: Final Specification (Compatible with v0.3.0+)
+| Format | What it keeps | Use it for |
+| --- | --- | --- |
+| FEN string (version 0.2.1) | position, side to move, phase, the moves or the attack of the turn, turn number, retreats still owed | a short note of a position, exchange with other programs |
+| KFEN document (`kfen_version` 1.0, JSON) | everything above, plus the history of the turns, the rule options, the undo state and metadata | saving a game so that it can be loaded and undone |
 
----
+## 1 Coordinates
 
-## Format Structure
-```
-<board_data>/<turn>/<phase>/<actions>
-```
+The engine addresses a square by `(row, col)`, both 0-based: rows 0 to 19 from
+top to bottom, columns 0 to 24 from left to right. The KFEN document uses these
+numbers.
 
-- **board_data**: Row-by-row representation of pieces and terrain
-- **turn**: Current player (`N` or `S`)
-- **phase**: Turn phase (`M` for movement, `B` for battle)
-- **actions**: Move pairs or attack target (inferred from turn/phase)
+The action fields of the FEN string name a square by its **column number
+followed by the row letter**, the way the rulebook's board is printed: `1A` is
+the top-left square, `11F` is column 11 and row F, which is `(5, 10)` for the
+engine. The letter comes second. The console accepts both forms (`11F` or
+`5,10`) and reads a pair of numbers as `row, col`.
 
----
-
-## Board State Timing
-
-**Critical Rule**: The board state shown represents the position **BEFORE** the actions are executed.
-
-This matches the standard chess FEN convention:
-1. Load KFEN → see current position at START of turn
-2. Parse actions → see what WILL happen this turn
-3. Apply actions → get new position
-4. Generate new KFEN → capture the result
-
----
-
-## Coordinate System
-
-Board squares use spreadsheet-style notation starting from **top-left corner**:
-
-### Columns (letter notation):
-- `A-Z`: First 26 columns
-- `AA-ZZ`: Next 26×26 = 676 columns
-- `AAA-ZZZ`: Next 26³ = 17,576 columns
-- And so on...
-
-### Rows (number notation):
-- `1-9`: First 9 rows
-- `10-99`: Next 90 rows
-- `100-999`: Next 900 rows
-- And so on...
-
-**Examples**:
-- `A1`: Top-left corner
-- `Z9`: Rightmost column in first 9 rows
-- `AA10`: 27th column, 10th row from top
-- `AB1`: 28th column, 1st row (top row)
-- `A100`: First column, 100th row from top
-
-### Internal Representation
-The library uses 0-based (row, col) coordinates internally where:
-- Row 0 = top row
-- Col 0 = leftmost column
-- Direct mapping to `board[row][col]` array indexing
-
-Helper functions translate between spreadsheet notation and internal coordinates as needed.
-
----
-
-## Square Representations
-
-### Flat Squares (Default)
-| Representation | Meaning |
-|----------------|---------|
-| `_` | Empty flat square |
-| `I`, `C`, `K`, `R`, `A`, `W`, `X` | North unit on flat |
-| `i`, `c`, `k`, `r`, `a`, `w`, `x` | South unit on flat |
-
-### Mountain Squares (Cannot contain pieces)
-| Representation | Meaning |
-|----------------|---------|
-| `m` | Mountain (always empty) |
-
-### Mountain Pass Squares
-| Representation | Meaning |
-|----------------|---------|
-| `p` | Empty mountain pass |
-| `(I)`, `(C)`, `(K)`, `(R)`, `(A)`, `(W)`, `(X)` | North unit on pass |
-| `(i)`, `(c)`, `(k)`, `(r)`, `(a)`, `(w)`, `(x)` | South unit on pass |
-
-### Fortress Squares
-| Representation | Meaning |
-|----------------|---------|
-| `f` | Empty fortress |
-| `[I]`, `[C]`, `[K]`, `[R]`, `[A]`, `[W]`, `[X]` | North unit in fortress |
-| `[i]`, `[c]`, `[k]`, `[r]`, `[a]`, `[w]`, `[x]` | South unit in fortress |
-
----
-
-## Unit Symbols
-
-| Unit Type | North | South |
-|-----------|-------|-------|
-| Infantry | `I` | `i` |
-| Cavalry | `C` | `c` |
-| Cannon | `K` | `k` |
-| Relay | `R` | `r` |
-| Arsenal | `A` | `a` |
-| Swift Cannon | `W` | `w` |
-| Swift Relay | `X` | `x` |
-
-**Note**: Uppercase = North, lowercase = South
-
----
-
-## Terrain Types
-
-| Terrain | Symbol | Can Contain Pieces? |
-|---------|--------|---------------------|
-| Flat | `_` (implicit) | Yes |
-| Mountains | `m` | No (blocks movement) |
-| Mountain Pass | `p` or `(unit)` | Yes |
-| Fortress | `f` or `[unit]` | Yes |
-
----
-
-## Actions Section
-
-The actions section is inferred from turn and phase:
-
-### Movement Phase (`M`)
-- **Format**: `[(from,to),(from,to),...]`
-- **Count**: Up to 5 move pairs for the current player
-- **Unit type**: Inferred from board state before move
-- **Order**: Moves are executed sequentially
-
-**Example**: `[(A1,A2),(B3,B4),(C5,C6)]`
-- Move unit from A1 to A2
-- Move unit from B3 to B4
-- Move unit from C5 to C6
-
-**Example with empty moves**: `[(A1,A2),,,(D5,D6),]`
-- Move unit from A1 to A2
-- Skip second move
-- Skip third move
-- Move unit from D5 to D6
-- Skip fifth move
-
-### Battle Phase (`B`)
-- **Format**: `<target>` or `pass`
-- **Count**: Exactly 1 attack target or `pass`
-- **Target**: Square being attacked
-
-**Examples**:
-- `A5`: Attack square A5
-- `pass`: No attack this turn
-
----
-
-## Complete Examples
-
-### Example 1: Empty Board, North's Turn, Movement Phase
-```
-_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/N/M/[]
-```
-- 20 rows of 25 underscores (for 20×25 board)
-- North to move, movement phase
-- No moves made yet (empty list)
-
-### Example 2: Board with Units, South's Turn, Movement Phase
-```
-IC_____________/ic_____________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/S/M/[(A1,A2),(B1,B2)]
-```
-- Row 1: North Infantry at A1, Cavalry at A2
-- Row 20: South Infantry at A1, Cavalry at A2
-- South to move, movement phase
-- Two moves: A1→A2, B1→B2
-
-### Example 3: Board with Terrain, North's Turn, Battle Phase
-```
-(I)(C)_m_p_f_____/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/N/B/A5
-```
-- Row 1: Infantry on pass at A1 `(I)`, Cavalry on pass at A3 `(C)`
-- Mountain at A5 `m`, empty pass at A7 `p`, empty fortress at A9 `f`
-- North to attack, battle phase
-- Targeting square A5 (the mountain - would be invalid but just an example)
-
-### Example 4: Board with Attack Passed
-```
-IC_____________/ic_____________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/S/B/pass
-```
-- South to attack, battle phase
-- Attack passed (no attack this turn)
-
-### Example 5: Larger Board Example (30×30)
-```
-__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/__________________________/N/M/[(A1,A2),(AD5,AD6),(Z25,Z26)]
-```
-- 30 rows of 30 underscores
-- Move uses column notation: A, B, ..., Z, AA, AB, AC, AD
-- Three moves: A1→A2, AD5→AD6, Z25→Z26
-
-### Example 6: Complete Game Sequence
-```
-# Initial state
-_____________________/_____________________/.../_____________________/N/M/[]
-
-# After North moves 3 units
-_____________________/_____________________/.../_____________________/S/M/[(A1,A2),(B3,B4),(C5,C6)]
-
-# After South moves 2 units
-_____________________/_____________________/.../_____________________/N/M/[(D1,D2),(E3,E4),,,]
-
-# After North attacks
-_____________________/_____________________/.../_____________________/S/B/A5
-
-# After South passes attack
-_____________________/_____________________/.../_____________________/N/M/[]
-```
-
----
-
-## Format Summary
-
-| Section | Content |
-|---------|---------|
-| **board_data** | Board rows separated by `/`, each row contains piece/terrain symbols |
-| **turn** | `N` (North) or `S` (South) |
-| **phase** | `M` (Movement) or `B` (Battle) |
-| **actions** | `[(from,to),...]` for movement, `<target>` or `pass` for battle |
-
----
-
-## Parsing Rules
-
-1. **Board data**: Split by `/` to get rows. Each row contains 25+ characters for piece/terrain representation.
-2. **Turn**: Single character `N` or `S`.
-3. **Phase**: Single character `M` or `B`.
-4. **Actions**: 
-   - If phase=`M`: Parse as list of move pairs `[(from,to),...]`
-   - If phase=`B`: Parse as single target `<target>` or `pass`
-5. **Coordinates**: Parse column letters (A-Z, AA-ZZ, etc.) and row numbers (1-9, 10-99, etc.)
-6. **Unit inference**: Look up piece at "from" location in current board state
-
----
-
-## Validation Rules
-
-- **Movement phase**: 0-5 move pairs
-- **Battle phase**: Exactly 1 target or `pass`
-- **Coordinates**: Must be within board dimensions
-- **Move validity**: "from" and "to" must be different squares
-- **Mountains**: Cannot be move destinations or attack targets
-- **Unit existence**: "from" square must contain a unit owned by current player
-
----
-
-## Coordinate Parsing Algorithm
-
-### Parse Coordinate String
 ```python
-def parse_coordinate(coord_str):
-    """
-    Parse spreadsheet-style coordinate (e.g., 'A1', 'AA10', 'AB1').
-    
-    Returns (row_index, col_index) where:
-    - row_index: 0-based integer (0 = row 1, 9 = row 10, etc.)
-    - col_index: 0-based integer (0 = A, 25 = Z, 26 = AA, etc.)
-    
-    Note: Coordinate origin is top-left (A1 = top-left corner)
-    """
-    # Separate letters (column) and numbers (row)
-    i = 0
-    while i < len(coord_str) and coord_str[i].isalpha():
-        i += 1
-    
-    col_letters = coord_str[:i]
-    row_number = coord_str[i:]
-    
-    # Parse column
-    col_index = 0
-    for char in col_letters:
-        col_index = col_index * 26 + (ord(char.upper()) - ord('A') + 1)
-    col_index -= 1  # Convert to 0-based
-    
-    # Parse row
-    row_index = int(row_number) - 1  # Convert to 0-based
-    
-    return (row_index, col_index)
+>>> from pykrieg import Board
+>>> Board.spreadsheet_to_tuple("11F")
+(5, 10)
+>>> Board.tuple_to_spreadsheet(5, 10)
+'11F'
 ```
 
-### Format Coordinate String
-```python
-def format_coordinate(row_index, col_index):
-    """
-    Format row and col indices into spreadsheet-style coordinate.
-    
-    Args:
-        row_index: 0-based integer (0 = top row)
-        col_index: 0-based integer (0 = leftmost column)
-    
-    Returns string like 'A1', 'AA10', etc.
-    
-    Note: Coordinate origin is top-left (A1 = top-left corner)
-    """
-    # Format column
-    col_index += 1  # Convert to 1-based
-    col_letters = []
-    while col_index > 0:
-        col_index -= 1
-        col_letters.insert(0, chr(ord('A') + col_index % 26))
-        col_index //= 26
-    
-    # Format row
-    row_number = row_index + 1  # Convert to 1-based
-    
-    return f"{''.join(col_letters)}{row_number}"
+## 2 FEN string (version 0.2.1)
+
+### 2.1 Structure
+
+```
+<board data>/<turn>/<phase>/<actions>/<turn_number>/<retreats>
 ```
 
----
+The string has 25 parts. Two older forms are still read: one with 23 parts
+(board data, turn, phase, actions) loads with turn number 1 and no retreats
+owed, and one with the board data alone (20 parts) loads as North's turn 1 in
+the movement phase.
 
-## KFEN vs Chess FEN Comparison
+| Part | Values | Meaning |
+| --- | --- | --- |
+| board data | 20 rows separated by `/`, 25 squares each | the position, row 0 first |
+| turn | `N` or `S` | the side to move |
+| phase | `M` or `B` | the phase of the turn |
+| actions | `[]`, a list of moves, `pass`, or one target square | what the side to move has done this turn; see below |
+| turn_number | an integer, 1 or more | the number of the turn |
+| retreats | `[row,col,row,col,...]` | every retreat the side to move still owes, before any other move |
 
-| Feature | Chess FEN | KFEN |
-|---------|-----------|------|
-| Board state | Before moves | Before moves ✓ |
-| Turn indication | `w` (white) / `b` (black) | `N` (North) / `S` (South) ✓ |
-| Piece representation | Single character per piece | Single character (brackets for terrain) ✓ |
-| Empty squares | Numbers for consecutive empty | `_` for each empty ✓ |
-| Castle/en passant rights | Separate metadata | Actions inferred from turn/phase ✓ |
-| Move counter | Halfmove/fullmove counts | Not needed (inferred) ✓ |
-| Special notation | `+` for promoted pieces | `()` for pass, `[]` for fortress ✓ |
+The actions part takes three forms:
 
----
+- `[]`: nothing has been done in the movement phase, or the phase was reached
+  with no move.
+- A list of moves in the movement phase, each written as a pair of squares:
+  `[(11F,11G)]` for the move from `(5, 10)` to `(6, 10)`.
+- In the battle phase, either the target of the attack (`13F` for an attack on
+  the square `(5, 12)`) or `pass` when the attack was passed.
 
-## Design Rationale
+### 2.2 Squares
 
-### Why Board State Before Actions?
-- Matches standard chess FEN convention
-- Intuitive for loading/saving positions
-- Clear: "Here's where we are, here's what happens next"
-- Easy to implement replay/undo
+A row lists its 25 squares from left to right. A square is one of:
 
-### Why Bracket Notation for Terrain?
-- Clear visual distinction between flat and special terrain
-- Easy to parse (find `(` and `[`)
-- Backward compatible with flat-only boards
-- ASCII-compatible
+| Token | Square |
+| --- | --- |
+| `_` | empty |
+| `I C K R W X` | infantry, cavalry, cannon, relay, swift cannon, swift relay of North |
+| `i c k r w x` | the same units of South |
+| `m`, `p`, `f` | mountain, mountain pass, fortress |
+| `A`, `a` | the arsenal of North, of South |
+| `(I)` | a unit on a mountain pass (here North's infantry) |
+| `[i]` | a unit in a fortress (here South's infantry) |
+| `A{C}` | a unit on an arsenal (here North's cavalry on North's arsenal) |
 
-### Why Spreadsheet-Style Coordinates?
-- Familiar to users (Excel, chess notation)
-- Supports arbitrarily large boards
-- Human-readable
-- Easy to parse and validate
+A unit letter is always uppercase for North and lowercase for South, also
+inside the brackets. The example row below holds, from left to right: North's
+infantry on a pass, South's infantry in a fortress, a fortress, a pass, a
+mountain, North's arsenal, North's cavalry on South's arsenal, then five further
+unit types of North. The next row holds North's infantry and four unit types of
+South.
 
-### Why Inferred Actions?
-- Reduces metadata clutter
-- More flexible (can add move/attack counts later if needed)
-- Cleaner format
-- Matches game flow naturally
+```
+row 0: (I)[i]fpmAa{C}CKRWX_____________
+row 1: _______Ikrwx_____________
+```
 
----
+### 2.3 Examples
 
-## Future Extensions
+Each tail below is the part of the string after the board data, written by
+`Fen.board_to_fen(board)` and read back with `Fen.fen_to_board(string)`.
 
-The KFEN format is designed to be extensible. Potential future additions:
+| Position | Tail |
+| --- | --- |
+| Empty board, nothing played | `N/M/[]/1/[]` |
+| North moved its infantry from `(5, 10)` to `(6, 10)` | `N/M/[(11F,11G)]/1/[]` |
+| Battle phase reached, nothing declared (written as a pass) | `N/B/pass/1/[]` |
+| Attack passed | `N/B/pass/1/[]` |
+| Attack made on `(5, 12)` | `N/B/13F/1/[]` |
+| South to move and its infantry on `(15, 10)` owes a retreat | `S/M/[]/2/[15,10]` |
 
-1. **Board dimensions**: Add metadata for non-standard board sizes
-2. **Move counters**: Add halfmove/fullmove counts like chess FEN
-3. **Version field**: Add version number for format evolution
-4. **Checksums**: Add integrity verification
-5. **Comments**: Allow inline comments in KFEN strings
+The empty board in the 23-part form ends in `N/M/[]`; the board alone (20
+parts) loads as North's turn 1 in the movement phase.
 
----
+### 2.4 Limitations of the string
 
-## Examples in Code
+- A battle phase reached with nothing declared and a passed attack are written
+  alike, as `pass`. The string has no field that tells them apart; the KFEN
+  document has (`attack_passed`).
+- The writer refuses a position in which a unit retreated this turn and raises
+  `ValueError`, because the string cannot record it. Save such a game as KFEN.
 
-### Python Pseudocode for Parsing
+## 3 KFEN document (version 1.0)
+
+### 3.1 Top-level keys
+
 ```python
-def parse_kfen(kfen_string):
-    """Parse KFEN string into components."""
-    parts = kfen_string.split('/')
-    
-    board_data = parts[:-3]
-    turn = parts[-3]
-    phase = parts[-2]
-    actions = parts[-1]
-    
-    return {
-        'board_data': board_data,
-        'turn': turn,
-        'phase': phase,
-        'actions': actions
+>>> from pykrieg import Board, Fen
+>>> from pykrieg.kfen import write_kfen, read_kfen, reconstruct_board_from_history
+>>> import os, tempfile
+>>> board = Board()
+>>> folder = tempfile.mkdtemp()
+>>> write_kfen(board, os.path.join(folder, "my_game.kfen"))   # position, history and rules
+>>> document = read_kfen(os.path.join(folder, "my_game.kfen"))
+>>> loaded = reconstruct_board_from_history(document)
+>>> Fen.board_to_fen(loaded).rsplit("/", 5)[-5:]     # turn state of the loaded board
+['N', 'M', '[]', '1', '[]']
+```
+
+| Key | Content |
+| --- | --- |
+| `kfen_version` | `"1.0"` |
+| `metadata` | `game_name`, `save_date`, `created_date`, `players`, `event`, `result` |
+| `board_info` | `rows`, `cols`, and `fen`: the board data of the FEN string, without its turn state |
+| `game_state` | `turn_number`, `current_player` (`NORTH` or `SOUTH`), `current_phase` (`M` or `B`), `pending_retreats`, and `dislodged_units` when there are any |
+| `turn_history` | one object per turn, oldest first |
+| `undo_redo` | `max_history` and `current_index`, the state of the undo stack |
+| `rules` | the rule options by name, each `true` or `false` (not written before 0.4.0) |
+
+`pending_retreats` lists every retreat the side to move still owes, as
+`{"row": 15, "col": 10}`. `dislodged_units` lists the units that were dislodged
+but not destroyed: they stay on their square and add no attack power until the
+turn of their side ends. The key is written only when the list is not empty.
+
+### 3.2 A turn of the history
+
+| Key | Content |
+| --- | --- |
+| `turn_number`, `player`, `phase` | the number of the turn and the side that moved; the engine writes `M` in `phase` for every turn, the switch to the battle phase is recorded in `phase_change` |
+| `moves` | one object per move: `from` and `to` as `{"row", "col"}`, `unit_type`, `unit_id`, `was_retreat`, and `destroyed_arsenal` (`{"row", "col", "owner"}` when the move took an arsenal, else `null`) |
+| `phase_change` | `{"from": "M", "to": "B", "moves_made": n}` when the turn reached the battle phase, else `null` |
+| `attack` | `null`, or `target` (`{"row", "col"}`), `outcome` (`FAIL`, `RETREAT` or `CAPTURE`), `captured_unit` (`{"unit_type", "owner"}` or `null`) and `retreat_positions` |
+| `attack_passed` | `true`; written only when the attack was passed |
+| `end_turn` | the units captured at the end of the turn, when the turn was ended |
+
+A move with `was_retreat: true` is the retreat a dislodged unit had to make
+before anything else; it restores the mark that the unit adds no attack power.
+The move that takes the enemy arsenal is the attack of its turn.
+
+### 3.3 What is checked when the file is read
+
+`validate_history` refuses a document whose history:
+
+- has a `kfen_version` other than `"1.0"`;
+- has more than five moves in one turn;
+- has both an attack and a passed attack in one turn;
+- records a phase change that does not go from `M` to `B`;
+- lets the same side move on consecutive turn numbers;
+- ends with a turn number greater than `game_state.turn_number`.
+
+A file that names `dislodged_units` is refused when the rule option
+`dislodged_offline_unit_destroyed` is on, because such units cannot exist under
+that option.
+
+### 3.4 Abridged example
+
+The game below was played with the engine and saved. The board rows are given
+in full. The listing leaves out the fourth turn (a move of South's cavalry and
+a passed attack) and the fields every entry repeats or leaves empty: `unit_id`,
+`was_retreat` and `end_turn`.
+
+```json
+{
+  "kfen_version": "1.0",
+  "metadata": {
+    "game_name": "Example",
+    "save_date": "2026-12-11T19:24:42.668577Z",
+    "created_date": "2026-12-11T19:24:42.668572Z",
+    "players": {"NORTH": "A", "SOUTH": "B"},
+    "event": "Worked example",
+    "result": "NORTH_WINS"
+  },
+  "board_info": {
+    "rows": 20,
+    "cols": 25,
+    "fen": "_________________________/_________________________/_________________________/_________________________/_________________________/_________________________/____________i____________/___________c_____________/____C____________________/_____c___________________/_________________________/_________________________/____________________I____/_________________________/_________________________/_________________________/_________________________/_________________________/_________________________/_________________________"
+  },
+  "game_state": {
+    "turn_number": 5,
+    "current_player": "NORTH",
+    "current_phase": "M",
+    "pending_retreats": []
+  },
+  "turn_history": [
+    {
+      "turn_number": 1,
+      "player": "NORTH",
+      "phase": "M",
+      "moves": [
+        {"from": {"row": 5, "col": 10}, "to": {"row": 6, "col": 10},
+         "unit_type": "INFANTRY", "destroyed_arsenal": null}
+      ],
+      "phase_change": {"from": "M", "to": "B", "moves_made": 1},
+      "attack": {"target": {"row": 6, "col": 12}, "outcome": "FAIL",
+                 "captured_unit": null, "retreat_positions": []}
+    },
+    {
+      "turn_number": 2,
+      "player": "SOUTH",
+      "phase": "M",
+      "moves": [
+        {"from": {"row": 8, "col": 12}, "to": {"row": 7, "col": 11},
+         "unit_type": "CAVALRY", "destroyed_arsenal": null}
+      ],
+      "phase_change": {"from": "M", "to": "B", "moves_made": 1},
+      "attack": {"target": {"row": 6, "col": 10}, "outcome": "CAPTURE",
+                 "captured_unit": {"unit_type": "INFANTRY", "owner": "NORTH"},
+                 "retreat_positions": []}
+    },
+    {
+      "turn_number": 3,
+      "player": "NORTH",
+      "phase": "M",
+      "moves": [],
+      "phase_change": {"from": "M", "to": "B", "moves_made": 0},
+      "attack": null,
+      "attack_passed": true
+    },
+    {
+      "turn_number": 5,
+      "player": "NORTH",
+      "phase": "M",
+      "moves": [
+        {"from": {"row": 12, "col": 19}, "to": {"row": 12, "col": 20},
+         "unit_type": "INFANTRY",
+         "destroyed_arsenal": {"row": 12, "col": 20, "owner": "SOUTH"}}
+      ],
+      "attack": null
     }
-
-def parse_actions(actions_str, phase):
-    """Parse actions based on phase."""
-    if phase == 'M':
-        # Parse move list: [(from,to),...]
-        if actions_str == '[]':
-            return []
-        # Remove outer brackets and split by '),('
-        moves_str = actions_str[1:-1]
-        if not moves_str:
-            return []
-        pairs = moves_str.split('),(')
-        pairs[0] = pairs[0].replace('(', '')
-        pairs[-1] = pairs[-1].replace(')', '')
-        
-        moves = []
-        for pair in pairs:
-            if not pair:
-                continue
-            from_coord, to_coord = pair.split(',')
-            moves.append((from_coord, to_coord))
-        return moves
-    elif phase == 'B':
-        # Return target or 'pass'
-        return actions_str if actions_str else 'pass'
-    else:
-        raise ValueError(f"Invalid phase: {phase}")
+  ],
+  "undo_redo": {"max_history": 100, "current_index": 16},
+  "rules": {
+    "adjacency_relay_propagation": false,
+    "adjacency_through_relays": true,
+    "fortress_cavalry_breaks_charge": true,
+    "relay_may_enter_enemy_arsenal": true,
+    "dislodged_offline_unit_destroyed": true
+  }
+}
 ```
 
-### Python Pseudocode for Formatting
-```python
-def format_kfen(board_data, turn, phase, actions):
-    """Format KFEN string from components."""
-    board_str = '/'.join(board_data)
-    
-    if phase == 'M':
-        actions_str = '[' + ','.join([f"({frm},{to})" for frm, to in actions]) + ']'
-    elif phase == 'B':
-        actions_str = actions if actions else 'pass'
-    else:
-        raise ValueError(f"Invalid phase: {phase}")
-    
-    return f"{board_str}/{turn}/{phase}/{actions_str}"
-```
+Turn 1: North moves its infantry and attacks South's infantry on `13G`
+(`(6, 12)`); the attack fails. Turn 2: South's cavalry charges North's infantry
+on `11G` (`(6, 10)`) and captures it. Turn 3: North reaches the battle phase
+without a move and passes. Turn 5: North's infantry enters South's arsenal on
+`21M` (`(12, 20)`), which wins the game; the game is over, so the turn has no
+phase change. After loading, the board is in the same state as before saving
+(side to move, turn number, phase and attacks made), and `undo()` works.
 
----
+### 3.5 Functions and console commands
 
-## Test Cases
+| Call | Effect |
+| --- | --- |
+| `write_kfen(board, filename, metadata=None)` | write the document; `metadata` is a `KFENMetadata` |
+| `read_kfen(filename)` | read the document and validate its history |
+| `reconstruct_board_from_history(document)` | the board, with the position, the turn state and the history on the undo stack |
+| `convert_fen_to_kfen(fen_file, kfen_file, metadata=None)` | a FEN file becomes a KFEN file without history |
+| `export_kfen_to_fen(kfen_file, fen_file)` | the position of a KFEN file as a FEN string with its turn state |
 
-### Test Case 1: Empty Board Roundtrip
-**Input KFEN**:
-```
-_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/_____________________/N/M/[]
-```
+In the console, `save` writes `pykrieg_save.kfen` (the KFEN document) and
+`save <name>.fen` writes the FEN string. `load` reads either; the console turns
+the networks on when it loads a file. A game loaded from a `.fen` file has no
+history to undo.
 
-**Expected Parsing**:
-- Board: 20×25 empty squares
-- Turn: North
-- Phase: Movement
-- Actions: Empty list
+## 4 Known limitations
 
-### Test Case 2: Move Parsing
-**Input KFEN**:
-```
-IC_____________/ic_____________/_____________________/.../_____________________/S/M/[(A1,A2),(B3,B4)]
-```
-
-**Expected Parsing**:
-- Turn: South
-- Phase: Movement
-- Actions: `[('A1', 'A2'), ('B3', 'B4')]`
-
-### Test Case 3: Attack Target
-**Input KFEN**:
-```
-_____________________/.../_____________________/N/B/A5
-```
-
-**Expected Parsing**:
-- Turn: North
-- Phase: Battle
-- Actions: `'A5'`
-
-### Test Case 4: Attack Pass
-**Input KFEN**:
-```
-_____________________/.../_____________________/S/B/pass
-```
-
-**Expected Parsing**:
-- Turn: South
-- Phase: Battle
-- Actions: `'pass'`
-
-### Test Case 5: Terrain Units
-**Input KFEN**:
-```
-(I)(C)_m_p_f_____/_____________________/.../_____________________/N/M/[(A1,A2)]
-```
-
-**Expected Parsing**:
-- Row 1: Infantry on pass, Cavalry on pass, mountain, empty pass, empty fortress
-- Turn: North
-- Phase: Movement
-- Actions: `[('A1', 'A2')]`
-
----
-
-## Implementation Notes
-
-1. **Always validate coordinates** before using them
-2. **Handle empty move slots** in movement phase gracefully
-3. **Convert between coordinate systems** as needed (spreadsheet ↔ (row, col) ↔ index)
-4. **Preserve board state** before applying actions for undo functionality
-5. **Log warnings** for deprecated or edge-case formats
-
----
-
-## Version History
-
-| Version | Date | Changes |
-|---------|------|---------|
-| 2.0 | 2025-01-09 | Final specification with terrain brackets, spreadsheet coordinates, inferred actions |
-| 1.0 | 2025-01-09 | Initial draft with basic FEN format |
-
----
-
-## References
-
-- Chess FEN: https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation
-- Le Jeu de la Guerre: Guy Debord's original game rules
-- Spreadsheet notation: Excel, Google Sheets convention
-
----
-
-**End of KFEN Specification**
+- A battle phase reached with nothing declared is written as `pass` in a FEN
+  string (section 2.4).
+- A FEN string cannot hold a unit that retreated this turn; the writer refuses
+  it.
+- A game loaded from KFEN and saved again has the same position and the same
+  game state, but the turn history it writes is not identical to the one it
+  read.

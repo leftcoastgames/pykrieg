@@ -3,11 +3,14 @@
 Tests parsing and validation with various edge conditions.
 """
 
+import re
+
 from pykrieg import Board
 from pykrieg.console.parser import (
     Command,
     CommandType,
     _parse_coordinates,
+    get_help_text,
     parse_command,
     validate_command,
 )
@@ -146,7 +149,7 @@ class TestValidationEdgeCases:
         is_valid, error = validate_command(board, command)
 
         assert is_valid is False
-        assert "No unit" in error
+        assert "no unit" in error.lower()
 
     def test_validate_move_same_source_dest(self):
         """Test validating move with same source and destination."""
@@ -266,6 +269,110 @@ class TestValidationEdgeCases:
         # Can't pass after attacking
         assert is_valid is False
         assert "Already attacked" in error or "already attacked" in error
+
+
+class TestRefusalMessages:
+    """A refused command names the rule that refused it, then what to do."""
+
+    def test_move_by_a_unit_out_of_communication(self):
+        board = Board()
+        board.set_arsenal(5, 5, "NORTH")
+        board.create_and_place_unit(5, 9, "INFANTRY", "NORTH")
+        board.create_and_place_unit(8, 9, "INFANTRY", "NORTH")
+        board.enable_networks()
+        command = Command(CommandType.MOVE, {
+            'from_row': 8, 'from_col': 9, 'to_row': 9, 'to_col': 9,
+        })
+        is_valid, error = validate_command(board, command)
+        assert is_valid is False
+        assert error == ("Invalid move: that unit is out of communication and can "
+                         "neither move nor fight")
+
+    def south_owes_a_retreat(self):
+        """South's turn has begun and its dislodged infantry has to retreat first."""
+        board = Board()
+        for row, col, owner in ((5, 10, "SOUTH"), (12, 12, "NORTH"), (0, 0, "NORTH")):
+            board.create_and_place_unit(row, col, "INFANTRY", owner)
+        board.add_pending_retreat(5, 10)
+        board.end_turn()
+        return board
+
+    def test_move_by_another_unit_while_a_retreat_is_owed(self):
+        board = self.south_owes_a_retreat()
+        board.create_and_place_unit(18, 18, "INFANTRY", "SOUTH")
+        command = Command(CommandType.MOVE, {
+            'from_row': 18, 'from_col': 18, 'to_row': 18, 'to_col': 19,
+        })
+        is_valid, error = validate_command(board, command)
+        assert is_valid is False
+        assert error == ("Invalid move: a dislodged unit must retreat before any other "
+                         "unit moves (move the dislodged unit first)")
+
+    def test_end_turn_while_a_retreat_is_owed(self):
+        is_valid, error = validate_command(self.south_owes_a_retreat(), Command(CommandType.END_TURN))
+        assert is_valid is False
+        assert error == ("Cannot end the turn: a dislodged unit must retreat before its "
+                         "side does anything else (move the dislodged unit first)")
+
+    def test_switch_to_battle_while_a_retreat_is_owed(self):
+        board = self.south_owes_a_retreat()
+        command = Command(CommandType.PHASE, {'phase': 'battle'})
+        is_valid, error = validate_command(board, command)
+        assert is_valid is False
+        assert error == ("Cannot switch to the battle phase: a dislodged unit must retreat "
+                         "before its side does anything else (move the dislodged unit first)")
+
+    def test_attack_in_the_movement_phase(self):
+        board = Board()
+        command = Command(CommandType.ATTACK, {'target_row': 5, 'target_col': 10})
+        is_valid, error = validate_command(board, command)
+        assert is_valid is False
+        assert error == ("Cannot attack: attacks are declared in the battle phase "
+                         "(use 'phase battle' to switch)")
+
+    def test_attack_after_the_attack_of_the_turn(self):
+        board = Board()
+        board.switch_to_battle_phase()
+        board._attacks_this_turn = 1
+        command = Command(CommandType.ATTACK, {'target_row': 5, 'target_col': 10})
+        is_valid, error = validate_command(board, command)
+        assert is_valid is False
+        assert error == ("Cannot attack: you have already attacked this turn "
+                         "(end the turn to continue)")
+
+    def test_pass_after_the_attack_of_the_turn(self):
+        board = Board()
+        board.switch_to_battle_phase()
+        board._attacks_this_turn = 1
+        is_valid, error = validate_command(board, Command(CommandType.PASS))
+        assert is_valid is False
+        assert error == ("Cannot pass: you have already attacked this turn "
+                         "(end the turn to continue)")
+
+    def test_pass_in_the_movement_phase(self):
+        is_valid, error = validate_command(Board(), Command(CommandType.PASS))
+        assert is_valid is False
+        assert error == ("Cannot pass: attacks are declared in the battle phase "
+                         "(use 'phase battle' to switch)")
+
+    def test_attack_on_an_empty_square(self):
+        board = Board()
+        board.switch_to_battle_phase()
+        command = Command(CommandType.ATTACK, {'target_row': 5, 'target_col': 10})
+        is_valid, error = validate_command(board, command)
+        assert is_valid is False
+        assert error == "Cannot attack: there is no unit on the target square"
+
+    def test_attack_on_an_enemy_out_of_range(self):
+        board = Board()
+        board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
+        board.create_and_place_unit(15, 20, "INFANTRY", "SOUTH")
+        board.switch_to_battle_phase()
+        command = Command(CommandType.ATTACK, {'target_row': 15, 'target_col': 20})
+        is_valid, error = validate_command(board, command)
+        assert is_valid is False
+        assert error == ("Cannot attack: no unit of yours is in communication, within "
+                         "range and able to fire on the target")
 
 
 # ============================================================================
@@ -436,3 +543,43 @@ class TestUndoRedoCommands:
         command = parse_command("set_undo_limit abc")
         assert command.command_type.name == "INVALID"
         assert "number" in command.args.get('error', '')
+
+
+# ============================================================================
+# Help Text
+# ============================================================================
+
+class TestHelpExamples:
+    """What the help tells the player to type has to be accepted by the parser."""
+
+    def test_every_example_of_the_help_parses(self):
+        """Each command quoted in the help text parses to the kind it shows."""
+        examples = re.findall(r"'([^']+)'", get_help_text())
+
+        assert len(examples) >= 3
+        for example in examples:
+            command = parse_command(example)
+
+            assert command.command_type is not CommandType.INVALID, example
+            if example.startswith("attack"):
+                assert command.command_type is CommandType.ATTACK, example
+            else:
+                assert command.command_type is CommandType.MOVE, example
+
+    def test_examples_name_squares_the_way_the_parser_reads_them(self):
+        """Squares are column number then row letter: 11F is (5, 10)."""
+        command = parse_command("move 11F to 11G")
+
+        assert command.args["from_row"] == 5
+        assert command.args["from_col"] == 10
+        assert command.args["to_row"] == 6
+        assert command.args["to_col"] == 10
+
+    def test_the_format_hint_shows_a_command_that_works(self):
+        """A malformed move is answered with an example that parses."""
+        command = parse_command("move 11F to")
+
+        assert command.command_type is CommandType.INVALID
+        example = command.args["error"].split("Use: ")[1]
+
+        assert parse_command(example).command_type is CommandType.MOVE

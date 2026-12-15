@@ -3,7 +3,8 @@
 Tests command parsing, buffer management, and display.
 """
 
-from pykrieg.console.input_buffer import CommandBuffer
+from pykrieg.console.input_buffer import CommandBuffer, parse_multi_command_input
+from pykrieg.console.parser import CommandType, parse_command
 
 # ============================================================================
 # Input Buffer Edge Cases
@@ -343,3 +344,51 @@ class TestFormatValidation:
 
         # Single coordinate pair should be invalid
         assert result is False
+
+
+# ============================================================================
+# Pasted Input Keeps Every Command
+# ============================================================================
+
+class TestPastedCommands:
+    """A command the parser accepts is never dropped from pasted input."""
+
+    COMMANDS = [
+        "move 11F to 11G", "m 11F 11G", "11F 11G", "5,10 6,10", "MOVE 5,10 6,10",
+        "attack 12G", "a 5,12",
+        "pass", "p", "end", "e", "surrender",
+        "phase battle", "ph m",
+        "save", "s my_game.kfen", "load my_game.kfen",
+        "help", "h", "?", "mode compat",
+        "undo 3", "u", "redo", "r 2", "set_undo_limit 50",
+        "quit", "q", "exit",
+    ]
+
+    def test_every_console_command_survives_the_buffer(self):
+        """Each command of the console, one per paste, comes out as it went in."""
+        dropped = []
+
+        for command in self.COMMANDS:
+            assert parse_command(command).command_type is not CommandType.INVALID, command
+
+            buffer = CommandBuffer()
+            buffer.add_raw_input(command)
+            if buffer.commands != [command]:
+                dropped.append(command)
+
+        assert dropped == []
+
+    def test_a_pasted_turn_keeps_its_phase_switch_and_its_undo(self):
+        """A pasted sequence keeps the commands that were dropped before."""
+        turn = "move 11F 11G; phase battle; pass; end; undo 2; redo"
+
+        assert parse_multi_command_input(turn) == [
+            "move 11F 11G", "phase battle", "pass", "end", "undo 2", "redo",
+        ]
+
+    def test_a_command_the_parser_refuses_is_still_dropped(self):
+        """Filtering is for words the parser does not know, not for refused moves."""
+        buffer = CommandBuffer()
+        buffer.add_raw_input("make it so; move 99,99 0,0")
+
+        assert buffer.commands == ["move 99,99 0,0"]

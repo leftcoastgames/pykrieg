@@ -17,9 +17,12 @@ Scope for 0.1.4:
 - Online/offline status NOT enforced (added in 0.2.0)
 """
 
-from typing import Any, Dict, List, Set, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
 
 from .board import Board
+
+if TYPE_CHECKING:
+    from .validation import RejectionReason
 
 
 class TurnValidationError(Exception):
@@ -106,41 +109,72 @@ def get_turn_state(board: Board) -> TurnState:
 def validate_turn_action(board: Board, action_type: str, **kwargs: Any) -> bool:
     """Validate a turn action.
 
+    The rules live in :class:`~pykrieg.board.Board`; this helper only routes
+    to the board's validator, so the two can never disagree.
+
     Args:
         board: The game board
-        action_type: Type of action ('move', 'attack', 'pass')
+        action_type: Type of action ('move', 'attack', 'pass' or 'end_turn')
         **kwargs: Action-specific parameters
 
     Returns:
         True if action is valid, False otherwise
     """
+    return turn_rejection(board, action_type, **kwargs) is None
+
+
+def turn_rejection(board: Board, action_type: str, **kwargs: Any) -> Optional['RejectionReason']:
+    """Return why a turn action is not allowed now, or None when it is.
+
+    Args:
+        board: The game board
+        action_type: Type of action ('move', 'attack', 'pass' or 'end_turn')
+        **kwargs: Action-specific parameters:
+            'move' takes from_row, from_col, to_row, to_col;
+            'attack' takes target_row, target_col
+
+    Returns:
+        A :class:`~pykrieg.validation.RejectionReason`, or None if the action
+        is allowed. An unknown action type or missing parameters count as
+        rejected with :attr:`RejectionReason.ILLEGAL_MOVE`.
+    """
+    from .validation import RejectionReason
+
     if action_type == 'move':
         from_row = kwargs.get('from_row')
         from_col = kwargs.get('from_col')
         to_row = kwargs.get('to_row')
         to_col = kwargs.get('to_col')
-        # Validate all parameters are present and are integers
+        # All parameters must be present and be integers
         if not all(isinstance(x, int) for x in [from_row, from_col, to_row, to_col]):
-            return False
+            return RejectionReason.ILLEGAL_MOVE
         # Cast to int (mypy knows they're int after the check above)
-        return board.validate_move(int(from_row), int(from_col), int(to_row), int(to_col))  # type: ignore[arg-type]
+        return board.move_rejection(
+            int(from_row), int(from_col), int(to_row), int(to_col)  # type: ignore[arg-type]
+        )
     elif action_type == 'attack':
         target_row = kwargs.get('target_row')
         target_col = kwargs.get('target_col')
-        # Validate all parameters are present and are integers
+        # All parameters must be present and be integers
         if not all(isinstance(x, int) for x in [target_row, target_col]):
-            return False
+            return RejectionReason.NO_TARGET
         # Cast to int (mypy knows they're int after the check above)
-        return board.validate_attack(int(target_row), int(target_col))  # type: ignore[arg-type]
+        return board.attack_rejection(
+            int(target_row), int(target_col)  # type: ignore[arg-type]
+        )
     elif action_type == 'pass':
-        return (board._current_phase == 'B' and
-                board._attacks_this_turn == 0)
+        return board.pass_rejection()
+    elif action_type == 'end_turn':
+        return board.end_turn_rejection()
     else:
-        return False
+        return RejectionReason.ILLEGAL_MOVE
 
 
 def can_end_turn(board: Board) -> bool:
     """Check if turn can be ended.
+
+    Thin wrapper around :meth:`~pykrieg.board.Board.validate_end_turn`, so
+    that this helper and the board's own ``end_turn()`` always agree.
 
     Args:
         board: The game board
@@ -151,13 +185,9 @@ def can_end_turn(board: Board) -> bool:
     Note:
         - In movement phase, can end turn at any time (0-5 moves)
         - In battle phase, must attack or pass before ending turn
+        - Never while one of the player's units still has to retreat
     """
-    if board._current_phase == 'B':
-        # Must have attacked or passed
-        return board._attacks_this_turn == 1
-    else:
-        # Movement phase: can end at any time
-        return True
+    return board.validate_end_turn()
 
 
 def get_turn_summary(board: Board) -> Dict:

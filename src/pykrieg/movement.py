@@ -43,9 +43,10 @@ def generate_moves(board: Board, from_row: int, from_col: int) -> List[Tuple[int
     Examples:
         >>> board = Board()
         >>> board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
+        INFANTRY(NORTH)
         >>> moves = generate_moves(board, 5, 10)
-        >>> len(moves)
-        8  # Infantry has range 1, up to 8 moves
+        >>> (6, 11) in moves  # a diagonal step is within range 1
+        True
     """
     # Get unit at position
     unit = board.get_unit(from_row, from_col)
@@ -108,10 +109,11 @@ def is_valid_move(board: Board, from_row: int, from_col: int,
     Examples:
         >>> board = Board()
         >>> board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
-        >>> is_valid_move(board, 5, 10, 6, 11, "NORTH")
-        True  # Valid diagonal move
-        >>> is_valid_move(board, 5, 10, 5, 10, "NORTH")
-        False  # Cannot move to same square
+        INFANTRY(NORTH)
+        >>> is_valid_move(board, 5, 10, 6, 11, "NORTH")  # diagonal step
+        True
+        >>> is_valid_move(board, 5, 10, 5, 10, "NORTH")  # same square
+        False
     """
     # Check source has unit
     unit = board.get_unit(from_row, from_col)
@@ -170,10 +172,9 @@ def execute_move(board: Board, from_row: int, from_col: int,
     Examples:
         >>> board = Board()
         >>> board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
+        INFANTRY(NORTH)
         >>> moved_unit = execute_move(board, 5, 10, 6, 11)
-        >>> moved_unit.unit_type
-        'INFANTRY'
-        >>> board.get_unit(6, 11) is not None
+        >>> moved_unit is board.get_unit(6, 11)
         True
         >>> board.get_unit(5, 10) is None
         True
@@ -215,9 +216,6 @@ def get_movement_range(unit: object) -> int:
         >>> cavalry = create_piece("CAVALRY", "NORTH")
         >>> get_movement_range(cavalry)
         2
-        >>> arsenal = create_piece("ARSENAL", "NORTH")
-        >>> get_movement_range(arsenal)
-        0
     """
     return getattr(unit, 'movement', 0)
 
@@ -236,9 +234,6 @@ def can_move(unit: object) -> bool:
         >>> infantry = create_piece("INFANTRY", "NORTH")
         >>> can_move(infantry)
         True
-        >>> arsenal = create_piece("ARSENAL", "NORTH")
-        >>> can_move(arsenal)
-        False
     """
     return getattr(unit, 'movement', 0) > 0
 
@@ -270,11 +265,13 @@ def can_reach_square(board: Board, from_row: int, from_col: int,
     Examples:
         >>> board = Board()
         >>> board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
+        INFANTRY(NORTH)
         >>> # Path through empty squares
         >>> can_reach_square(board, 5, 10, 6, 11, "NORTH")
         True
         >>> # Path blocked by enemy unit
         >>> board.create_and_place_unit(6, 11, "INFANTRY", "SOUTH")
+        INFANTRY(SOUTH)
         >>> can_reach_square(board, 5, 10, 6, 11, "NORTH")
         False
     """

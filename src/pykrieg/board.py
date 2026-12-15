@@ -9,9 +9,20 @@ import warnings
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
 
 from . import constants
+from .ruleset import RuleSet
+from .validation import (
+    IllegalActionError,
+    RejectionReason,
+    describe_rejection,
+)
 
 if TYPE_CHECKING:
     from .undo_redo import UndoRedoManager
+
+
+def _is_relay_type(unit_type: Optional[str]) -> bool:
+    """Check whether a unit type is a communications unit."""
+    return unit_type in (constants.UNIT_RELAY, constants.UNIT_SWIFT_RELAY)
 
 
 class Board:
@@ -27,16 +38,49 @@ class Board:
 
     TERRITORY_BOUNDARY = constants.TERRITORY_BOUNDARY  # Row 10 is the boundary
 
-    def __init__(self, enable_adjacency_relay_propagation: bool = True) -> None:
+    def __init__(self, enable_adjacency_relay_propagation: Optional[bool] = None,
+                 ruleset: Optional[RuleSet] = None) -> None:
         """Initialize empty board with territory boundaries.
 
         Args:
-            enable_adjacency_relay_propagation: When True (default), relays activated
-                by proximity to an online unit propagate their LOC rays. When False,
-                relays only propagate via arsenal rays and other relay rays
-                (original Debord behavior).
+            enable_adjacency_relay_propagation: Overrides the
+                ``adjacency_relay_propagation`` rule option. When True, relays
+                activated by proximity to an online unit propagate their LOC
+                rays. When False, relays only propagate via arsenal rays and
+                other relay rays (the classic reading, which is the default).
+                Leave as None to take the value from ``ruleset``.
+            ruleset: The set of rule options (see
+                :class:`~pykrieg.ruleset.RuleSet`). None means every option at
+                its default.
+
+        Raises:
+            ValueError: If ``ruleset`` is not a :class:`RuleSet`.
+            TypeError: If ``enable_adjacency_relay_propagation`` is not a bool
+                or None.
+
+        Note:
+            Before 0.4.0 the first argument was positional and defaulted to
+                True. Passing it positionally keeps working; the default now
+                comes from the rule set, where the optional relay rule is off.
         """
         from .undo_redo import UndoRedoManager
+
+        if ruleset is None:
+            ruleset = RuleSet()
+        elif not isinstance(ruleset, RuleSet):
+            raise ValueError(
+                f"ruleset must be a RuleSet, got {type(ruleset).__name__}"
+            )
+        if enable_adjacency_relay_propagation is not None:
+            if not isinstance(enable_adjacency_relay_propagation, bool):
+                raise TypeError(
+                    "enable_adjacency_relay_propagation must be True, False or None, "
+                    f"got {type(enable_adjacency_relay_propagation).__name__}"
+                )
+            ruleset = ruleset.with_changes(
+                adjacency_relay_propagation=enable_adjacency_relay_propagation
+            )
+        self._ruleset: RuleSet = ruleset
 
         self._rows = constants.BOARD_ROWS
         self._cols = constants.BOARD_COLS
@@ -60,6 +104,8 @@ class Board:
         self._moves_made: List[Tuple[int, int, int, int]] = []
         self._attacks_this_turn: int = 0  # Attacks made this turn
         self._attack_target: Optional[Tuple[int, int]] = None  # Target square attacked this turn
+        # Units that retreated earlier in this turn: they add no attack (rule 3)
+        self._retreated_unit_ids: Set[int] = set()
 
         # New for 0.2.0: Lines of Communication (LOC) network tracking
         self._terrain: List[List[Optional[str]]] = [[None for _ in range(self._cols)]
@@ -71,7 +117,8 @@ class Board:
         self._relay_online_status: Dict[Tuple[int, int], bool] = {}  # Track relay online status
         self._proximity_checked: Set[
             Tuple[int, int]
-        ] = set()  # Track squares proximity-checked this cycle
+        ] = set()  # Relays that have already cast their rays this cycle
+        self._adjacency_checked: Set[Tuple[int, int]] = set()  # Neighbours examined
         self._network_coverage_north: Set[
             Tuple[int, int]
         ] = set()  # All squares covered by North's network (rays + proximity)
@@ -87,8 +134,12 @@ class Board:
         self._network_calculated: bool = False  # Flag if calculate_network() was called
         self._network_dirty: bool = True  # Flag for lazy recalculation - network needs update
 
-        # Configuration for network rules
-        self._enable_adjacency_relay_propagation: bool = enable_adjacency_relay_propagation
+        # Arsenals removed from the board so far, with their former owner.
+        # The arsenal victory is judged from this, so it works whether or not
+        # the network system has ever been enabled.
+        self._destroyed_arsenal_owners: Dict[Tuple[int, int], str] = {}
+        # Units destroyed at the last turn boundary for want of a retreat square
+        self._last_retreat_captures: List[Tuple[int, int, object, str]] = []
 
         # New for 0.2.2: Game state tracking
         self._game_state: str = "ONGOING"  # Track game state
@@ -112,6 +163,35 @@ class Board:
         """Return the undo/redo manager."""
         return self._undo_redo_manager
 
+    # Rule options
+
+    @property
+    def ruleset(self) -> RuleSet:
+        """Return the rule options in force (see :mod:`pykrieg.ruleset`)."""
+        return self._ruleset
+
+    def set_rule(self, name: str, value: bool) -> None:
+        """Change one rule option, keeping every other option as it is.
+
+        The lines of communication are recalculated the next time they are
+        needed, so options that change them take effect at once.
+
+        Args:
+            name: An option name from :meth:`RuleSet.option_names()
+            value: True or False
+
+        Raises:
+            ValueError: If the name is unknown or the value is not a bool.
+
+        Example:
+            >>> board = Board()
+            >>> board.set_rule("adjacency_relay_propagation", True)
+            >>> board.get_adjacency_relay_propagation()
+            True
+        """
+        self._ruleset = self._ruleset.with_changes(**{name: value})
+        self._network_dirty = True
+
     # KFEN metadata methods
 
     def get_kfen_metadata(self) -> Optional[Dict[str, object]]:
@@ -133,6 +213,7 @@ class Board:
             metadata: Dictionary with KFEN metadata fields
 
         Example:
+            >>> board = Board()
             >>> board.set_kfen_metadata({
             ...     "game_name": "Tournament Final",
             ...     "players": {"north": "Alice", "south": "Bob"},
@@ -163,10 +244,10 @@ class Board:
         """Get piece at given coordinates.
 
         .. deprecated:: 0.1.2
-            Use :meth:`get_unit` instead. Will be removed in version 0.3.0.
+            Use :meth:`get_unit` instead. Will be removed in version 0.5.0.
         """
         warnings.warn(
-            "get_piece() is deprecated and will be removed in version 0.3.0. "
+            "get_piece() is deprecated and will be removed in version 0.5.0. "
             "Use get_unit() instead.",
             DeprecationWarning,
             stacklevel=2
@@ -179,10 +260,10 @@ class Board:
         """Set piece at given coordinates.
 
         .. deprecated:: 0.1.2
-            Use :meth:`place_unit` instead. Will be removed in version 0.3.0.
+            Use :meth:`place_unit` instead. Will be removed in version 0.5.0.
         """
         warnings.warn(
-            "set_piece() is deprecated and will be removed in version 0.3.0. "
+            "set_piece() is deprecated and will be removed in version 0.5.0. "
             "Use place_unit() instead.",
             DeprecationWarning,
             stacklevel=2
@@ -663,7 +744,8 @@ class Board:
         The actual retreat execution happens at the start of the defender's
         next turn (enforced by turn management in 0.1.4).
 
-        Note: Retreats are tracked in-memory and not persisted in KFEN format.
+        A saved game carries the pending retreats and the units that must
+        retreat (``get_retreats_owed``), so the obligation survives loading.
         They are resolved each turn by turn management system.
 
         Args:
@@ -687,10 +769,31 @@ class Board:
     def get_pending_retreats(self) -> List[Tuple[int, int]]:
         """Get all pending retreats.
 
+        These are the units dislodged by an attack that are still waiting for
+        their own side's turn. When that turn begins they stop being pending
+        and are units that must retreat first instead (see
+        ``get_units_must_retreat``).
+
         Returns:
             List of (row, col) tuples for units that must retreat
         """
         return list(self._pending_retreats)
+
+    def get_retreats_owed(self) -> List[Tuple[int, int]]:
+        """Get every retreat still owed, whichever list holds it.
+
+        A dislodged unit waits for its own turn on the pending list; once that
+        turn has begun it is among the units that must retreat first. A saved
+        game has to carry both, or the side to move would load without the
+        retreat it owes.
+
+        Returns:
+            List of (row, col) tuples: the pending retreats, then the units
+            that must retreat this turn
+        """
+        pending = list(self._pending_retreats)
+        owed = set(self._units_must_retreat) - set(pending)
+        return pending + sorted(owed)
 
     def clear_pending_retreats(self) -> None:
         """Clear all pending retreats after resolution.
@@ -738,18 +841,137 @@ class Board:
     def get_valid_retreat_positions(self, row: int, col: int) -> List[Tuple[int, int]]:
         """Get valid retreat positions for a unit.
 
+        A retreat is an ordinary move, so it follows the same path rule and
+        needs the unit to be in communication.
+
         Args:
             row: Row of unit to check
             col: Column of unit to check
 
         Returns:
             List of (to_row, to_col) tuples representing valid retreat destinations
+        """
+        return self._legal_retreat_squares(row, col)
 
-        Note:
-            This uses same movement rules as normal moves (terrain-independent in 0.1.4)
+    def _legal_retreat_squares(self, row: int, col: int) -> List[Tuple[int, int]]:
+        """List the squares the unit on (row, col) may retreat to right now.
+
+        The move is checked with :meth:`move_rejection`, so a retreat is legal
+        exactly when the same move would be accepted as the unit's move.
         """
         from .movement import generate_moves
-        return generate_moves(self, row, col)
+        return [
+            (to_row, to_col)
+            for to_row, to_col in generate_moves(self, row, col)
+            if self.move_rejection(row, col, to_row, to_col) is None
+        ]
+
+    def is_unit_retreated(self, row: int, col: int) -> bool:
+        """Check whether the unit on a square retreated earlier in this turn.
+
+        Such a unit adds no attack power during this turn (rule 3).
+
+        Args:
+            row: Row of unit to check
+            col: Column of unit to check
+
+        Returns:
+            True if the unit retreated this turn, False otherwise
+        """
+        unit = self.get_unit(row, col)
+        return unit is not None and id(unit) in self._retreated_unit_ids
+
+    def get_units_retreated_this_turn(self) -> List[Tuple[int, int]]:
+        """Get the units that retreated earlier in this turn, by move or by staying.
+
+        Such a unit adds no attack power for the rest of the turn (rule 3).
+        The KFEN format keeps the mark for both kinds: a retreat move is
+        recorded as one, and a unit that stayed is listed under
+        ``dislodged_units``. The FEN format has no mark for it.
+
+        Returns:
+            List of (row, col) tuples, row by row
+        """
+        return [
+            (row, col)
+            for row in range(self.rows)
+            for col in range(self.cols)
+            if self.is_unit_retreated(row, col)
+        ]
+
+    def get_dislodged_units(self) -> List[Tuple[int, int]]:
+        """Get the units dislodged this turn that stay where they are.
+
+        Such a unit had no square to retreat to when its side's turn began,
+        and the rule option ``dislodged_offline_unit_destroyed`` is switched
+        off, so it was not destroyed. Like a unit that retreated, it adds no
+        attack power for the rest of the turn. A unit that made its retreat
+        move is not among them: it has moved.
+
+        Returns:
+            List of (row, col) tuples, row by row
+        """
+        return [
+            (row, col)
+            for row, col in self.get_units_retreated_this_turn()
+            if id(self.get_unit(row, col)) not in self._moved_unit_ids
+        ]
+
+    def mark_dislodged(self, row: int, col: int) -> None:
+        """Mark the unit on a square as dislodged this turn, staying in place.
+
+        A loaded game calls this for every unit ``get_dislodged_units``
+        reported when it was saved. The square has to hold a unit of the
+        current player that has neither moved nor has to retreat this turn:
+        anything else is not a position play can reach.
+
+        Args:
+            row: Row of the unit
+            col: Column of the unit
+
+        Raises:
+            ValueError: If the square holds no such unit
+        """
+        if not self.is_valid_square(row, col):
+            raise ValueError(f"Invalid coordinates: ({row}, {col})")
+
+        unit = self.get_unit(row, col)
+        if unit is None or getattr(unit, 'owner', None) != self._turn:
+            raise ValueError(
+                f"No unit of the side to move at ({row}, {col}) to mark as dislodged"
+            )
+        if (row, col) in self._units_must_retreat:
+            raise ValueError(
+                f"The unit at ({row}, {col}) has to retreat first: it cannot "
+                "be dislodged and stay"
+            )
+        if id(unit) in self._moved_unit_ids:
+            raise ValueError(
+                f"The unit at ({row}, {col}) has moved this turn: it cannot "
+                "be dislodged and stay"
+            )
+        self._retreated_unit_ids.add(id(unit))
+
+    def _unit_in_communication(self, row: int, col: int, unit: object) -> bool:
+        """Check whether a unit may act, as far as communication goes.
+
+        Communications units may always move. For every other unit the square
+        must be part of the owner's network once networks are enabled; before
+        that every unit counts as in communication.
+        """
+        if not self._network_calculated:
+            return True
+        if _is_relay_type(getattr(unit, 'unit_type', None)):
+            return True
+        return self._is_unit_active(row, col, str(getattr(unit, 'owner', '')))
+
+    def _opponent(self, player: str) -> str:
+        """Return the other player."""
+        return (
+            constants.PLAYER_SOUTH
+            if player == constants.PLAYER_NORTH
+            else constants.PLAYER_NORTH
+        )
 
     # Turn management methods for 0.1.4
 
@@ -805,18 +1027,21 @@ class Board:
         """
         return self._attacks_this_turn < constants.MAX_ATTACKS_PER_TURN
 
-    def validate_move(self, from_row: int, from_col: int,
-                     to_row: int, to_col: int) -> bool:
-        """Validate a move according to turn rules.
+    def move_rejection(self, from_row: int, from_col: int,
+                       to_row: int, to_col: int) -> Optional[RejectionReason]:
+        """Return why a move cannot be made now, or None when it can.
 
-        Checks:
+        Checks, in this order:
         1. Game is not over
         2. It's the movement phase
-        3. The unit belongs to the current player
+        3. The source square holds a unit of the current player
         4. The unit hasn't moved yet this turn
-        5. The player hasn't moved 5 units yet
-        6. If retreats are pending, only allow retreat moves
-        7. The move is legally valid (pseudo-legal check)
+        5. If a unit must retreat, only that unit may move
+        6. The player hasn't moved 5 units yet
+        7. The unit is in communication (communications units excepted)
+        8. The move is legal: within range, to an empty square, by a clear path
+        9. A communications unit enters an enemy arsenal only when the rule
+           option ``relay_may_enter_enemy_arsenal`` allows it
 
         Args:
             from_row: Source row (0-19)
@@ -825,62 +1050,98 @@ class Board:
             to_col: Target column (0-24)
 
         Returns:
-            True if move is valid according to turn rules, False otherwise
+            A :class:`~pykrieg.validation.RejectionReason`, or None if the move
+            is legal according to the rules
+
+        Raises:
+            ValueError: If the source coordinates are off the board
         """
-        # NEW: Check if game is over
+        # Check if game is over
         if self.is_game_over():
-            return False
+            return RejectionReason.GAME_OVER
 
         # Ensure network is up-to-date before checking movement
         self._ensure_network_calculated()
 
         # Check phase
         if self._current_phase != constants.PHASE_MOVEMENT:
-            return False
+            return RejectionReason.NOT_MOVEMENT_PHASE
 
-        # Check unit ownership
+        # Check that a unit of the current player stands on the source square
         unit = self.get_unit(from_row, from_col)
         if unit is None:
-            return False
-        if unit and unit.owner != self._turn:  # type: ignore[attr-defined]
-            return False
+            return RejectionReason.NO_UNIT_AT_SOURCE
+        owner = getattr(unit, 'owner', None)
+        if owner != self._turn:
+            return RejectionReason.NOT_YOUR_UNIT
 
         # Check if unit already moved (by checking unit ID)
         unit_id = id(unit)
         if unit_id in self._moved_unit_ids:
-            return False
+            return RejectionReason.UNIT_ALREADY_MOVED
 
-        # NEW: If units must retreat, only allow those to move
+        # If units must retreat, only allow those to move
         if self._units_must_retreat:
             if (from_row, from_col) not in self._units_must_retreat:
-                return False
+                return RejectionReason.ANOTHER_UNIT_MUST_RETREAT
 
         # Check move limit
         if len(self._moved_units) >= constants.MAX_MOVES_PER_TURN:
-            return False
+            return RejectionReason.MOVE_LIMIT_REACHED
+
+        # A unit out of communication can neither move nor fight (rule 4)
+        if not self._unit_in_communication(from_row, from_col, unit):
+            return RejectionReason.UNIT_OUT_OF_COMMUNICATION
 
         # Check move legality
         from .movement import is_valid_move
-        unit = self.get_unit(from_row, from_col)
-        if unit is None:
-            return False
-        player = getattr(unit, 'owner', None)
-        if player is None:
-            return False
-        return is_valid_move(self, from_row, from_col, to_row, to_col, player)
+        if not is_valid_move(self, from_row, from_col, to_row, to_col, str(owner)):
+            return RejectionReason.ILLEGAL_MOVE
+
+        # Only fighting units eliminate an arsenal; whether a communications
+        # unit may even enter the square is a rule option
+        if (
+            self.get_arsenal_owner(to_row, to_col) not in (None, self._turn)
+            and _is_relay_type(getattr(unit, 'unit_type', None))
+            and not self._ruleset.relay_may_enter_enemy_arsenal
+        ):
+            return RejectionReason.RELAY_CANNOT_ENTER_ARSENAL
+
+        return None
+
+    def validate_move(self, from_row: int, from_col: int,
+                     to_row: int, to_col: int) -> bool:
+        """Validate a move according to turn rules.
+
+        Args:
+            from_row: Source row (0-19)
+            from_col: Source column (0-24)
+            to_row: Target row (0-19)
+            to_col: Target column (0-24)
+
+        Returns:
+            True if move is valid according to the rules, False otherwise.
+            Use :meth:`move_rejection` to learn why a move is refused.
+        """
+        return self.move_rejection(from_row, from_col, to_row, to_col) is None
 
     def make_turn_move(self, from_row: int, from_col: int,
                        to_row: int, to_col: int) -> Tuple[object, bool]:
         """Make a move with turn validation and tracking.
 
-        Modified for 0.2.2: Check for enemy arsenal destruction.
-
         This method:
         1. Validates the move according to turn rules
         2. Executes the move
-        3. Checks if destination is enemy arsenal and destroys it
+        3. If a fighting unit now occupies an enemy arsenal, eliminates the
+           arsenal; this is the attack of the turn (rule 5)
         4. Tracks that the unit has moved this turn
-        5. Clears the retreat flag if this was a retreat move
+        5. Clears the retreat flag if this was a retreat move, and marks the
+           unit as having retreated this turn
+        6. Checks the victory conditions
+
+        A communications unit that enters an enemy arsenal does not eliminate
+        it. Whether it may enter at all is the rule option
+        ``relay_may_enter_enemy_arsenal``.
 
         Args:
             from_row: Source row (0-19)
@@ -892,29 +1153,24 @@ class Board:
             Tuple of (unit that moved, arsenal_destroyed flag)
 
         Raises:
-            ValueError: If move is invalid according to turn rules
+            IllegalActionError: If the move breaks a rule; ``err.reason`` says
+                which one. A subclass of ValueError.
         """
         # Validate move
-        if not self.validate_move(from_row, from_col, to_row, to_col):
-            raise ValueError(
-                f"Invalid turn move from ({from_row}, {from_col}) to ({to_row}, {to_col})"
+        reason = self.move_rejection(from_row, from_col, to_row, to_col)
+        if reason is not None:
+            raise IllegalActionError(
+                "move",
+                reason,
+                message=(
+                    f"Invalid turn move from ({from_row}, {from_col}) "
+                    f"to ({to_row}, {to_col}): {describe_rejection(reason)}"
+                ),
             )
 
         # Get unit before move to track its ID
         unit = self.get_unit(from_row, from_col)
         unit_id = id(unit)
-
-        # Check if destination is enemy arsenal before moving
-        arsenal_destroyed = False
-        destroyed_arsenal_info: Optional[Tuple[int, int, str]] = None
-        if self._terrain[to_row][to_col] == constants.TERRAIN_ARSENAL:
-            arsenal_owner = self._arsenal_owners.get((to_row, to_col))
-            if arsenal_owner and arsenal_owner != unit.owner:  # type: ignore[attr-defined]
-                # Capture arsenal info before destruction
-                destroyed_arsenal_info = (to_row, to_col, arsenal_owner)
-                # Destroy enemy arsenal
-                self.destroy_arsenal(to_row, to_col)
-                arsenal_destroyed = True
 
         # Execute move
         from .movement import execute_move
@@ -925,11 +1181,32 @@ class Board:
         self._moved_unit_ids.add(unit_id)
         self._moves_made.append((from_row, from_col, to_row, to_col))
 
-        # Clear retreat flag if this was a retreat move
+        # Clear retreat flag if this was a retreat move. The unit has now
+        # retreated this turn and adds no attack power until the turn ends.
         was_retreat = (from_row, from_col) in self._units_must_retreat
         if was_retreat:
-            self._units_must_retreat.remove((from_row, from_col))
+            self._units_must_retreat.discard((from_row, from_col))
+            self._retreated_unit_ids.add(unit_id)
+            # The retreat has been made, so the unit is no longer pending
+            self._pending_retreats = [
+                pos for pos in self._pending_retreats if pos != (from_row, from_col)
+            ]
 
+        # An enemy arsenal is eliminated by virtue of being occupied by a
+        # fighting unit, and that elimination is the attack of this turn.
+        arsenal_destroyed = False
+        destroyed_arsenal_info: Optional[Tuple[int, int, str]] = None
+        arsenal_owner = self.get_arsenal_owner(to_row, to_col)
+        if (
+            arsenal_owner is not None
+            and arsenal_owner != self._turn
+            and not _is_relay_type(getattr(moved_unit, 'unit_type', None))
+        ):
+            destroyed_arsenal_info = (to_row, to_col, arsenal_owner)
+            self.destroy_arsenal(to_row, to_col)
+            arsenal_destroyed = True
+            self._attacks_this_turn = max(self._attacks_this_turn, 1)
+            self._attack_target = None
 
         # Record the move action
         self._record_move_action(
@@ -942,47 +1219,98 @@ class Board:
             destroyed_arsenal=destroyed_arsenal_info
         )
 
+        # The second arsenal may have just been taken: the game ends there
+        self.check_victory()
+
         return (moved_unit, arsenal_destroyed)
 
-    def validate_attack(self, target_row: int, target_col: int) -> bool:
-        """Validate an attack according to turn rules.
+    def attack_rejection(self, target_row: int, target_col: int) -> Optional[RejectionReason]:
+        """Return why the current player cannot attack a square now, or None.
 
-        Checks:
+        Checks, in this order:
         1. Game is not over
-        2. It's the battle phase
-        3. The current player hasn't attacked yet
-        4. There's at least one attacking unit
-        5. No units must retreat (retreat enforcement)
+        2. The target square is on the board
+        3. It's the battle phase
+        4. The current player hasn't attacked yet
+        5. No unit of the current player must retreat
+        6. The target square holds an enemy unit, and at least one unit of
+           the attacker is in communication, within range and able to fire on it
 
         Args:
             target_row: Target row (0-19)
             target_col: Target column (0-24)
 
         Returns:
-            True if attack is valid according to turn rules, False otherwise
+            A :class:`~pykrieg.validation.RejectionReason`, or None if the
+            attack may be declared
         """
-        # NEW: Check if game is over
+        # Check if game is over
         if self.is_game_over():
-            return False
+            return RejectionReason.GAME_OVER
+
+        if not self.is_valid_square(target_row, target_col):
+            return RejectionReason.NO_TARGET
 
         # Ensure network is up-to-date before checking attack
         self._ensure_network_calculated()
 
         # Check phase
         if self._current_phase != constants.PHASE_BATTLE:
-            return False
+            return RejectionReason.NOT_BATTLE_PHASE
 
         # Check attack limit
         if self._attacks_this_turn >= constants.MAX_ATTACKS_PER_TURN:
-            return False
+            return RejectionReason.ATTACK_ALREADY_MADE
 
-        # NEW: Check if units must retreat - block attack until retreats resolved
+        # A dislodged unit retreats before its side attacks
         if self._units_must_retreat:
-            return False
+            return RejectionReason.UNIT_MUST_RETREAT
 
-        # Check if attacker has units (can_attack will check this)
-        from .combat import can_attack
-        return can_attack(self, target_row, target_col, self._turn)
+        return self.attack_unit_rejection(target_row, target_col, self._turn)
+
+    def attack_unit_rejection(self, target_row: int, target_col: int,
+                              attacker: str) -> Optional[RejectionReason]:
+        """Check the target of an attack, apart from whose turn and phase it is.
+
+        An attack must be declared on an enemy unit, and at least one unit of
+        the attacker must be in communication, within range and able to fire on
+        that square (rule 1). A rejected attack consumes nothing.
+
+        Args:
+            target_row: Target row (0-19)
+            target_col: Target column (0-24)
+            attacker: 'NORTH' or 'SOUTH' - player making the attack
+
+        Returns:
+            A :class:`~pykrieg.validation.RejectionReason`, or None
+        """
+        if not self.is_valid_square(target_row, target_col):
+            return RejectionReason.NO_TARGET
+
+        target_unit = self.get_unit(target_row, target_col)
+        if target_unit is None:
+            return RejectionReason.NO_TARGET
+        if getattr(target_unit, 'owner', None) == attacker:
+            return RejectionReason.FRIENDLY_TARGET
+
+        from .combat import calculate_attack_power
+        if calculate_attack_power(self, target_row, target_col, attacker) <= 0:
+            return RejectionReason.NO_UNIT_IN_RANGE
+
+        return None
+
+    def validate_attack(self, target_row: int, target_col: int) -> bool:
+        """Validate an attack according to turn rules.
+
+        Args:
+            target_row: Target row (0-19)
+            target_col: Target column (0-24)
+
+        Returns:
+            True if an attack on the square may be declared now, False
+            otherwise. Use :meth:`attack_rejection` to learn why.
+        """
+        return self.attack_rejection(target_row, target_col) is None
 
     def make_turn_attack(self, target_row: int, target_col: int) -> Dict[str, object]:
         """Make an attack with turn validation and tracking.
@@ -993,6 +1321,7 @@ class Board:
         3. Executes capture if applicable
         4. Marks defender for retreat if applicable
         5. Tracks that an attack has been made
+        6. Checks the victory conditions
 
         Args:
             target_row: Target row (0-19)
@@ -1002,12 +1331,19 @@ class Board:
             Dictionary with combat results
 
         Raises:
-            ValueError: If attack is invalid according to turn rules
+            IllegalActionError: If the attack breaks a rule; ``err.reason``
+                says which one. Nothing is consumed. A subclass of ValueError.
         """
         # Validate attack
-        if not self.validate_attack(target_row, target_col):
-            raise ValueError(
-                f"Invalid turn attack at ({target_row}, {target_col})"
+        reason = self.attack_rejection(target_row, target_col)
+        if reason is not None:
+            raise IllegalActionError(
+                "attack",
+                reason,
+                message=(
+                    f"Invalid turn attack at ({target_row}, {target_col}): "
+                    f"{describe_rejection(reason)}"
+                ),
             )
 
         # Calculate combat
@@ -1022,6 +1358,7 @@ class Board:
         from .combat import CombatOutcome
         outcome = result['outcome']
         captured_unit_info = None
+        captured_unit_object = None
         retreat_positions_to_record = []
 
         if outcome == CombatOutcome.CAPTURE:
@@ -1032,6 +1369,7 @@ class Board:
                     'unit_type': target_unit.unit_type,  # type: ignore[attr-defined]
                     'owner': target_unit.owner  # type: ignore[attr-defined]
                 }
+                captured_unit_object = target_unit
             # Execute capture
             self.execute_capture(target_row, target_col)
         elif outcome == CombatOutcome.RETREAT:
@@ -1051,102 +1389,210 @@ class Board:
             outcome=str(outcome.value) if hasattr(outcome, 'value') else str(outcome),
             attacker=self._turn,
             captured_unit=captured_unit_info,
-            retreat_positions=retreat_positions_to_record
+            retreat_positions=retreat_positions_to_record,
+            captured_unit_object=captured_unit_object,
         )
 
+        # The capture may have been the last enemy unit: the game ends there
+        self.check_victory()
+
         return result
+
+    def pass_rejection(self) -> Optional[RejectionReason]:
+        """Return why the attack cannot be passed now, or None when it can.
+
+        The attack may be passed in the battle phase, once, when no unit of
+        the current player has to retreat first.
+
+        Returns:
+            A :class:`~pykrieg.validation.RejectionReason`, or None
+        """
+        if self.is_game_over():
+            return RejectionReason.GAME_OVER
+
+        if self._current_phase != constants.PHASE_BATTLE:
+            return RejectionReason.NOT_BATTLE_PHASE
+
+        if self._attacks_this_turn >= constants.MAX_ATTACKS_PER_TURN:
+            return RejectionReason.ATTACK_ALREADY_MADE
+
+        if self._units_must_retreat:
+            return RejectionReason.UNIT_MUST_RETREAT
+
+        return None
+
+    def validate_pass(self) -> bool:
+        """Check whether the attack may be passed right now."""
+        return self.pass_rejection() is None
 
     def pass_attack(self) -> None:
         """Pass attack phase.
 
         This method:
-        1. Validates it's battle phase
+        1. Validates it's battle phase and that no attack was declared yet
         2. Marks that an attack has been made (pass counts)
         3. Records pass state for KFEN serialization (attack_target = None)
+        4. Checks the victory conditions, like every accepted action
+        5. Records the pass for undo/redo, so that an undo gives the attack back
 
         Raises:
-            ValueError: If not in battle phase or already attacked
+            IllegalActionError: If not in battle phase or already attacked.
+                A subclass of ValueError.
         """
-        if self._current_phase != constants.PHASE_BATTLE:
-            raise ValueError("Cannot pass attack: not in battle phase")
-
-        if self._attacks_this_turn >= constants.MAX_ATTACKS_PER_TURN:
-            raise ValueError("Cannot pass attack: already attacked")
+        reason = self.pass_rejection()
+        if reason is not None:
+            messages = {
+                RejectionReason.NOT_BATTLE_PHASE: "Cannot pass attack: not in battle phase",
+                RejectionReason.ATTACK_ALREADY_MADE: "Cannot pass attack: already attacked",
+            }
+            raise IllegalActionError(
+                "pass the attack", reason, message=messages.get(reason)
+            )
 
         self._attacks_this_turn += 1
         self._attack_target = None  # Pass = no target
 
+        self._record_pass_action()
+
+        self.check_victory()
+
+    def end_turn_rejection(self) -> Optional[RejectionReason]:
+        """Return why the turn cannot be ended now, or None when it can.
+
+        A turn may be ended at any point of the movement phase, with fewer
+        than five moves or none. It may not be ended while one of the current
+        player's units still has to retreat, nor in the battle phase before an
+        attack has been declared or passed (rule 1 and rule 3).
+
+        Returns:
+            A :class:`~pykrieg.validation.RejectionReason`, or None
+        """
+        if self.is_game_over():
+            return RejectionReason.GAME_OVER
+
+        if self._units_must_retreat:
+            return RejectionReason.UNIT_MUST_RETREAT
+
+        if (
+            self._current_phase == constants.PHASE_BATTLE
+            and self._attacks_this_turn < constants.MAX_ATTACKS_PER_TURN
+        ):
+            return RejectionReason.ATTACK_OR_PASS_REQUIRED
+
+        return None
+
+    def validate_end_turn(self) -> bool:
+        """Check whether the turn may be ended right now."""
+        return self.end_turn_rejection() is None
+
     def switch_to_battle_phase(self) -> None:
         """Switch from movement phase to battle phase.
 
+        The switch is recorded, so that an undo returns the turn to its
+        movement phase.
+
         Raises:
-            ValueError: If not in movement phase or units must retreat
+            IllegalActionError: If the game is over, the turn is not in the
+                movement phase, or a unit of the current player still has to
+                retreat. A subclass of ValueError.
         """
+        if self.is_game_over():
+            raise IllegalActionError("switch to the battle phase",
+                                     RejectionReason.GAME_OVER)
         if self._current_phase != constants.PHASE_MOVEMENT:
-            raise ValueError("Cannot switch to battle phase: not in movement phase")
+            raise IllegalActionError("switch to the battle phase",
+                                     RejectionReason.NOT_MOVEMENT_PHASE,
+                                     message="Cannot switch to battle phase: not in movement phase")
 
         # NEW: Prevent switching to battle phase if units must retreat
         if self._units_must_retreat:
-            raise ValueError("Cannot switch to battle phase: units must retreat first")
+            raise IllegalActionError(
+                "switch to the battle phase",
+                RejectionReason.UNIT_MUST_RETREAT,
+                message="Cannot switch to battle phase: units must retreat first",
+            )
 
         self._current_phase = constants.PHASE_BATTLE
+        self._record_phase_change(constants.PHASE_MOVEMENT, constants.PHASE_BATTLE)
 
     def resolve_retreats(self) -> List[Tuple[int, int, object, str]]:
         """Resolve pending retreats at the start of a turn.
 
-        This method checks for pending retreats and enforces retreat rules:
-        1. For each unit that must retreat, find valid retreat squares
-        2. If valid retreat exists, mark unit as "must retreat" (player must choose destination)
-        3. If no valid retreat exists, capture (destroy) the unit
-        4. Clear pending retreats after resolution
+        This method checks for pending retreats and enforces rule 3:
+        1. For each unit of the current player that was dislodged, list the
+           squares it may retreat to. A retreat is an ordinary move: same
+           path rule, and the unit must be in communication.
+        2. If such a square exists, the unit is marked "must retreat" and the
+           player chooses the destination as the first move of the turn.
+        3. If none exists, the unit is destroyed where it stands. By default
+           this includes a unit that is out of communication and so cannot
+           move at all; with the rule option ``dislodged_offline_unit_destroyed``
+           switched off, such a unit stays where it is.
+
+        No unit is removed silently: every destruction is returned and recorded
+        with the turn boundary, so undo restores it.
 
         Returns:
             List of tuples (row, col, unit, reason) for captured units:
             - row, col: Position where unit was captured
             - unit: The captured unit object
-            - reason: String explaining why unit was captured (e.g., "no valid retreat")
+            - reason: String explaining why unit was captured ("no valid retreat")
 
         Note:
             - This is called at the start of the defender's turn
-            - Retreating units must move before other units can move
-            - Units in retreat are tracked in _units_must_retreat
-
-        TODO:
-            - In 0.2.0, add terrain validation to retreat moves
-            - In 0.2.0, check online/offline status for retreat
+            - A unit marked "must retreat" moves before any other unit may
+            - Units that must retreat are tracked in _units_must_retreat
         """
         captured_units: List[Tuple[int, int, object, str]] = []
-        # Only resolve retreats for current player's units
         retreat_positions = list(self._pending_retreats)
+        resolved: Set[Tuple[int, int]] = set()
+        self._ensure_network_calculated()
 
-        for row, col in retreat_positions:
-            unit = self.get_unit(row, col)
-            if unit is None:
-                # Unit already captured, skip
-                continue
+        # Units found dislodged so far must not gate the search for a retreat
+        # square of the next one: while a unit is being resolved it is, for
+        # that search, the only unit that has to retreat.
+        marked_before = self._units_must_retreat
+        self._units_must_retreat = set()
+        try:
+            for row, col in retreat_positions:
+                unit = self.get_unit(row, col)
+                if unit is None:
+                    # Unit already captured, skip
+                    resolved.add((row, col))
+                    continue
 
-            # Only resolve retreats for current player
-            if unit and getattr(unit, 'owner', None) != self._turn:
-                continue
+                # Only resolve retreats for current player
+                if getattr(unit, 'owner', None) != self._turn:
+                    continue
+                resolved.add((row, col))
 
-            # Find valid retreat squares
-            # In 0.1.4, we use basic movement rules (terrain-independent)
-            from .movement import generate_moves
-            valid_moves = generate_moves(self, row, col)
+                valid_moves = self._legal_retreat_squares(row, col)
 
-            if valid_moves:
-                # Mark unit as must retreat (player must choose destination)
-                self._units_must_retreat.add((row, col))
-            else:
-                # No valid retreat: capture the unit and record info
-                captured_unit = self.execute_capture(row, col)
-                captured_units.append((row, col, captured_unit, "no valid retreat"))
+                if valid_moves:
+                    # Mark unit as must retreat (player must choose destination)
+                    marked_before.add((row, col))
+                    continue
 
-        # Clear pending retreats for current player
+                # No square to retreat to. A unit out of communication cannot
+                # move at all; whether that destroys it is a rule option.
+                if (self._unit_in_communication(row, col, unit)
+                        or self._ruleset.dislodged_offline_unit_destroyed):
+                    captured_unit = self.execute_capture(row, col)
+                    captured_units.append((row, col, captured_unit, "no valid retreat"))
+                else:
+                    # The unit stays; it has still been dislodged this turn and
+                    # adds no attack power.
+                    self._retreated_unit_ids.add(id(unit))
+        finally:
+            self._units_must_retreat = marked_before
+
+        # The pending retreats of the current player are now resolved: each
+        # unit either must retreat this turn or has been dealt with here.
         self._pending_retreats = [
             pos for pos in self._pending_retreats
-            if pos not in retreat_positions
+            if pos not in resolved
         ]
+        self._last_retreat_captures = list(captured_units)
 
         return captured_units
 
@@ -1154,25 +1600,31 @@ class Board:
         """End current turn and switch to next player.
 
         This method:
-        1. Clears moved unit tracking
-        2. Clears attack counter
-        3. Switches to other player
-        4. Resets phase to movement
-        5. Increments turn number
-        6. Resolves any pending retreats for new player
-        7. Recalculates networks to ensure victory checks have current state
-        8. Checks victory conditions (new for 0.2.2)
+        1. Validates that the turn may be ended (see :meth:`end_turn_rejection`)
+        2. Clears moved unit tracking and the attack counter
+        3. Switches to the other player, resets the phase to movement and
+           increments the turn number
+        4. Resolves the new player's pending retreats
+        5. Recalculates networks so that victory checks see the current state
+        6. Checks victory conditions
 
         Returns:
-            List of tuples (row, col, unit, reason) for captured units during retreat resolution
+            List of tuples (row, col, unit, reason) for units destroyed during
+            retreat resolution because they had no square to retreat to
+
+        Raises:
+            IllegalActionError: If a unit of the current player still has to
+                retreat, or the turn is in the battle phase and the attack
+                has been neither declared nor passed. A subclass of ValueError.
 
         Note:
             - Retreat resolution happens at the start of the new player's turn
             - Turn number increments on each player switch
-            - Retreat state (_units_must_retreat) is NOT cleared automatically
-            - It persists until the NEXT end_turn() call
-            - This allows retreat state to persist during a player's turn
         """
+        reason = self.end_turn_rejection()
+        if reason is not None:
+            raise IllegalActionError("end turn", reason)
+
         # Store old state before turn changes
         old_turn = (self._turn, self._turn_number)
         old_phase = self._current_phase
@@ -1180,6 +1632,9 @@ class Board:
         old_attacks_this_turn = self._attacks_this_turn
         old_attack_target = self._attack_target
         old_units_must_retreat = set(self._units_must_retreat)
+        old_pending_retreats = list(self._pending_retreats)
+        old_moved_unit_ids = set(self._moved_unit_ids)
+        old_retreated_unit_ids = set(self._retreated_unit_ids)
 
         # Switch player and increment turn
         self.increment_turn()
@@ -1190,6 +1645,10 @@ class Board:
         self._moves_made.clear()  # Clear complete move history
         self._attacks_this_turn = 0
         self._attack_target = None  # Clear attack target
+        self._retreated_unit_ids.clear()
+        # A turn can only be ended once its retreats are made, so this is
+        # normally already empty; clearing keeps a loaded state well-defined.
+        self._units_must_retreat.clear()
 
         # Resolve retreats for new player and capture any that have no valid retreat
         captured = self.resolve_retreats()
@@ -1197,12 +1656,9 @@ class Board:
         # Recalculate networks before checking victory conditions
         # This ensures network collapse victory is detected after arsenal destruction
         if self._network_calculated:
-            self._relay_online_status.clear()
-            self.calculate_network(constants.PLAYER_NORTH)
-            self.calculate_network(constants.PLAYER_SOUTH)
-            self._network_dirty = False
+            self._recalculate_networks()
 
-        # NEW: Check victory conditions after turn
+        # Check victory conditions after the turn
         self.check_victory()
 
         # Record turn boundary action for undo/redo
@@ -1214,7 +1670,11 @@ class Board:
             old_moves_made=old_moves_made,
             old_attacks_this_turn=old_attacks_this_turn,
             old_attack_target=old_attack_target,
-            old_units_must_retreat=old_units_must_retreat
+            old_units_must_retreat=old_units_must_retreat,
+            old_pending_retreats=old_pending_retreats,
+            old_moved_unit_ids=old_moved_unit_ids,
+            old_retreated_unit_ids=old_retreated_unit_ids,
+            captured_units=captured,
         )
 
         return captured
@@ -1243,6 +1703,7 @@ class Board:
         self._moves_made.clear()  # Clear complete move history
         self._attacks_this_turn = 0
         self._attack_target = None  # Clear attack target
+        self._retreated_unit_ids.clear()
         self._current_phase = constants.PHASE_MOVEMENT
 
     # Turn tracking methods
@@ -1368,7 +1829,8 @@ class Board:
 
     def _record_attack_action(self, target_pos: Tuple[int, int], outcome: str,
                            attacker: str, captured_unit: Optional[Dict[str, Any]] = None,
-                           retreat_positions: Optional[List[Tuple[int, int]]] = None) -> None:
+                           retreat_positions: Optional[List[Tuple[int, int]]] = None,
+                           captured_unit_object: Optional[object] = None) -> None:
         """Record an attack action for undo/redo.
 
         Args:
@@ -1377,6 +1839,8 @@ class Board:
             attacker: 'NORTH' or 'SOUTH'
             captured_unit: Optional dict with 'unit_type' and 'owner' if captured
             retreat_positions: Optional list of positions marked for retreat
+            captured_unit_object: The captured unit itself, so that an undo
+                puts the same object back
         """
         from .undo_redo import AttackAction
         action = AttackAction(
@@ -1384,15 +1848,25 @@ class Board:
             outcome=outcome,
             attacker=attacker,
             captured_unit=captured_unit,
-            retreat_positions=retreat_positions if retreat_positions is not None else []
+            retreat_positions=retreat_positions if retreat_positions is not None else [],
+            captured_unit_object=captured_unit_object,
         )
         self._undo_redo_manager.record_action(action)
 
     def _record_turn_boundary(self, old_turn: Tuple[str, int], new_turn: Tuple[str, int],
                            old_phase: str, old_moves_made: List[Tuple[int, int, int, int]],
                            old_attacks_this_turn: int, old_attack_target: Optional[Tuple[int, int]],
-                           old_units_must_retreat: Set[Tuple[int, int]]) -> None:
+                           old_units_must_retreat: Set[Tuple[int, int]],
+                           old_pending_retreats: Optional[List[Tuple[int, int]]] = None,
+                           old_moved_unit_ids: Optional[Set[int]] = None,
+                           old_retreated_unit_ids: Optional[Set[int]] = None,
+                           captured_units: Optional[List[Tuple[int, int, object, str]]] = None,
+                           ) -> None:
         """Record a turn boundary action for undo/redo.
+
+        Everything the turn change altered is stored, so that undo puts the
+        previous player back exactly where they were, units destroyed for want
+        of a retreat square included.
 
         Args:
             old_turn: (player, turn_number) before turn end
@@ -1402,8 +1876,23 @@ class Board:
             old_attacks_this_turn: Attack count before turn end
             old_attack_target: Attack target before turn end
             old_units_must_retreat: Set of units that must retreat before turn end
+            old_pending_retreats: Pending retreats before turn end
+            old_moved_unit_ids: IDs of the units that had moved before turn end
+            old_retreated_unit_ids: IDs of the units that had retreated this turn
+            captured_units: Units destroyed at this boundary (row, col, unit, reason)
         """
         from .undo_redo import TurnBoundary
+        captured: List[Dict[str, object]] = []
+        captured_objects: List[object] = []
+        for row, col, unit, reason in (captured_units or []):
+            captured.append({
+                'row': row,
+                'col': col,
+                'unit_type': getattr(unit, 'unit_type', None),
+                'owner': getattr(unit, 'owner', None),
+                'reason': reason,
+            })
+            captured_objects.append(unit)
         action = TurnBoundary(
             from_turn=old_turn,
             to_turn=new_turn,
@@ -1411,8 +1900,30 @@ class Board:
             from_moves_made=old_moves_made,
             from_attacks_this_turn=old_attacks_this_turn,
             from_attack_target=old_attack_target,
-            from_units_must_retreat=old_units_must_retreat
+            from_units_must_retreat=old_units_must_retreat,
+            from_pending_retreats=old_pending_retreats or [],
+            from_moved_unit_ids=old_moved_unit_ids or set(),
+            from_retreated_unit_ids=old_retreated_unit_ids or set(),
+            captured_units=captured,
+            captured_unit_objects=captured_objects,
         )
+        self._undo_redo_manager.record_action(action)
+
+    def _record_phase_change(self, from_phase: str, to_phase: str) -> None:
+        """Record a switch of phase for undo/redo.
+
+        Args:
+            from_phase: Phase before the switch
+            to_phase: Phase after the switch
+        """
+        from .undo_redo import PhaseChange
+        action = PhaseChange(from_phase=from_phase, to_phase=to_phase)
+        self._undo_redo_manager.record_action(action)
+
+    def _record_pass_action(self) -> None:
+        """Record a passed attack for undo/redo."""
+        from .undo_redo import PassAction
+        action = PassAction(attacker=self._turn)
         self._undo_redo_manager.record_action(action)
 
     # =====================================================================
@@ -1439,6 +1950,7 @@ class Board:
             raise ValueError(f"Invalid terrain type: {terrain}")
 
         self._terrain[row][col] = terrain
+        self._network_dirty = True  # Terrain can open or close lines
 
     def get_terrain(self, row: int, col: int) -> Optional[str]:
         """Get terrain type for a square.
@@ -1696,10 +2208,11 @@ class Board:
             self._network_coverage_south.clear()
             self._ray_coverage_south.clear()
 
-        # Only clear relay_online_status when recalculating for both players
-        # This is handled in _ensure_network_calculated()
-        # Don't clear it here to preserve other player's relay status
+        # "_proximity_checked" lists the relays that have already cast their
+        # rays this cycle; it is kept for the relay steps. The adjacency step
+        # keeps its own bookkeeping in _adjacency_checked.
         self._proximity_checked.clear()
+        self._adjacency_checked.clear()
 
     # Ray-casting algorithm
 
@@ -1827,9 +2340,18 @@ class Board:
                 break
 
     def _step3_proximity_propagation(self, player: str) -> bool:
-        """Step 3: Proximity-based propagation from active units.
+        """Step 3: Proximity-based propagation from units in communication.
 
-        This step repeats until all active units have been proximity-checked.
+        One pass: every unit of the player that is in communication and whose
+        neighbours have not been examined yet activates the friendly units on
+        the eight adjacent squares. :meth:`_run_adjacency_to_fixed_point`
+        repeats the pass, so that communication runs on from unit to unit
+        ("Communication extends in this fashion to all units of the same army
+        that are in physical contact").
+
+        A communications unit does not pass communication on unless the rule
+        option ``adjacency_through_relays`` is on. It is still activated when
+        it stands next to a unit in communication.
 
         Args:
             player: 'NORTH' or 'SOUTH'
@@ -1838,16 +2360,20 @@ class Board:
             True if new units were activated, False otherwise
         """
         new_units_activated = False
+        through_relays = self._ruleset.adjacency_through_relays
         units_to_check = list(
             self._get_active_units(player)
         )  # Copy to avoid modification during iteration
 
         for unit_row, unit_col in units_to_check:
-            if (unit_row, unit_col) in self._proximity_checked:
+            if (unit_row, unit_col) in self._adjacency_checked:
                 continue
 
-            # Mark this unit as proximity-checked
-            self._proximity_checked.add((unit_row, unit_col))
+            # Mark this unit as examined, whether or not it conducts
+            self._adjacency_checked.add((unit_row, unit_col))
+
+            if not through_relays and self._is_relay_at(unit_row, unit_col):
+                continue
 
             # Check all 8 adjacent squares
             for dx, dy in constants.DIRECTIONS:
@@ -1889,37 +2415,61 @@ class Board:
 
         return new_units_activated
 
-    def _step4_relay_propagation_from_proximity(self, player: str) -> None:
+    def _is_relay_at(self, row: int, col: int) -> bool:
+        """Check whether a communications unit stands on a square."""
+        unit = self.get_unit(row, col)
+        return unit is not None and _is_relay_type(getattr(unit, 'unit_type', None))
+
+    def _run_adjacency_to_fixed_point(self, player: str) -> None:
+        """Repeat the proximity step until it activates no further unit."""
+        while self._step3_proximity_propagation(player):
+            pass
+
+    def _step4_relay_propagation_from_proximity(self, player: str) -> bool:
         """Step 4: Ray-based propagation from relays/swift relays activated by proximity.
 
-        This step is optional and defaults to True.
+        This is the optional adjacency-relay rule, off by default; it is
+        controlled by the rule option ``adjacency_relay_propagation``.
 
         Args:
             player: 'NORTH' or 'SOUTH'
+
+        Returns:
+            True if rays were cast from at least one relay, False if there was
+            nothing left to do
         """
         # Get relays that were just activated by proximity but haven't propagated yet
         newly_activated_relays = self._get_newly_activated_relays(player)
+        propagated = False
 
         for relay_row, relay_col in newly_activated_relays:
             # Mark as propagated
             if (relay_row, relay_col) not in self._proximity_checked:
                 self._proximity_checked.add((relay_row, relay_col))
+                propagated = True
 
                 # Ray-cast in all 8 directions
                 for dx, dy in constants.DIRECTIONS:
                     self._cast_ray(relay_row, relay_col, dx, dy, player, source_is_arsenal=False)
 
+        return propagated
+
     # Main network calculation method
 
-    def calculate_network(self, player: str, enable_step4: bool = True) -> None:
+    def calculate_network(self, player: str, enable_step4: Optional[bool] = None) -> None:
         """Calculate lines of communication network for specified player.
 
         This must be called after any board state change.
 
         Args:
             player: The player to calculate network for ('NORTH' or 'SOUTH')
-            enable_step4: Whether to enable step 4 (ray propagation from proximity-activated relays)
+            enable_step4: Whether relays activated by proximity propagate
+                their rays. None (the default) takes the value of the rule
+                option ``adjacency_relay_propagation``.
         """
+        if enable_step4 is None:
+            enable_step4 = self._ruleset.adjacency_relay_propagation
+
         # Note: _network_calculated is NOT set here. It is set by enable_networks()
         # to maintain backward compatibility - networks are disabled by default.
 
@@ -1933,23 +2483,24 @@ class Board:
         # Repeat until no more relays are activated
         self._step2_relay_propagation(player)
 
-        # Step 3: Proximity-based propagation from all active units
-        # Repeat until all active units have been proximity-checked
-        self._step3_proximity_propagation(player)
+        # Step 3: Proximity-based propagation from all units in communication,
+        # repeated until communication reaches every unit in physical contact
+        self._run_adjacency_to_fixed_point(player)
 
         # Step 4: Optional ray-based propagation from proximity-activated relays
         if enable_step4:
-            self._step4_relay_propagation_from_proximity(player)
-
-            # Step 5: Return to step 3 if any units were activated in step 4
-            # This loop continues until no new units are activated
-            while True:
-                new_units_activated = self._step3_proximity_propagation(player)
-                if not new_units_activated:
-                    break
-                self._step4_relay_propagation_from_proximity(player)
+            while self._step4_relay_propagation_from_proximity(player):
+                self._run_adjacency_to_fixed_point(player)
 
     # Helper for lazy network calculation
+
+    def _recalculate_networks(self) -> None:
+        """Recalculate both networks, honouring the rule options in force."""
+        self._relay_online_status.clear()
+        step4 = self._ruleset.adjacency_relay_propagation
+        self.calculate_network(constants.PLAYER_NORTH, enable_step4=step4)
+        self.calculate_network(constants.PLAYER_SOUTH, enable_step4=step4)
+        self._network_dirty = False
 
     def _ensure_network_calculated(self) -> None:
         """Ensure network is up-to-date before querying network state.
@@ -1962,32 +2513,27 @@ class Board:
         # This ensures backward compatibility: if network has never been calculated,
         # we don't force calculation (optimistic default applies)
         if self._network_calculated and self._network_dirty:
-            # Clear relay status before recalculating both players
-            self._relay_online_status.clear()
-
             # Recalculate when dirty (ensures online/offline status is correct)
-            from .constants import PLAYER_NORTH, PLAYER_SOUTH
-            self.calculate_network(PLAYER_NORTH)
-            self.calculate_network(PLAYER_SOUTH)
-            self._network_dirty = False
+            self._recalculate_networks()
 
     # Network configuration methods
 
     def set_adjacency_relay_propagation(self, enable: bool) -> None:
         """Enable/disable adjacency-based relay propagation (Step 4).
 
-        When enabled (default): Relays activated by proximity to an online unit
+        Same as ``set_rule("adjacency_relay_propagation", enable)``.
+
+        When enabled: Relays activated by proximity to an online unit
         will propagate their own LOC rays in all 8 directions.
 
-        When disabled: Relays only propagate LOC rays when activated via
-        arsenal rays or other relay rays (original Debord behavior).
+        When disabled (the default): Relays only propagate LOC rays when
+        activated via arsenal rays or other relay rays, and a relay that merely
+        stands next to a unit in communication does not redirect lines.
 
         Args:
             enable: True to enable, False to disable
         """
-        self._enable_adjacency_relay_propagation = enable
-        # Mark network as dirty so recalculation uses new setting
-        self._network_dirty = True
+        self.set_rule("adjacency_relay_propagation", enable)
 
     def get_adjacency_relay_propagation(self) -> bool:
         """Check if adjacency-based relay propagation is enabled.
@@ -1995,7 +2541,7 @@ class Board:
         Returns:
             True if Step 4 is enabled, False otherwise
         """
-        return self._enable_adjacency_relay_propagation
+        return self._ruleset.adjacency_relay_propagation
 
     # Public API for network queries
 
@@ -2007,29 +2553,26 @@ class Board:
 
         Once enabled, network system enforces:
         - Units not connected to network have 0 attack/defense/range (except relays)
-        - Units not connected to network have 0 movement (except relays/swift relays)
+        - Units not connected to network cannot move (except relays/swift relays)
 
         Note: This should be called explicitly when network rules are desired.
         The default behavior is that networks are disabled (all units online).
 
-        The optional Step 4 (adjacency-based relay propagation) is controlled
-        by Board constructor's enable_adjacency_relay_propagation parameter.
+        The optional Step 4 (adjacency-based relay propagation) follows the
+        rule option ``adjacency_relay_propagation``, which is off by default.
 
         Example:
-            >>> board = Board()  # Step 4 enabled (default)
-            >>> board.create_and_place_unit(5, 10, 'ARSENAL', 'NORTH')
+            >>> from pykrieg import Board
+            >>> board = Board()
+            >>> board.set_arsenal(5, 10, 'NORTH')
             >>> board.create_and_place_unit(5, 12, 'INFANTRY', 'NORTH')
-            >>> # Enable network rules
+            INFANTRY(NORTH)
             >>> board.enable_networks()
-            >>> board = Board(enable_adjacency_relay_propagation=False)  # Step 4 disabled
+            >>> board.get_adjacency_relay_propagation()  # the optional rule is off
+            False
         """
         self._network_calculated = True
-        self.calculate_network(constants.PLAYER_NORTH,
-                          enable_step4=self._enable_adjacency_relay_propagation)
-        self.calculate_network(constants.PLAYER_SOUTH,
-                          enable_step4=self._enable_adjacency_relay_propagation)
-        # Clear dirty flag after manual network calculation
-        self._network_dirty = False
+        self._recalculate_networks()
 
     def is_unit_online(self, row: int, col: int, player: str) -> bool:
         """Check if a square is covered by network for a player.
@@ -2178,12 +2721,12 @@ class Board:
             >>> board = Board()
             >>> board.set_arsenal(10, 10, 'NORTH')
             >>> board.enable_networks()
-            >>> # Square covered by arsenal ray will be ray_covered
-            >>> board.is_ray_covered(10, 15, 'NORTH')  # True
-            >>> # Square covered only by proximity won't be ray_covered
-            >>> board.is_ray_covered(11, 14, 'NORTH')  # False
-            >>> # But it's still online for game mechanics
-            >>> board.is_unit_online(11, 14, 'NORTH')  # True
+            >>> board.is_ray_covered(10, 15, 'NORTH')  # on the arsenal ray
+            True
+            >>> board.is_ray_covered(11, 14, 'NORTH')  # on no ray
+            False
+            >>> board.is_unit_online(10, 15, 'NORTH')  # a ray-covered square is online
+            True
         """
         self._ensure_network_calculated()  # Lazy recalculation if needed
         if player == constants.PLAYER_NORTH:
@@ -2225,7 +2768,12 @@ class Board:
     def check_victory(self) -> Dict[str, object]:
         """Check victory conditions and update game state.
 
-        This method should be called after each turn to detect victory conditions.
+        The board calls this after every accepted action (a move, an attack,
+        the end of a turn, the elimination of an arsenal) and after undo and
+        redo, so the game state always follows from the position. A game that
+        is won is won at that moment; undoing the winning action reopens it.
+
+        A surrender is the one exception: it is final and is not recomputed.
 
         Returns:
             Dictionary with victory details:
@@ -2235,6 +2783,12 @@ class Board:
             - 'details': Human-readable explanation
         """
         from .victory import check_victory_conditions
+
+        if (
+            self._victory_result is not None
+            and self._victory_result.get('victory_condition') == 'SURRENDER'
+        ):
+            return self._victory_result
 
         result = check_victory_conditions(self)
         self._game_state = result.game_state.value
@@ -2286,11 +2840,32 @@ class Board:
             'details': f"{winner} wins: {player} has surrendered"
         }
 
+    def has_lost_all_arsenals(self, player: str) -> bool:
+        """Check whether a player has lost every arsenal they had.
+
+        True when the player holds no arsenal and at least one of their
+        arsenals has been eliminated. A player who never had an arsenal on
+        this board has not "lost" one.
+
+        Args:
+            player: 'NORTH' or 'SOUTH'
+
+        Returns:
+            True if every arsenal of the player has been eliminated
+        """
+        if self._get_arsenals(player):
+            return False
+        return any(owner == player for owner in self._destroyed_arsenal_owners.values())
+
     def destroy_arsenal(self, row: int, col: int) -> None:
         """Destroy an arsenal at the specified position.
 
-        This is called when a unit moves onto an enemy arsenal.
+        This is called when a fighting unit moves onto an enemy arsenal.
         The arsenal is removed from the board and the terrain becomes empty.
+
+        Rule 1: a side wins "by the capture of both enemy arsenals, an arsenal
+        being neutralised the moment it is occupied". The victory conditions
+        are therefore checked here, at once.
 
         Args:
             row: Row coordinate (0-19)
@@ -2302,6 +2877,11 @@ class Board:
         if self._terrain[row][col] != constants.TERRAIN_ARSENAL:
             raise ValueError(f"No arsenal at position ({row}, {col})")
 
+        # Remember whose arsenal it was, for the victory check and for undo
+        owner = self._arsenal_owners.get((row, col))
+        if owner is not None:
+            self._destroyed_arsenal_owners[(row, col)] = owner
+
         # Remove arsenal terrain (set to None for empty terrain)
         self._terrain[row][col] = None
 
@@ -2312,7 +2892,18 @@ class Board:
         # Mark network as dirty for recalculation
         self._network_dirty = True
 
-        # NOTE: Victory checking is deferred until end_turn() is called
-        # This ensures the turn state is properly updated (turn number, captured units, etc.)
-        # before determining victory conditions. The network will be recalculated
-        # as part of end_turn() -> resolve_retreats() -> check_victory() sequence.
+        # The second arsenal may have just been taken
+        self.check_victory()
+
+    def restore_arsenal(self, row: int, col: int, owner: str) -> None:
+        """Put back an eliminated arsenal, as undo of its capture requires.
+
+        Args:
+            row: Row coordinate (0-19)
+            col: Column coordinate (0-24)
+            owner: 'NORTH' or 'SOUTH' - the arsenal's owner
+        """
+        self.set_arsenal(row, col, owner)
+        self._destroyed_arsenal_owners.pop((row, col), None)
+        # A game won by this arsenal is not won any more
+        self.check_victory()

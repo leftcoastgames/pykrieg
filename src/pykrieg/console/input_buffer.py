@@ -130,57 +130,51 @@ class CommandBuffer:
         if not words:
             return False
 
+        # Every word the parser starts a command with: a command left out here
+        # is dropped from pasted input without a word to the player
         valid_starts = [
             'move', 'm', 'attack', 'a', 'pass', 'p', 'end', 'e',
             'save', 's', 'load', 'l', 'help', 'h', '?', 'mode',
-            'quit', 'q',
+            'quit', 'q', 'exit', 'surrender',
+            'phase', 'ph', 'undo', 'u', 'redo', 'r', 'set_undo_limit',
         ]
 
-        # Also allow coordinate-only shorthand (e.g., "5,10 6,10")
-        if len(words) == 2 and self._looks_like_coordinates(cmd):
+        # Also allow coordinate-only shorthand (e.g., "5,10 6,10" or "11F 11G")
+        if len(words) == 2 and self._looks_like_coordinates(cmd.lower()):
             return True
 
         return words[0] in valid_starts
 
     def _looks_like_coordinates(self, cmd: str) -> bool:
-        """Check if command string looks like coordinates.
+        """Check if command string looks like a shorthand move.
 
         Args:
-            cmd: Command string to check
+            cmd: Command string to check (e.g., "5,10 6,10" or "11F 11G")
 
         Returns:
-            True if looks like coordinates, False otherwise
+            True if it looks like two squares, False otherwise
         """
-        # Split into parts
         parts = cmd.split()
 
-        # Should have even number of parts (pairs of coordinates)
-        if len(parts) % 2 != 0:
-            return False
-
-        # Each pair should look like "row,col"
-        for part in parts[::2]:
-            if not self._looks_like_single_coord(part):
-                return False
-
-        return True
+        # Two squares, in either notation the parser reads
+        return len(parts) == 2 and all(
+            self._looks_like_single_coord(part) for part in parts
+        )
 
     def _looks_like_single_coord(self, part: str) -> bool:
         """Check if part looks like a single coordinate.
 
         Args:
-            part: String to check
+            part: String to check (e.g., "5,10", "5 10" or "11F")
 
         Returns:
-            True if looks like coordinate, False otherwise
+            True if it looks like a coordinate, False otherwise
         """
-        # Should contain comma or have two parts
-        if ',' in part:
-            coords = part.split(',')
-            return len(coords) == 2
-        else:
-            parts = part.split()
-            return len(parts) == 2
+        from .parser import _parse_coordinates
+
+        # The parser reads a square as "5,10" or "11F"; a space between the
+        # two numbers means the same as the comma
+        return _parse_coordinates(part.replace(' ', ',')) is not None
 
     def get_display(self) -> str:
         """Get display string for the buffer.

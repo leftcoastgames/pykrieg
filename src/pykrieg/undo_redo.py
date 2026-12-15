@@ -83,6 +83,11 @@ class AttackAction:
         default_factory=list
     )  # Units marked for retreat
     action_type: str = 'attack'
+    # The captured unit itself, so that an undo puts the same object back. The
+    # board tells its units apart by object: whether a unit has moved or
+    # retreated this turn is remembered for the object, and a new object on
+    # its square would no longer be that unit. Kept in memory only.
+    captured_unit_object: Optional[Any] = field(default=None, repr=False, compare=False)
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert AttackAction to dictionary for KFEN serialization.
@@ -124,7 +129,25 @@ class AttackAction:
 
 @dataclass
 class TurnBoundary:
-    """Represents a turn boundary for undo/redo."""
+    """Represents a turn boundary for undo/redo.
+
+    Attributes:
+        from_turn: (player, turn_number) before the turn ended
+        to_turn: (player, turn_number) after the turn ended
+        from_phase: Phase before the turn ended
+        from_moves_made: Moves made before the turn ended
+        from_attacks_this_turn: Attack count before the turn ended
+        from_attack_target: Attack target before the turn ended
+        from_units_must_retreat: Units that had to retreat before the turn ended
+        from_pending_retreats: Pending retreats before the turn ended
+        from_moved_unit_ids: Units that had moved before the turn ended (in memory only)
+        from_retreated_unit_ids: Units that had retreated in that turn (in memory only)
+        captured_units: Units destroyed at this boundary for want of a retreat
+            square, each ``{'row', 'col', 'unit_type', 'owner', 'reason'}``
+        captured_unit_objects: Those units themselves, in the same order, so
+            that an undo puts the same objects back (see AttackAction).
+            Kept in memory only.
+    """
     from_turn: Tuple[str, int]  # (player, turn_number)
     to_turn: Tuple[str, int]  # (player, turn_number)
     from_phase: str
@@ -132,7 +155,14 @@ class TurnBoundary:
     from_attacks_this_turn: int
     from_attack_target: Optional[Tuple[int, int]]
     from_units_must_retreat: Set[Tuple[int, int]]
+    from_pending_retreats: List[Tuple[int, int]] = field(default_factory=list)
+    from_moved_unit_ids: Set[int] = field(default_factory=set)
+    from_retreated_unit_ids: Set[int] = field(default_factory=set)
+    captured_units: List[Dict[str, Any]] = field(default_factory=list)
     action_type: str = 'turn_boundary'
+    captured_unit_objects: List[Any] = field(
+        default_factory=list, repr=False, compare=False
+    )
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert TurnBoundary to dictionary for KFEN serialization.
@@ -151,6 +181,10 @@ class TurnBoundary:
                 if self.from_attack_target else None
             ),
             "from_units_must_retreat": list(self.from_units_must_retreat),
+            "from_pending_retreats": [
+                {"row": pos[0], "col": pos[1]} for pos in self.from_pending_retreats
+            ],
+            "captured_units": [dict(captured) for captured in self.captured_units],
             "action_type": self.action_type
         }
 
@@ -171,6 +205,13 @@ class TurnBoundary:
                 data["from_attack_target"]["col"]
             )
 
+        pending_retreats: List[Tuple[int, int]] = []
+        for pos in data.get("from_pending_retreats", []):
+            if isinstance(pos, dict):
+                pending_retreats.append((pos["row"], pos["col"]))
+            else:
+                pending_retreats.append((pos[0], pos[1]))
+
         return cls(
             from_turn=(data["from_turn"]["player"], data["from_turn"]["turn_number"]),
             to_turn=(data["to_turn"]["player"], data["to_turn"]["turn_number"]),
@@ -179,13 +220,85 @@ class TurnBoundary:
             from_attacks_this_turn=data["from_attacks_this_turn"],
             from_attack_target=attack_target,
             from_units_must_retreat={
-                (pos["row"], pos["col"]) for pos in data.get("from_units_must_retreat", [])
-            }
+                (pos["row"], pos["col"]) if isinstance(pos, dict) else (pos[0], pos[1])
+                for pos in data.get("from_units_must_retreat", [])
+            },
+            from_pending_retreats=pending_retreats,
+            captured_units=[dict(captured) for captured in data.get("captured_units", [])],
         )
 
 
+@dataclass
+class PhaseChange:
+    """Represents a switch from the movement phase to the battle phase."""
+    from_phase: str  # 'M'
+    to_phase: str  # 'B'
+    action_type: str = 'phase_change'
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert PhaseChange to dictionary for KFEN serialization.
+
+        Returns:
+            Dictionary representation of this action
+        """
+        return {
+            "from_phase": self.from_phase,
+            "to_phase": self.to_phase,
+            "action_type": self.action_type
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'PhaseChange':
+        """Create PhaseChange from dictionary (KFEN deserialization).
+
+        Args:
+            data: Dictionary representation of this action
+
+        Returns:
+            PhaseChange object
+        """
+        return cls(
+            from_phase=data["from_phase"],
+            to_phase=data["to_phase"]
+        )
+
+
+@dataclass
+class PassAction:
+    """Represents a passed attack for undo/redo.
+
+    A pass spends the attack of the turn just as a declared one does, so it is
+    an action of its own and an undo has to give the attack back.
+    """
+    attacker: str  # 'NORTH' or 'SOUTH'
+    action_type: str = 'pass'
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert PassAction to dictionary for KFEN serialization.
+
+        Returns:
+            Dictionary representation of this action
+        """
+        return {
+            "attacker": self.attacker,
+            "action_type": self.action_type
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'PassAction':
+        """Create PassAction from dictionary (KFEN deserialization).
+
+        Args:
+            data: Dictionary representation of this action
+
+        Returns:
+            PassAction object
+        """
+        return cls(attacker=data["attacker"])
+
+
 # Type alias for all action types
-Action = Union[MoveAction, AttackAction, TurnBoundary]
+Action = Union[MoveAction, AttackAction, TurnBoundary, PhaseChange, PassAction]
 
 
 class UndoRedoManager:
@@ -264,9 +377,17 @@ class UndoRedoManager:
                 self._undo_attack(board, action)  # type: ignore[arg-type]
             elif action.action_type == 'turn_boundary':
                 self._undo_turn_boundary(board, action)  # type: ignore[arg-type]
+            elif action.action_type == 'phase_change':
+                self._undo_phase_change(board, action)  # type: ignore[arg-type]
+            elif action.action_type == 'pass':
+                self._undo_pass(board, action)  # type: ignore[arg-type]
 
             # Mark network as dirty
             board._network_dirty = True
+
+            # The game state follows from the position: undoing the action
+            # that won the game reopens it
+            board.check_victory()
         finally:
             self._recording_during_undo_redo = False
 
@@ -304,9 +425,16 @@ class UndoRedoManager:
                 self._redo_attack(board, action)  # type: ignore[arg-type]
             elif action.action_type == 'turn_boundary':
                 self._redo_turn_boundary(board, action)  # type: ignore[arg-type]
+            elif action.action_type == 'phase_change':
+                self._redo_phase_change(board, action)  # type: ignore[arg-type]
+            elif action.action_type == 'pass':
+                self._redo_pass(board, action)  # type: ignore[arg-type]
 
             # Mark network as dirty
             board._network_dirty = True
+
+            # The game state follows from the position
+            board.check_victory()
         finally:
             self._recording_during_undo_redo = False
 
@@ -445,14 +573,20 @@ class UndoRedoManager:
         if move_tuple in board._moves_made:
             board._moves_made.remove(move_tuple)
 
-        # If was retreat, add back to board._units_must_retreat
+        # If was retreat, add back to board._units_must_retreat; the unit has
+        # then not retreated this turn. Its retreat is not pending again: the
+        # turn had already begun, and a unit of the current player that has to
+        # retreat is owed that retreat without being pending.
         if action.was_retreat:
             board._units_must_retreat.add(from_pos)
+            board._retreated_unit_ids.discard(id(unit))
 
-        # If arsenal was destroyed, recreate it
+        # If arsenal was destroyed, recreate it. Taking an arsenal was the
+        # attack of the turn, so that attack is available again.
         if action.destroyed_arsenal:
             row, col, owner = action.destroyed_arsenal
-            board.set_arsenal(row, col, owner)
+            board.restore_arsenal(row, col, owner)
+            board._attacks_this_turn = max(0, board._attacks_this_turn - 1)
 
     def _undo_attack(self, board: Any, action: AttackAction) -> None:
         """Undo an attack action.
@@ -465,8 +599,12 @@ class UndoRedoManager:
 
         # Handle based on outcome
         if action.outcome == 'CAPTURE':
-            # Recreate captured unit at target position
-            if action.captured_unit:
+            # Put the captured unit back on its square: the very object the
+            # attack removed when the record holds it, otherwise a new unit of
+            # the same kind (a record rebuilt from a file holds no object)
+            if action.captured_unit_object is not None:
+                board.place_unit(target_pos[0], target_pos[1], action.captured_unit_object)
+            elif action.captured_unit:
                 unit_type = action.captured_unit['unit_type']
                 owner = action.captured_unit['owner']
                 board.create_and_place_unit(target_pos[0], target_pos[1], unit_type, owner)
@@ -495,6 +633,27 @@ class UndoRedoManager:
         if board._attack_target == target_pos:
             board._attack_target = None
 
+    def _undo_phase_change(self, board: Any, action: PhaseChange) -> None:
+        """Undo a switch to the battle phase.
+
+        The phase is all that a switch changes, so it is set back directly.
+
+        Args:
+            board: The Board object
+            action: The PhaseChange to undo
+        """
+        board._current_phase = action.from_phase
+
+    def _undo_pass(self, board: Any, action: PassAction) -> None:
+        """Undo a passed attack: the attack of the turn is available again.
+
+        Args:
+            board: The Board object
+            action: The PassAction to undo
+        """
+        if board._attacks_this_turn > 0:
+            board._attacks_this_turn -= 1
+
     def _undo_turn_boundary(self, board: Any, action: TurnBoundary) -> None:
         """Undo a turn boundary action.
 
@@ -515,8 +674,7 @@ class UndoRedoManager:
         for move in action.from_moves_made:
             from_pos = (move[0], move[1])
             board._moved_units.add(from_pos)
-            # We can't restore unit_id without storing it, so we skip that
-            # This is a limitation that's acceptable for undo functionality
+        board._moved_unit_ids.update(action.from_moved_unit_ids)
 
         # Restore moves_made
         board._moves_made = action.from_moves_made.copy()
@@ -527,8 +685,28 @@ class UndoRedoManager:
         # Restore attack_target
         board._attack_target = action.from_attack_target
 
-        # Restore units_must_retreat
+        # Restore units_must_retreat and the pending retreats that were
+        # resolved when the new player's turn began
         board._units_must_retreat = action.from_units_must_retreat.copy()
+        board._pending_retreats = list(action.from_pending_retreats)
+        board._retreated_unit_ids = set(action.from_retreated_unit_ids)
+
+        # Put back the units destroyed for want of a retreat square: the same
+        # objects the turn change removed when the record holds them
+        for index, captured in enumerate(action.captured_units):
+            row, col = captured['row'], captured['col']
+            if board.get_unit(row, col) is not None:
+                continue
+            kept = (
+                action.captured_unit_objects[index]
+                if index < len(action.captured_unit_objects) else None
+            )
+            if kept is not None:
+                board.place_unit(row, col, kept)
+            else:
+                board.create_and_place_unit(
+                    row, col, captured['unit_type'], captured['owner']
+                )
 
     # Private redo methods
 
@@ -559,17 +737,59 @@ class UndoRedoManager:
         # This will handle all of tracking and state updates
         board.make_turn_attack(target_pos[0], target_pos[1])
 
+    def _redo_phase_change(self, board: Any, action: PhaseChange) -> None:
+        """Redo a switch to the battle phase.
+
+        Args:
+            board: The Board object
+            action: The PhaseChange to redo
+        """
+        board._current_phase = action.to_phase
+
+    def _redo_pass(self, board: Any, action: PassAction) -> None:
+        """Redo a passed attack: the attack of the turn is spent again.
+
+        Args:
+            board: The Board object
+            action: The PassAction to redo
+        """
+        board._attacks_this_turn += 1
+        board._attack_target = None  # Pass = no target
+
     def _redo_turn_boundary(self, board: Any, action: TurnBoundary) -> None:
         """Redo a turn boundary action.
+
+        The turn change is replayed through the board itself, so that the new
+        player's retreats are resolved again exactly as they were. The caller
+        suppresses recording, so no second boundary action is stored.
+
+        A boundary rebuilt from a file (see
+        :func:`pykrieg.kfen.reconstruct_board_from_history`) did not come from
+        this board's ``end_turn()``, so replaying it would not land on the
+        recorded turn; in that case the recorded turn is restored directly.
 
         Args:
             board: The Board object
             action: The TurnBoundary to redo
         """
-        # Manually restore turn state from action
+        from . import constants
+
+        try:
+            board.end_turn()
+        except ValueError:
+            # The record cannot be replayed: restore the recorded state.
+            self._restore_recorded_turn(board, action, constants)
+        else:
+            if (board._turn, board._turn_number) != tuple(action.to_turn):
+                self._restore_recorded_turn(board, action, constants)
+
+    @staticmethod
+    def _restore_recorded_turn(board: Any, action: TurnBoundary,
+                               constants: Any) -> None:
+        """Put the board into the turn a boundary record says followed it."""
         board._turn_number = action.to_turn[1]
         board._turn = action.to_turn[0]
-        board._current_phase = 'MOVEMENT'  # Reset to movement phase
+        board._current_phase = constants.PHASE_MOVEMENT
 
         # Clear per-turn state
         board._moved_units.clear()
@@ -577,8 +797,4 @@ class UndoRedoManager:
         board._moves_made.clear()
         board._attacks_this_turn = 0
         board._attack_target = None
-
-        # Note: We don't call resolve_retreats() here because
-        # retreat resolution is part of the turn boundary action itself
-        # and would have been handled when the turn boundary
-        # was originally recorded
+        board._retreated_unit_ids.clear()

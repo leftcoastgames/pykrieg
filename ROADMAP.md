@@ -466,6 +466,13 @@ Pykrieg follows a phased development approach with five major releases (0.1.0 th
 ### 0.4.0 - API Refinement
 **Milestone**: Polished, consistent public API
 
+**Status**: In progress on the `0.4.0` branch; nothing is released until every
+planned phase of the 0.4.0 series is complete. Phase 0 is the rules
+conformance pass: every deviating rule corrected, each ambiguous rule a named
+option (`pykrieg.RuleSet`), one conformance test per rule
+(`tests/test_conformance.py`). Later phases: the separation of the engine
+backend from the console interface, then the API refinement itself.
+
 **Features**:
 - API review and redesign
 - Consistent naming conventions (python-chess style)

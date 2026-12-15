@@ -24,8 +24,10 @@ pip install pykrieg[console]
 
 ## Features
 
-- **Complete Game Engine**: Full implementation of Debord's strategic game rules
-- **Format Support**: KFEN format for saving/sharing games
+- **Complete Game Engine**: Full implementation of Debord's strategic game rules, pinned by a conformance suite
+- **Rule Options**: Every point the rules leave open, or that can be read two ways, is a named option with a default
+- **Undo and Redo**: Moves, attacks, passes, phase switches and turn ends can be taken back and replayed
+- **Format Support**: KFEN format for saving and sharing games with their whole history, plain FEN for a position
 - **Console Interface**: Interactive terminal-based gameplay
 - **Protocol Support**: UCI-like protocol for engine-frontend communication (v0.3.0)
 
@@ -44,6 +46,7 @@ Play using simple commands:
 - `attack 5,12` - Attack a target
 - `pass` - Skip attack phase
 - `end` - End turn
+- `undo` - Take back the last action
 - `help` - Show all commands
 
 ### Python API (Developers)
@@ -51,21 +54,58 @@ Play using simple commands:
 ```python
 from pykrieg import Board
 
-# Create a board
+# Create a board: rows 0-9 belong to North, rows 10-19 to South
 board = Board()
 
 # Add units
 board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
+board.create_and_place_unit(8, 10, 'INFANTRY', 'NORTH')
+board.create_and_place_unit(10, 10, 'INFANTRY', 'SOUTH')
 
-# Move a unit
+# Move a unit: up to five moves per turn
 board.make_turn_move(5, 10, 6, 10)
 
-# Attack
+# Attack: the infantry two squares from the target adds its 4 attack
+# against the defender's 6. An attack needs more than the defence.
 board.switch_to_battle_phase()
-result = board.make_turn_attack(1, 12)
+result = board.make_turn_attack(10, 10)
+print(result['attack_power'], result['defense_power'], result['outcome'].value)  # 4 6 FAIL
 
-# End turn
+# End turn: South to move
 board.end_turn()
+print(board.turn)  # SOUTH
+```
+
+The full API is described in [USAGE.md](USAGE.md), the rules as the engine plays them in [rules.md](rules.md).
+
+## Rule Options
+
+Debord's rules leave a few points open, and pykrieg had read a few others its own way. Each one is a named option with a default, so a game states exactly which reading it is played under, and a saved game keeps the options:
+
+```python
+from pykrieg import Board, RuleSet
+
+board = Board(ruleset=RuleSet(adjacency_relay_propagation=True))
+board.set_rule("fortress_cavalry_breaks_charge", False)
+```
+
+The options, their defaults and the rule each rests on are listed in [rules.md](rules.md), Section 9.
+
+## Testing
+
+From a source checkout:
+
+```bash
+pip install -e .[dev] ruff mypy
+
+# Unit tests, the rule conformance suite and the docstring examples
+python -m pytest tests/ --doctest-modules src/pykrieg
+
+# Random self-play under every rule option, with an undo/redo and a save/load check on every turn
+python scripts/random_selfplay.py
+
+ruff check .
+python -m mypy src/
 ```
 
 ## Donations
@@ -83,5 +123,3 @@ The GPL v3 license ensures that:
 - Commercial use is permitted, including selling the software or offering it as a service
 - Derivative works must be shared under the same license (copyleft)
 - Users have the freedom to study, modify, and distribute the software
-
-test

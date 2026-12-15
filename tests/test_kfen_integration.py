@@ -372,6 +372,7 @@ class TestKFENMetadataIntegration(unittest.TestCase):
         """Test that Board metadata survives save/load."""
         board = BoardClass()
         board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
+        board.create_and_place_unit(15, 10, 'INFANTRY', 'SOUTH')
 
         # Set metadata on board
         board.set_kfen_metadata({

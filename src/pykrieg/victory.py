@@ -61,10 +61,14 @@ def check_network_collapse(board: Board, player: str) -> bool:
     """Check if player's network has collapsed.
 
     Network collapse occurs when:
+    - All arsenals of the player are destroyed, or
     - Player has units
     - AND network system is enabled (was ever calculated)
-    - AND None of player's units are online
-    - OR All arsenals are destroyed
+    - AND none of player's units are online
+
+    The first case is rule 1, "the capture of both enemy arsenals": it is
+    judged from the board itself and holds whether or not the network system
+    has ever been enabled. The second is the house rule of rules.md.
 
     Args:
         board: The game board
@@ -73,7 +77,11 @@ def check_network_collapse(board: Board, player: str) -> bool:
     Returns:
         True if network collapse condition met, False otherwise
     """
-    # Check if network system is enabled
+    # Rule 1: both arsenals have been taken
+    if board.has_lost_all_arsenals(player):
+        return True
+
+    # The house rule needs the network system
     # If never enabled, can't have network collapse
     if not board._network_calculated:
         return False
@@ -82,11 +90,6 @@ def check_network_collapse(board: Board, player: str) -> bool:
     total_units = len(board.get_units_by_owner(player))
     if total_units == 0:
         return False
-
-    # Check arsenals destroyed
-    arsenals = board._get_arsenals(player)
-    if len(arsenals) == 0:
-        return True
 
     # Check if any units are online
     online_units = board.get_online_units(player)
