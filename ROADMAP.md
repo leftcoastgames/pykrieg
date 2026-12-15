@@ -1,821 +1,293 @@
-# Pykrieg Development Roadmap
-
-This roadmap outlines the planned development path for Pykrieg, from initial prototype to a fully-featured, extensible library for Guy Debord's *Le Jeu de la Guerre*. Each major release focuses on specific functionality goals, with sub-releases providing incremental, testable milestones.
-
-## Release Strategy
-
-Pykrieg follows a phased development approach with five major releases (0.1.0 through 0.5.0), each broken down into sub-releases. This allows for:
-- **Incremental delivery**: Each sub-release adds concrete, testable functionality
-- **Early feedback**: Users can test features as soon as they're available
-- **Risk mitigation**: Issues are identified and addressed early in development
-- **Quality assurance**: Comprehensive testing at each stage ensures reliability
-
----
-
-## 0.1.x Series: FUNCTIONAL PROTOTYPE
-
-**Goal**: Create a working library that can be imported, manipulate board states, make moves, and calculate battles. Users should be able to import a board state, make moves for either player, export an updated board state, and calculate battles.
-
-### 0.1.0 - Foundation Setup
-**Milestone**: Project scaffolding and core data structures
-
-**Features**:
-- Project setup with Python 3.8+ support
-- Testing framework (pytest) and packaging tools configured
-- Initial repository structure following python-chess conventions
-- Basic Board class with 20×25 grid (500 squares)
-- Territory representation (North/South)
-- Coordinate system implementation
-- FEN-like string format for position serialization/deserialization
-- Basic game state management
-
-**Testing Requirements**:
-- Unit tests for board coordinate transformations
-- Territory boundary validation tests
-- Board serialization accuracy tests (90%+ coverage)
-- FEN roundtrip conversion tests
-- Documentation framework with Sphinx
-
-**Success Criteria**:
-- Board can be created and saved/loaded accurately via FEN format
-- All core data structures implemented and tested
-- Documentation framework functional with API auto-generation
-
----
-
-### 0.1.1 - Unit Type System
-**Milestone**: Complete unit hierarchy and attributes
-
-**Features**:
-- Unit type system implementation:
-  - Infantry (attack: 1, defense: 1, movement: 1, range: 3)
-  - Cavalry (attack: 2, defense: 1, movement: 2, range: 2)
-  - Cannon (attack: 3, defense: 2, movement: 1, range: 4)
-  - Arsenals (attack: 0, defense: 4, movement: 0, range: N/A)
-  - Relays (attack: 0, defense: 2, movement: 0, range: N/A)
-- Class hierarchy following python-chess's piece model
-- Unit placement on board
-- Unit query methods
-
-**Testing Requirements**:
-- Unit type attribute tests (85%+ coverage)
-- Unit placement accuracy tests
-- Query method tests for all unit types
-- Property-based testing for edge cases
-
-**Success Criteria**:
-- All unit types implemented with correct stats
-- Units can be placed and queried on the board
-- Class hierarchy allows easy extension
-
----
-
-### 0.1.2 - Movement Rules
-**Milestone**: Basic movement patterns (terrain-independent)
-
-**Features**:
-- Movement rules for all unit types:
-  - Infantry: 1 square radius (8 maximum legal moves)
-  - Cavalry: 2 squares radius (24 maximum legal moves)
-  - Cannon: 1 square radius (8 maximum legal moves)
-  - Arsenals: No movement (movement=0, immobile)
-  - Relays: 1 square radius (8 maximum legal moves)
-  - Swift Cannons: 2 squares radius (24 maximum legal moves)
-  - Swift Relays: 2 squares radius (24 maximum legal moves)
-- Move generation system producing pseudo-legal moves
-- Movement validation
-- Move execution (updating board state)
-- Board convenience methods for movement operations
-- Deprecated get_piece/set_piece methods (to be removed in 0.3.0)
-
-**Testing Requirements**:
-- Individual unit movement pattern tests (85%+ coverage)
-- Move generation accuracy tests
-- Basic move validation tests
-- Integration tests for movement sequences
-
-**Success Criteria**:
-- All unit types can move according to basic rules
-- Move generation produces all legal moves
-- Board state updates correctly after movement
-
-**Implementation Status**: Complete
-- All movement functions implemented in src/pykrieg/movement.py
-- Board convenience methods added (get_legal_moves, is_legal_move, make_move)
-- Comprehensive test suite with 91 tests achieving 100% coverage
-- All 291 tests passing (100% overall coverage)
-
----
-
-### 0.1.3 - Combat System
-**Milestone**: Vector-based combat calculation
-
-**Features**:
-- Vector-based combat calculation system
-- Attack/defense summation along straight lines
-- Capture resolution (≥2 threshold)
-- Retreat resolution (=1 threshold)
-- Attack direction and adjacency handling
-- Cavalry charge mechanics (adjacency bonus)
-- Stacking bonuses for multiple cavalry (up to 4, gaps break stacking)
-- Turn number and phase tracking
-- Retreat tracking infrastructure
-
-**Testing Requirements**:
-- Combat calculation tests for all unit combinations (85%+ coverage)
-- Capture/retreat scenario tests
-- Cavalry charge bonus tests
-- Property-based testing for combat invariants
-- Regression tests from known game scenarios
-
-**Success Criteria**:
-- Combat accurately resolves attacks and retreats
-- Capture/retreat thresholds enforced correctly
-- Special mechanics (charges, stacking) work as specified
-
-**Implementation Status**: Complete
-- Combat module implemented in src/pykrieg/combat.py (100% coverage)
-- Turn/phase tracking added to Board class (100% coverage)
-- Retreat tracking methods added to Board class (100% coverage)
-- Comprehensive test suite with 91 tests (100% combat module coverage)
-- All 384 tests passing (99% overall coverage)
-- Ruff linting: All checks passed
-- Mypy type checking: Success, no issues
-
----
-
-### 0.1.4 - Turn Management
-**Milestone**: Complete turn structure
-
-**Features**:
-- Turn structure implementation:
-  - Movement phase (up to 5 units)
-  - Attack phase (1 attack per turn)
-- Moved unit tracking per turn
-- Turn validation (enforce limits)
-- Turn state management (player alternation)
-- Board export/import functionality
-
-**Testing Requirements**:
-- Turn enforcement tests (5-unit limit, 1-attack limit)
-- Turn state transition tests
-- Full turn sequence tests (70%+ coverage)
-- Board export/import accuracy tests
-
-**Success Criteria**:
-- Turns can be played with proper rule enforcement
-- Board state can be exported after any turn
-- Users can import, move for both players, export, and calculate battles
-
-**Implementation Status**: Complete
-- Turn management methods implemented in src/pykrieg/board.py (99% coverage)
-- Turn state utilities implemented in src/pykrieg/turn.py (100% coverage)
-- Comprehensive test suite with 62 tests achieving 100% coverage
-- All 446 tests passing (99% overall coverage)
-- Ruff linting: All checks passed
-- Mypy type checking: Success, no issues
-
----
-
-### 0.1.5 - Console Interface (Basic)
-**Milestone**: Text-based playable interface for development and testing
-
-**Features**:
-- ASCII board display (basic grid with unit symbols)
-- Command-line input for moves (coordinate-based)
-- Turn-by-turn game play against another human
-- Game state display (current player, turn phase)
-- Help system with commands and move format
-- Save/load functionality (using FEN format)
-- Basic error messages for invalid moves
-
-**Testing Requirements**:
-- Functional tests (complete game playable)
-- Display accuracy tests (board representation)
-- Input parsing tests (move commands)
-- Save/load integration tests
-- Cross-platform compatibility tests (basic verification)
-
-**Success Criteria**:
-- Complete game playable from terminal
-- Clear board visualization with unit symbols
-- Intuitive command interface
-- Works on major platforms (Linux, macOS, Windows)
-- Enables practical testing during development
-
----
-
-## 0.2.x Series: PLAYABLE GAME
-
-**Goal**: Complete game implementation with all mechanics and edge cases validated. Users can play full games by inputting moves sequentially, exporting board state to a UI of their own design turn by turn.
-
-### 0.2.0 - Lines of Communication
-**Milestone**: Network tracing and online/offline tracking
-
-**Features**:
-- Recursive network tracing from arsenals through relays
-- Online/offline status tracking for all units
-- Terrain blockage detection (mountains, enemy units)
-- Special pass-through rules (passes, enemy relays)
-- Network update after each movement
-- Network severing detection
-
-**Testing Requirements**:
-- Line of communication tracing tests (all relay configurations)
-- Online/offline status update tests
-- Terrain interaction tests with networks
-- Complex network scenario tests
-- Performance profiling (<100ms per calculation)
-
-**Success Criteria**:
-- Lines of communication accurately tracked
-- Online/offline status updates correctly after movements
-- Complex networks with terrain obstacles handled properly
-
----
-
-### 0.2.1 - Terrain System
-**Milestone**: Complete terrain implementation
-
-**Features**:
-- Terrain types implementation:
-  - Mountains (block movement and communication)
-  - Passes (movement allowed, defensive bonus)
-  - Fortresses (defensive bonus, occupation neutrality)
-  - Arsenals (network anchors, special destruction rules)
-- Terrain placement on board
-- Movement restrictions per terrain type
-- Combat modifiers per terrain type
-- Terrain query methods
-
-**Testing Requirements**:
-- Terrain movement restriction tests (all unit × terrain combinations)
-- Terrain combat modifier tests (85%+ coverage)
-- Terrain placement accuracy tests
-- Integration tests for terrain + line of communication
-
-**Success Criteria**:
-- All terrain types correctly implemented
-- Movement and combat properly modified by terrain
-- Terrain interacts correctly with lines of communication
-
----
-
-### 0.2.2 - Victory Conditions
-**Milestone**: Complete win state detection
-
-**Features**:
-- Victory condition 1: Destruction of both arsenals
-- Victory condition 2: Elimination of all combat units
-- Victory condition 3: Destruction of both relays with all units offline
-- Victory condition checking after each turn
-- Multiple condition detection
-- Win/lose/draw state management
-
-**Testing Requirements**:
-- Individual victory condition tests (minimal scenarios)
-- Multiple condition tests
-- Edge case tests (simultaneous conditions)
-- End-to-end game simulation tests
-
-**Success Criteria**:
-- All victory conditions detected correctly
-- Game ends when victory condition met
-- Edge cases handled properly
-
----
-
-### 0.2.3 - Game Record Format
-**Milestone**: Save/load complete games
-
-**Features**:
-- Game record format (similar to PGN for chess)
-- Position format (similar to FEN for chess)
-- Game serialization/deserialization
-- Move notation system
-- Game history tracking
-- Replay functionality
-
-**Testing Requirements**:
-- Roundtrip conversion tests (game→format→game, board→format→board)
-- Complex scenario tests (all unit types, all terrain)
-- Game history accuracy tests
-- Replay verification tests
-
-**Success Criteria**:
-- Complete games can be saved and loaded accurately
-- Board states can be exported at any turn
-- Users can build UIs that import/export states turn by turn
-
----
-
-## 0.3.x Series: COMPUTER OPPOSITION
-
-**Goal**: Develop efficient and effective computer opponents. This is the most experimental phase, requiring video game AI-inspired techniques since no equivalent to chess's Stockfish exists.
-
-### 0.3.0 - Engine Communication Protocol
-**Milestone**: UCI-like protocol for engine communication
-
-**Features**:
-- UCI-like protocol design for Debord's game
-- Protocol commands:
-  - Position setup
-  - Move making
-  - Analysis requests
-  - Engine configuration
-- Protocol parser implementation
-- Response generation
-- Protocol documentation
-
-**Testing Requirements**:
-- Protocol parser tests (all commands) - COMPLETE
-- Response generation tests - COMPLETE
-- Compliance tests with protocol specification - COMPLETE
-- Test harness simulating engine communication - COMPLETE
-
-**Success Criteria**:
-- Protocol fully specified and documented - MET
-- Engines can communicate with frontends - MET
-- Protocol commands parsed and executed correctly - MET
-
----
-
-### 0.3.1 - Random Engine
-**Milestone**: Baseline legal-move engine
-
-**Features**:
-- Random move generation from legal moves
-- Engine communication protocol integration
-- Position evaluation (basic heuristic)
-- Move prioritization (simple scoring)
-- Configuration options
-
-**Testing Requirements**:
-- Legal move generation tests
-- Protocol compliance tests
-- Engine functionality tests
-- Performance benchmarks
-
-**Success Criteria**:
-- Random engine makes only legal moves
-- Engine can play full games via protocol
-- Serves as baseline for AI development
-
----
-
-### 0.3.2 - Evaluation Function
-**Milestone**: Static position evaluation
-
-**Features**:
-- Material evaluation (unit value calculation)
-- Position evaluation (territory control, unit placement)
-- Mobility evaluation (available moves)
-- Network evaluation (online units, communication)
-- Combined scoring function
-- Position optimization hints
-
-**Testing Requirements**:
-- Evaluation component tests
-- Position correlation tests (stronger positions score higher)
-- Performance tests (<50ms per evaluation)
-- Accuracy tests against known positions
-
-**Success Criteria**:
-- Evaluation function accurately assesses position strength
-- Combined score correlates with winning chances
-- Fast enough for real-time use
-
----
-
-### 0.3.3 - Minimax Engine
-**Milestone**: Basic adversarial search
-
-**Features**:
-- Minimax algorithm implementation
-- Alpha-beta pruning
-- Depth control
-- Move ordering (simple heuristics)
-- Evaluation function integration
-- Quiescence search (optional)
-
-**Testing Requirements**:
-- Algorithm correctness tests
-- Alpha-beta pruning efficiency tests
-- Move ordering effectiveness tests
-- Performance benchmarks (nodes/second)
-
-**Success Criteria**:
-- Minimax plays legal moves
-- Alpha-beta pruning improves performance
-- Engine plays stronger than random engine
-
----
-
-### 0.3.4 - Advanced Search Techniques
-**Milestone**: Video game AI-inspired optimizations
-
-**Features**:
-- Iterative deepening
-- Transposition tables
-- Principal variation search
-- Aspiration windows
-- Time management
-- Adaptive depth based on position complexity
-
-**Testing Requirements**:
-- Search technique tests
-- Performance improvement benchmarks
-- Strength improvement tests
-- Time control tests
-
-**Success Criteria**:
-- Advanced techniques improve performance significantly
-- Engine respects time controls
-- Stronger play than basic minimax
-
----
-
-### 0.3.5 - Specialized Tactics
-**Milestone**: Game-specific AI patterns
-
-**Features**:
-- Cavalry charge detection and evaluation
-- Network attack prioritization
-- Fortress/Pass special cases
-- Endgame patterns
-- Opening book support
-- Pattern recognition
-
-**Testing Requirements**:
-- Tactic recognition tests
-- Pattern evaluation accuracy tests
-- Opening book integration tests
-- Endgame pattern tests
-
-**Success Criteria**:
-- Engine recognizes and exploits tactical patterns
-- Opening book provides solid early game
-- Endgame play improves with pattern recognition
-
----
-
-## 0.4.x Series: USABLE LIBRARY
-
-**Goal**: Achieve great code hygiene, efficient performance, and complete API for clean, modern implementations. Library should have all necessary functions for developers to create implementations of Debord's game.
-
-### 0.4.0 - API Refinement
-**Milestone**: Polished, consistent public API
-
-**Status**: In progress on the `0.4.0` branch; nothing is released until every
-planned phase of the 0.4.0 series is complete. Phase 0 is the rules
-conformance pass: every deviating rule corrected, each ambiguous rule a named
-option (`pykrieg.RuleSet`), one conformance test per rule
-(`tests/test_conformance.py`). Later phases: the separation of the engine
-backend from the console interface, then the API refinement itself.
-
-**Features**:
-- API review and redesign
-- Consistent naming conventions (python-chess style)
-- Convenience methods for common operations
-- Improved error handling
-- Deprecation warnings for old API
-- Backward compatibility within major version
-
-**Testing Requirements**:
-- API consistency tests
-- Error handling tests
-- Backward compatibility tests
-- Documentation accuracy tests
-
-**Success Criteria**:
-- API intuitive and consistent
-- All public methods documented
-- Backward compatible with 0.3.x
-
----
-
-### 0.4.1 - Performance Optimization
-**Milestone**: Optimized critical paths
-
-**Features**:
-- Move generation optimization
-- Combat calculation optimization
-- Network tracing optimization
-- Memory efficiency improvements
-- Lazy evaluation where appropriate
-- Performance regression tests
-
-**Testing Requirements**:
-- Critical path profiling
-- Benchmark establishment
-- Regression tests (fail if >10% degradation)
-- Memory profiling
-- Cross-platform performance tests
-
-**Success Criteria**:
-- Critical operations under 100ms
-- No performance regressions
-- Memory usage optimized for typical games
-
----
-
-### 0.4.2 - Comprehensive Documentation
-**Milestone**: Complete developer documentation
-
-**Features**:
-- Tutorial: Basic usage for beginners
-- Tutorial: Creating custom UIs
-- Tutorial: Building AI engines
-- API reference (complete)
-- Example code snippets
-- Common patterns and best practices
-- Troubleshooting guide
-
-**Testing Requirements**:
-- Doctest execution (all examples)
-- Tutorial code execution tests
-- Documentation completeness checks
-- Accuracy verification
-
-**Success Criteria**:
-- All public APIs documented with examples
-- Tutorials walk through common use cases
-- Examples execute without errors
-- Documentation builds successfully
-
----
-
-### 0.4.3 - Test Suite Completion
-**Milestone**: Comprehensive test coverage
-
-**Features**:
-- Complete unit test suite (90%+ coverage overall, 95%+ for core)
-- Integration test suite
-- Regression test suite (all known scenarios)
-- Property-based test suite (Hypothesis)
-- Performance benchmark suite
-- CI/CD pipeline optimization
-
-**Testing Requirements**:
-- Coverage measurement (coverage.py)
-- All test categories passing
-- CI/CD pipeline functional
-- Test execution time <5 minutes for fast suite
-
-**Success Criteria**:
-- 90%+ code coverage achieved
-- All tests pass in CI/CD
-- Fast feedback during development
-- Regression tests catch known bugs
-
----
-
-### 0.4.4 - Stability and Robustness
-**Milestone**: Production-ready stability
-
-**Features**:
-- Error handling improvements
-- Input validation
-- Graceful failure modes
-- Logging infrastructure
-- Debug mode options
-- Comprehensive edge case handling
-
-**Testing Requirements**:
-- Error handling tests
-- Input validation tests
-- Edge case scenario tests
-- Stress tests
-- Fuzzing tests
-
-**Success Criteria**:
-- No crashes on invalid input
-- Clear error messages
-- Debug mode provides useful information
-- Handles all edge cases gracefully
-
----
-
-## 0.5.x Series: EXTENSIBILITY
-
-**Goal**: Open code to alternative rulesets and community engagement. Provide example alternate game boards, pieces, and rules variations, with necessary functions for community to make more than 1:1 recreations of Debord's game.
-
-### 0.5.0 - Extension Points
-**Milestone**: Clean interfaces for customization
-
-**Features**:
-- Unit type extension interface
-- Terrain type extension interface
-- Victory condition extension interface
-- Movement rule extension interface
-- Combat rule extension interface
-- Extension documentation and examples
-
-**Testing Requirements**:
-- Extension point tests (custom components integrate cleanly)
-- Interface compliance tests
-- Extension example tests
-- Backward compatibility tests
-
-**Success Criteria**:
-- Custom unit types work without modifying core code
-- Custom terrain types work without modifying core code
-- Extensions documented with clear examples
-
----
-
-### 0.5.1 - Console Interface (Enhanced)
-**Milestone**: Feature-rich terminal experience
-
-**Features**:
-- Enhanced ASCII board display with terrain
-- Advanced command-line interface (move history, undo/redo)
-- Support for playing against AI engines
-- Game state display (online/offline units, networks)
-- Comprehensive help system
-- Save/load functionality with game records
-- Detailed error messages and move validation
-
-**Testing Requirements**:
-- Functional tests (full game play with AI)
-- Display accuracy tests (terrain and unit symbols)
-- Input parsing tests (all command types)
-- Save/load integration tests (full game records)
-- Cross-platform compatibility tests
-
-**Success Criteria**:
-- Complete game playable from terminal with AI
-- Clear visual representation of all game elements
-- Intuitive command interface with full feature set
-- Works on Windows, macOS, Linux
-
----
-
-### 0.5.2 - GUI Reference Implementation
-**Milestone**: Graphical playable interface
-
-**Features**:
-- Pygame-based GUI
-- Visual board with pieces and terrain
-- Click-based move input
-- Animation support (optional)
-- Game state visualization
-- Save/load functionality
-- Engine integration support
-
-**Testing Requirements**:
-- Functional tests (full game play)
-- Visual accuracy tests
-- Event handling tests
-- Performance tests (60 FPS target)
-- Cross-platform tests
-
-**Success Criteria**:
-- Complete game playable with mouse
-- Clear visual representation
-- Smooth animations
-- Multiple screen sizes supported
-
----
-
-### 0.5.3 - Enhanced Engines
-**Milestone**: Advanced AI opponents
-
-**Features**:
-- Opening system (book + generation)
-- Endgame tables
-- Machine learning integration (optional)
-- Personality profiles (aggressive, defensive, etc.)
-- Difficulty levels
-- Analysis mode
-- Multi-threading support
-
-**Testing Requirements**:
-- Engine strength tests (ELO-like rating system)
-- Opening system tests
-- Endgame table tests
-- Performance tests
-- Multi-threading correctness tests
-
-**Success Criteria**:
-- Multiple difficulty levels available
-- Opening system provides solid early play
-- Endgame tables improve final phase
-- Multi-threading improves search depth
-
----
-
-### 0.5.4 - Game Variants
-**Milestone**: Example alternate rulesets
-
-**Features**:
-- Smaller board variant (10×12)
-- Fog of war variant
-- Asymmetric unit variants
-- Alternative victory conditions
-- Custom terrain layouts
-- Variant selection interface
-- Variant documentation
-
-**Testing Requirements**:
-- Each variant playable (full game tests)
-- Variant rule enforcement tests
-- Extension point demonstration tests
-- Documentation accuracy tests
-
-**Success Criteria**:
-- Multiple variants included and playable
-- Variants demonstrate extension capabilities
-- Clear documentation for creating variants
-- Community can create new variants easily
-
----
-
-### 0.5.5 - Community Ecosystem
-**Milestone**: Ready for community contributions
-
-**Features**:
-- Contribution guidelines
-- Code of conduct
-- Issue reporting templates
-- Pull request template
-- Release process documentation
-- Community showcase (links to projects)
-- Extension gallery
-
-**Testing Requirements**:
-- Contribution process tests (simulated PRs)
-- Documentation completeness tests
-- Template usability tests
-
-**Success Criteria**:
-- Clear contribution process
-- Community guidelines established
-- Multiple example implementations available
-- Documentation for all extension points
-
----
-
-## Post-0.5.0: Maintenance and Evolution
-
-After 0.5.0 release, the project will transition to maintenance mode with:
-
-### Maintenance Updates (0.5.x, 0.6.x)
-- Bug fixes and stability improvements
-- Performance optimizations
-- Documentation updates
-- Minor feature additions
-- Python version support updates
-
-### Major Feature Updates (1.0.0+)
-- Breaking API changes (with migration guides)
-- Significant new features
-- Major performance improvements
-- Community-driven enhancements
-
-### Long-term Goals
-- Integration with existing chess UIs (via protocol adapters)
-- Online multiplayer support
-- Tournament management tools
-- Analysis and training features
-- Mobile applications
-
----
-
-## Development Principles
-
-This roadmap is guided by these principles:
-
-1. **Incremental Delivery**: Each sub-release adds concrete value
-2. **Testing First**: Comprehensive tests ensure reliability
-3. **Documentation Continuous**: Updated alongside code
-4. **Community Focus**: Extension points from the beginning
-5. **Performance Aware**: Optimization built into design
-6. **Backward Compatible**: Stable API within major versions
-7. **Open Development**: Community input throughout
-
-## Timeline Estimates
-
-- **0.1.x (Functional Prototype)**: 8-10 weeks
-- **0.2.x (Playable Game)**: 10-12 weeks
-- **0.3.x (Computer Opposition)**: 12-16 weeks (most experimental)
-- **0.4.x (Usable Library)**: 8-10 weeks
-- **0.5.x (Extensibility)**: 8-10 weeks
-
-**Total estimated time**: 46-58 weeks (11-14 months)
-
-*Note: These estimates assume part-time development. Actual timeline may vary based on complexity, unexpected challenges, and available development time.*
-
----
-
-## Status Legend
-
-- In Progress
-- Complete
-- Planned
-- Blocked
-- Deprecated
-
-*Current version: Development phase*
-
-For the latest status of each item, please check the [Issues](https://github.com:leftcoastgames/pykrieg/issues).
+# Pykrieg Roadmap
+
+Development happens on the `0.4.0` branch; `main` keeps the last released
+version (0.3.0). Nothing is released until all three phases of the 0.4.0
+series are complete and their acceptance criteria hold.
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 — Rules overhaul | The engine agrees with Debord's rules; five named rule options; a 39-row rules matrix, one test per row; undo/redo and KFEN made whole | **done** |
+| 2 — Separate the console demo | `pykrieg` becomes a pure engine package; the console demo moves to its own distribution | todo |
+| 3 — Engine API to python-chess level | The API surface, documentation and packaging of an engine other frontends build on | todo |
+
+## The goal of 0.4.0
+
+`pykrieg` is an engine that other frontends build on — the role
+[python-chess](https://python-chess.readthedocs.io/) plays for chess. 0.3.0
+could play the game, but its API still carries the shape of the console it
+grew out of: dict-shaped pieces, four-integer moves, a `Fen` class of static
+methods, ten `KFEN*` dataclasses in the top-level namespace, and the console
+demo living inside the package. 0.4.0 is a clean break with that shape.
+
+The bar is python-chess itself: Python 3.11+, GPL-3, zero dependencies,
+complete mypy typings, and a curated public surface in which every name is
+documented and every docstring example runs. Phase 3 translates that bar into
+a module-by-module specification for Debord's game.
+
+Non-goals for 0.4.0: AI strength (that is 0.5), bitboard-level performance,
+and graphical frontends.
+
+## Phase 1 — Rules overhaul (done)
+
+The engine now agrees with the rules. Every rule the matrix marks as deviating
+is corrected, every rule the sources read two ways became a named option with
+a default, and one test per row pins the whole matrix:
+
+- The five options live in `pykrieg.RuleSet` — `adjacency_relay_propagation`,
+  `adjacency_through_relays`, `fortress_cavalry_breaks_charge`,
+  `relay_may_enter_enemy_arsenal`, `dislodged_offline_unit_destroyed` — are
+  carried inside KFEN saves, and each cites its printed sources in
+  `pykrieg.ruleset` and in `rules.md`, section 9.
+- `tests/test_conformance.py` holds one named test per row of the matrix
+  below; `RULES_MATRIX_ROWS` and its meta-test keep the matrix and the tests
+  in sync.
+- `scripts/random_selfplay.py` plays seeded games under every combination of
+  options, checking the engine's invariants, an undo/redo round-trip after
+  every action and a KFEN round-trip after every turn.
+- Undo covers phase switches, passes and whole turns and restores positions
+  and unit identity; KFEN carries the history, the rule options, dislodged
+  marks and a retreat still owed; plain FEN refuses a position it cannot
+  express.
+
+### The rules matrix
+
+Thirty-nine rows. Rows marked ◇ are the ambiguous ones, exercised under both
+readings of their option; every other row is pinned against the rule text.
+Which rows the engine previously got wrong is listed under Fixed in
+CHANGELOG 0.4.0.
+
+Terrain — `TestTerrain`
+
+| Row | The rule | Test |
+| --- | --- | --- |
+| mountain_blocks_fire | Mountains block fire: nothing fires into or out of a mountain, for attack and defence alike | `test_mountain_blocks_fire` |
+| mountain_blocks_loc | Mountains stop lines of communication | `test_mountain_blocks_loc` |
+| pass_bonus | A unit defending on a mountain pass gets the pass bonus; cavalry does not | `test_pass_bonus` |
+| fort_bonus | A unit defending in a fortress gets the fortress bonus; cavalry does not | `test_fort_bonus` |
+| target_only_bonus | Only the target square's terrain counts; supporting units' squares give nothing | `test_target_only_bonus` |
+| fixed_board | The classic board: mountain 11N, passes 10F and 16O, fortresses 15L and 23O, four arsenals, seventeen units a side; the shipped save loads | `test_fixed_board` |
+
+Lines of communication — `TestNetwork`
+
+| Row | The rule | Test |
+| --- | --- | --- |
+| offline_cannot_move | A unit out of communication cannot move | `test_offline_cannot_move` |
+| offline_cannot_attack | A unit out of communication cannot attack | `test_offline_cannot_attack` |
+| offline_zero_defence | An offline unit has no defence of its own | `test_offline_zero_defence` |
+| offline_gets_support | An offline unit still gets defensive support from friendly units in communication | `test_offline_gets_support` |
+| adjacency_transitive | Communication runs along adjacency, from unit to unit, through the whole army | `test_adjacency_transitive` |
+| enemy_cuts_line | Enemy units cut a line of communication | `test_enemy_cuts_line` |
+| relay_on_line | A relay on a line of communication extends it | `test_relay_on_line` |
+| relay_moves_offline | A relay may still move while offline | `test_relay_moves_offline` |
+| relay_no_redirect_offline | An offline relay passes communication on to nothing | `test_relay_no_redirect_offline` |
+| adjacency_relay_rule ◇ | Whether a relay woken by adjacency spreads lines of communication of its own (`adjacency_relay_propagation`, off) | `test_adjacency_relay_rule` |
+
+Combat — `TestCombat`
+
+| Row | The rule | Test |
+| --- | --- | --- |
+| attack_le_fail | An attack needs more strength than the defence; equal or less fails | `test_attack_le_fail` |
+| attack_plus_one_retreat | Winning by one dislodges: the defender must retreat | `test_attack_plus_one_retreat` |
+| attack_plus_two_capture | Winning by two or more destroys the defender | `test_attack_plus_two_capture` |
+| attack_sum | Every unit firing on the line adds its strength to the attack | `test_attack_sum` |
+| defence_sum | Every friendly unit on the line adds its strength to the defence | `test_defence_sum` |
+| ranges | Each unit type keeps its fire range; nothing outside it can be hit | `test_ranges` |
+| charge_stack | Up to four cavalry in line charge together and add their charge bonus | `test_charge_stack` |
+| charge_not_pass_or_fort_target | A charge does not strike a target on a pass or in a fortress | `test_charge_not_pass_or_fort_target` |
+| cavalry_in_fort_no_charge | Cavalry in a fortress does not join the charge | `test_cavalry_in_fort_no_charge` |
+| charge_broken_by_fort ◇ | Whether cavalry in a fortress breaks the charge of the column behind it (`fortress_cavalry_breaks_charge`, on) | `test_charge_broken_by_fort` |
+| cavalry_in_pass_charges | Cavalry on a mountain pass may charge | `test_cavalry_in_pass_charges` |
+| one_attack | The battle phase allows one attack | `test_one_attack` |
+| target_must_be_enemy_in_range | Only an enemy unit within range may be named as the target | `test_target_must_be_enemy_in_range` |
+| arsenal_is_attack | Entering an enemy arsenal is the turn's attack | `test_arsenal_is_attack` |
+| only_fighters_take_arsenal ◇ | A relay may enter an enemy arsenal without taking it; a fighting unit takes it (`relay_may_enter_enemy_arsenal`, on) | `test_only_fighters_take_arsenal` |
+| retreat_first_move | A dislodged unit retreats before anything else; the retreat is its move | `test_retreat_first_move` |
+| retreat_no_attack | A unit that retreated this turn cannot attack in the same turn | `test_retreat_no_attack` |
+| no_retreat_square | A dislodged unit with nowhere to retreat is destroyed | `test_no_retreat_square` |
+
+Victory — `TestVictory`
+
+| Row | The rule | Test |
+| --- | --- | --- |
+| win_two_arsenals | Taking both enemy arsenals wins, judged after every action | `test_win_two_arsenals` |
+
+Turns — `TestTurn`
+
+| Row | The rule | Test |
+| --- | --- | --- |
+| movement_rates | Each unit type keeps its movement allowance | `test_movement_rates` |
+| five_units | Up to five units may move in the movement phase | `test_five_units` |
+| no_double_move | The same unit does not move twice in one turn | `test_no_double_move` |
+| two_phases | A turn is a movement phase then a battle phase; out-of-order actions raise `IllegalActionError` | `test_two_phases` |
+
+The two options without a row of their own — `adjacency_through_relays` and
+`dislodged_offline_unit_destroyed` — are exercised under both readings in
+`TestRuleOptions`.
+
+Acceptance: the full suite, the doctests and the self-play gate pass on
+Python 3.11–3.15 (`.github/workflows/gates.yml`).
+
+## Phase 2 — Separate the console demo from the engine
+
+The engine distribution must not carry a terminal UI. `pip install pykrieg`
+installs an engine; the demo is a frontend like any other, with its own
+package and release cadence — the arrangement python-chess keeps (library
+only; terminal UIs are separate projects).
+
+Target layout, chosen over an `examples/` folder or a `[console]` extra so
+the demo can move at its own pace:
+
+    pykrieg/                     repository
+    ├── src/pykrieg/             the engine — a pure library, no UI
+    ├── console/
+    │   ├── pyproject.toml       distribution "pykrieg-console", depends on pykrieg
+    │   ├── src/pykrieg_console/ run with `python -m pykrieg_console`
+    │   └── tests/
+    ├── tests/                   engine tests
+    ├── scripts/                 engine tooling (conformance, self-play)
+    └── docs/
+
+Moves to the console package: `src/pykrieg/console/**` (game, display,
+curses_input, terminal, mouse_handler, parser, input_buffer, `__main__`), the
+shipped `default_starting_position.kfen` (or regenerated from
+`pykrieg.layout.create_default_game()` at startup), the `windows-curses`
+dependency, `play.sh`, and the console test modules (`test_console*.py`,
+`test_display.py`, `test_input_buffer.py`, `test_mouse_handler.py`,
+`test_network/test_console_relay_chaining.py`).
+
+Stays in the engine: `pykrieg.layout` (the classic terrain and default
+deployment are engine data), `pykrieg.protocol`, and — added in phase 3 — a
+plain-text `Board.__str__`, so any frontend can render a position without
+the demo.
+
+Fixed while moving: the console must not write its debug log into the
+installed package directory (the reason a 630 KB `src/pykrieg_debug.log`
+ended up tracked in git); logs go to the system cache directory and only
+when asked for.
+
+Acceptance:
+
+- `pip install pykrieg` contains no `pykrieg.console`; CI checks the wheel's
+  file list.
+- `pip install pykrieg-console` gives a working `python -m pykrieg_console`;
+  the console test suite runs inside its own package.
+- `gates.yml` gains a demo job: install both packages, run the console tests.
+- README, USAGE.md and `play.sh` describe the new install.
+
+## Phase 3 — Engine API to python-chess level
+
+The API becomes the thing a frontend author meets first: value types instead
+of tuples and dicts, one obvious way to do each thing, everything documented,
+nothing deprecated left behind. Where python-chess has an idiom, pykrieg
+adopts it; where Debord's game has no chess analogue — the two phases of a
+turn, the movement limits, the retreats — the phase 1 model is promoted to
+first-class API.
+
+### 3.1 Value types
+
+- `Square`: one canonical square type, with `square_name()`, `parse_square()`
+  and distance helpers. Every API accepts a `Square`, a `(row, col)` tuple or
+  a spreadsheet string (`IntoSquare`), the way python-chess accepts
+  `IntoSquareSet`.
+- `Move(from, to)`: immutable, hashable, comparable; `move.notation()` and
+  `Move.parse_notation("11F 11G")`, mirroring `Move.uci()` /
+  `Move.from_uci()`.
+- Units: the `Unit` classes keep their names; add `Unit.symbol()` and
+  `Unit.from_symbol()` matching the FEN letters; `unit_type` and `owner`
+  everywhere, no dict-shaped pieces.
+- Every value type is immutable, hashable, comparable, with a useful `repr`.
+
+### 3.2 Board
+
+- `board.legal_moves` / `board.pseudo_legal_moves`: iterable, `len()`, `in` —
+  legality includes the turn's limits, the phase and the lines of
+  communication.
+- `board.is_legal(move)`, `board.is_pseudo_legal(move)`; the `*_rejection()`
+  API from phase 1 stays, for the "why not".
+- `board.push(move)` / `board.pop()` / `board.peek()` / `board.move_stack`:
+  push plays the move in the movement phase or the attack in the battle
+  phase, whichever the board expects.
+- `board.outcome()` → `Outcome(termination, winner)` with a `Termination`
+  enum (arsenals captured, network collapse, annihilation);
+  `board.is_game_over()`, `board.result()`, and the predicates beside it.
+- `board.status()` → `Status` flags for position validity (a unit on a
+  mountain, an arsenal without owner, an inconsistent retreat) instead of
+  raising; exceptions remain for illegal actions.
+- `board.copy()`, `board.mirror()` (swap North and South),
+  `board.transform()`.
+- Unit access: `board.unit_at(square)`, `board.place_unit()`,
+  `board.remove_unit()`, `board.unit_map()`.
+- The turn model first-class: `board.turn`, `board.phase`,
+  `board.moves_left`, `board.attacks_left`, `board.pending_retreats`,
+  `board.turn_number`.
+- `print(board)` renders plain text from the core; rich terminal rendering
+  belongs to frontends.
+
+### 3.3 Formats
+
+- `board.fen()` / `board.set_fen()` / `Board.from_fen()`;
+  `board.kfen()` / `board.set_kfen()` / `Board.from_kfen()`, beside the
+  module functions.
+- `pykrieg.game`: a game-record API (`Game`, `read_game`, `write_game`,
+  headers, mainline) over the KFEN document, python-chess `chess.pgn` style.
+- The ten `KFEN*` dataclasses leave the top-level namespace; plain FEN keeps
+  refusing what it cannot express.
+
+### 3.4 Protocol
+
+- `pykrieg.protocol` stays in the core — it is engine surface — with typed
+  command and response objects instead of string plumbing, matching
+  `PROTOCOL-SPECIFICATION.md` one to one.
+- Stretch: a client helper, python-chess `chess.engine` style, so a frontend
+  can drive a pykrieg engine subprocess.
+
+### 3.5 Clean break
+
+- Removed: `get_piece()`/`set_piece()`, dict-shaped pieces, the `Fen` static
+  class (module functions and board methods remain), and anything else
+  marked deprecated.
+- `__all__` curated to the engine vocabulary; internals and the KFEN
+  dataclasses go.
+
+### 3.6 Documentation
+
+- Read the Docs builds install the package; `docs/api.rst` is generated from
+  the curated `__all__`, module by module.
+- Every public name documented; every docstring example is a doctest, and
+  they all run in CI (already enforced).
+- USAGE.md rewritten as the python-chess-style tour of the API; README links
+  it; `docs/index.rst` regenerated (it still advertises 0.3.0).
+
+### 3.7 Packaging and quality
+
+- Zero runtime dependencies, `py.typed`, mypy strict, ruff clean,
+  Python 3.11–3.15.
+- Engine test coverage at 90% lines or better (measured after phase 2 splits
+  the console out).
+- The CHANGELOG lists every removal under 0.4.0.
+
+Acceptance for phase 3: a frontend author can build a working client against
+the documented API and protocol alone; `help(pykrieg)` reads like
+python-chess; no deprecated name remains; every gate is green.
+
+## After 0.4.0
+
+Unscheduled, listed so the direction is visible:
+
+- Engines: random, then heuristic evaluation, then search — exposed through
+  the protocol so every frontend gets an opponent for free.
+- Performance: move generation and combat on the hot paths, benchmarked the
+  way python-chess benchmarks.
+- Ecosystem: a second frontend built against the documented API, to prove the
+  engine contract holds.
+
+## How we work
+
+- Feature branches merge into `0.4.0`; `main` moves only at releases.
+- `.github/workflows/gates.yml` is the definition of done: the suite with
+  doctests, ruff, mypy and random self-play, on Python 3.11–3.15.
+- Python versions: exactly those still receiving security fixes — the policy
+  and the update checklist live in CONTRIBUTING.md.
+- The CHANGELOG's Unreleased section is updated with every change.
+- A phase is done when its acceptance criteria hold and its section here says
+  so, with the commit that closed it.

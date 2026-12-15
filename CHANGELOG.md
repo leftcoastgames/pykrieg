@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.4.0] - Unreleased
 
-Phase 0 of the rules conformance plan: every rule the plan marked as deviating
-is corrected, each ambiguous rule has a user-toggleable option, and
-`tests/test_conformance.py` holds one named test per rule.
+Phase 1 (rules overhaul) of the 0.4.0 roadmap: every rule the rules matrix
+marked as deviating is corrected, each ambiguous rule has a user-toggleable
+option, and `tests/test_conformance.py` holds one named test per rule.
 
 Relative to 0.3.0 three changes are visible to callers: `Board()` now starts
 with `adjacency_relay_propagation` off (pass
@@ -63,14 +63,14 @@ the end of a turn.
 - `scripts/random_selfplay.py`: seeded self-play with invariant checks, an
   undo/redo check after every action and a rewind of every finished game.
 - `tests/test_conformance.py`: one named test per rule of the plan.
-- A CI workflow (`.github/workflows/phase0-gates.yml`) that runs the tests, the
+- A CI workflow (`.github/workflows/gates.yml`) that runs the tests, the
   doctests, ruff, mypy and a random self-play on every push and pull request.
 
 ### Changed
 - Python 3.8, 3.9 and 3.10 are no longer supported: all three are past their end
   of life, and pykrieg supports only the versions that still receive security
   fixes (currently 3.11-3.15). `requires-python` is `>=3.11`, the classifiers
-  list 3.11-3.15, and the test matrix and the phase 0 gate run on all five
+  list 3.11-3.15, and the test matrix and the gates workflow run on all five
   versions with fail-fast off.
 - `KFEN-SPECIFICATION.md` describes the formats the engine reads and writes: the
   FEN string of version 0.2.1 and the JSON KFEN document with its turn history.

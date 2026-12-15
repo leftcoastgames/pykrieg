@@ -53,7 +53,7 @@ update these places together:
 1. `pyproject.toml`: `requires-python`, the `Programming Language` classifiers
    and the mypy/ruff/black target versions
 2. `mypy.ini`: `python_version`
-3. The `python-version` matrices in `.github/workflows/` (`phase0-gates.yml`,
+3. The `python-version` matrices in `.github/workflows/` (`gates.yml`,
    `test.yml`, `release.yml`)
 
 Every listed version must run in CI; every version not listed must not be
@@ -136,13 +136,16 @@ When submitting a PR, include:
 
 ## Development Phases
 
-This project follows a phased approach (see `docs/prompt`). When contributing, consider which phase your changes align with:
+The 0.4.0 release is planned as three phases, developed on the `0.4.0`
+branch while `main` keeps the last released version — see
+[ROADMAP.md](ROADMAP.md) for the full plan and the current status:
 
-- **Phase 1**: Foundation and Core Infrastructure
-- **Phase 2**: Core Game Mechanics
-- **Phase 3**: Advanced Mechanics
-- **Phase 4**: Integration and Polish
-- **Phase 5**: Community and Ecosystem
+1. **Rules overhaul** — done; every rule pinned by `tests/test_conformance.py`
+2. **Separate the console demo from the engine**
+3. **Engine API to python-chess level**
+
+When contributing, check which phase your change belongs to and keep the
+CHANGELOG's Unreleased section up to date.
 
 ## Reporting Issues
 
