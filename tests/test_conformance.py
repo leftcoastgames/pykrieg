@@ -1,9 +1,10 @@
-"""Conformance suite for the 39 rules Phase 0 covers.
+"""Conformance suite for the 39 rules of the rules matrix.
 
-One test per row of the rules matrix: rows the engine already got right are
-pinned, corrected rows are asserted against Debord's rule text, and every
-ambiguous rule is exercised under both readings of its option. The boards are
-small on purpose, so each test shows its rule and nothing else.
+One test per row of the rules matrix (ROADMAP.md, phase 1): rows the engine
+already got right are pinned, corrected rows are asserted against Debord's
+rule text, and every ambiguous rule is exercised under both readings of its
+option. The boards are small on purpose, so each test shows its rule and
+nothing else.
 """
 import sys
 from pathlib import Path
@@ -50,7 +51,7 @@ DEFENDERS = [
     (SRELAY, 1),
 ]
 
-PHASE0_ROWS = (
+RULES_MATRIX_ROWS = (
     "mountain_blocks_fire mountain_blocks_loc pass_bonus fort_bonus target_only_bonus "
     "fixed_board offline_cannot_move offline_cannot_attack offline_zero_defence "
     "offline_gets_support adjacency_transitive enemy_cuts_line relay_on_line "
@@ -582,11 +583,11 @@ class TestRuleOptions:
         assert len(spared.get_units_must_retreat()) == 0
 
 
-def test_every_phase0_row_has_a_test():
+def test_every_rules_matrix_row_has_a_test():
     tests = set()
     for obj in list(vars(sys.modules[__name__]).values()):
         if isinstance(obj, type) and obj.__module__ == __name__:
             tests.update(name for name in vars(obj) if name.startswith("test_"))
-    missing = [row for row in PHASE0_ROWS if not any(row in name for name in tests)]
+    missing = [row for row in RULES_MATRIX_ROWS if not any(row in name for name in tests)]
     assert missing == []
-    assert len(PHASE0_ROWS) == 39
+    assert len(RULES_MATRIX_ROWS) == 39
