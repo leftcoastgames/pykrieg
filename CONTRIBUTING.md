@@ -41,6 +41,24 @@ By participating in this project, you agree to maintain a respectful and inclusi
 - Create feature branches from `main`: `feature/your-feature-name`
 - Use descriptive branch names
 
+### Supported Python Versions
+
+Pykrieg supports exactly the Python versions that still receive security
+fixes, per the table on <https://devguide.python.org/versions/> — currently
+3.11 through 3.15.
+
+Each October a new Python is released and the oldest one goes end-of-life, so
+update these places together:
+
+1. `pyproject.toml`: `requires-python`, the `Programming Language` classifiers
+   and the mypy/ruff/black target versions
+2. `mypy.ini`: `python_version`
+3. The `python-version` matrices in `.github/workflows/` (`phase0-gates.yml`,
+   `test.yml`, `release.yml`)
+
+Every listed version must run in CI; every version not listed must not be
+claimed in `requires-python`.
+
 ### Making Changes
 
 1. Create a new branch for your feature or bugfix
