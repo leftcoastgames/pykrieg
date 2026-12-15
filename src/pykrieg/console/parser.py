@@ -14,9 +14,10 @@ Functions:
 """
 
 from enum import Enum
-from typing import Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 from ..board import Board
+from ..validation import RejectionReason, describe_rejection
 
 
 class CommandType(Enum):
@@ -59,8 +60,8 @@ def parse_command(input_str: str) -> Command:
     """Parse user input into a command.
 
     Supported command formats:
-    - move: "move A1 to B1" or "A1 B1" or "m A1 B1"
-    - attack: "attack B1" or "a B1"
+    - move: "move 11F to 11G" or "11F 11G" or "m 11F 11G"
+    - attack: "attack 12G" or "a 12G"
     - pass: "pass" or "p"
     - end turn: "end" or "e"
     - save: "save [filename]" or "s [filename]"
@@ -116,7 +117,7 @@ def parse_command(input_str: str) -> Command:
     elif cmd in ["quit", "q", "exit"]:
         return Command(CommandType.QUIT)
     else:
-        # Try to parse as shorthand move (e.g., "A1 B1")
+        # Try to parse as shorthand move (e.g., "11F 11G")
         if len(parts) == 2:
             return _parse_move_shorthand(parts)
         else:
@@ -126,7 +127,7 @@ def parse_command(input_str: str) -> Command:
 def _parse_move_command(parts: list) -> Command:
     """Parse move command.
 
-    Format: "move A1 to B1" or "move A1 B1"
+    Format: "move 11F to 11G" or "move 11F 11G"
 
     Args:
         parts: Command parts list
@@ -137,19 +138,19 @@ def _parse_move_command(parts: list) -> Command:
     if len(parts) < 3:
         return Command(CommandType.INVALID, {"error": "Move requires source and destination"})
 
-    # Handle "move A1 to B1" format
+    # Handle "move 11F to 11G" format
     if "to" in parts:
         to_idx = parts.index("to")
         if to_idx != 2 or len(parts) < 4:
             return Command(
                 CommandType.INVALID,
-                {"error": "Invalid move format. Use: move F11 to G11"},
+                {"error": "Invalid move format. Use: move 11F to 11G"},
             )
 
         from_coords = parts[1]
         to_coords = parts[3]
     else:
-        # Handle "move A1 B1" format
+        # Handle "move 11F 11G" format
         from_coords = parts[1]
         to_coords = parts[2]
 
@@ -170,7 +171,7 @@ def _parse_move_command(parts: list) -> Command:
 
 
 def _parse_move_shorthand(parts: list) -> Command:
-    """Parse shorthand move command (e.g., "A1 B1").
+    """Parse shorthand move command (e.g., "11F 11G").
 
     Args:
         parts: Command parts list
@@ -434,6 +435,10 @@ def _parse_coordinates(coord_str: str) -> Optional[Tuple[int, int]]:
 def validate_command(board: Board, command: Command) -> Tuple[bool, Optional[str]]:
     """Validate command against current game state.
 
+    A refused move, attack, pass or end of turn is reported with the rule the
+    engine states for it (see :func:`~pykrieg.validation.describe_rejection`),
+    so that the player is told why, not only that, the command is refused.
+
     Args:
         board: The game board
         command: Parsed command to validate
@@ -471,6 +476,27 @@ def validate_command(board: Board, command: Command) -> Tuple[bool, Optional[str
         return False, "Invalid command"
 
 
+# What the player can do about a refusal, where there is a next command for it
+_HINTS: Dict[RejectionReason, str] = {
+    RejectionReason.NOT_BATTLE_PHASE: "use 'phase battle' to switch",
+    RejectionReason.ANOTHER_UNIT_MUST_RETREAT: "move the dislodged unit first",
+    RejectionReason.UNIT_MUST_RETREAT: "move the dislodged unit first",
+    RejectionReason.ATTACK_ALREADY_MADE: "end the turn to continue",
+}
+
+
+def _refusal(lead: str, reason: RejectionReason) -> str:
+    """The message for a refused command: the rule, then what to do about it.
+
+    Args:
+        lead: How the refused command is named ("Invalid move", "Cannot attack")
+        reason: The rule that refused it
+    """
+    text = f"{lead}: {describe_rejection(reason)}"
+    hint = _HINTS.get(reason)
+    return f"{text} ({hint})" if hint else text
+
+
 def _validate_move(board: Board, command: Command) -> Tuple[bool, Optional[str]]:
     """Validate move command.
 
@@ -486,12 +512,12 @@ def _validate_move(board: Board, command: Command) -> Tuple[bool, Optional[str]]
     to_row = command.args.get('to_row')
     to_col = command.args.get('to_col')
 
-    # Use board's validation
     if from_row is None or from_col is None or to_row is None or to_col is None:
         return False, "Invalid move"
 
-    if not board.validate_move(from_row, from_col, to_row, to_col):
-        return False, "Invalid move"
+    reason = board.move_rejection(from_row, from_col, to_row, to_col)
+    if reason is not None:
+        return False, _refusal("Invalid move", reason)
 
     return True, None
 
@@ -509,28 +535,12 @@ def _validate_attack(board: Board, command: Command) -> Tuple[bool, Optional[str
     target_row = command.args.get('target_row')
     target_col = command.args.get('target_col')
 
-    # Use board's validation
     if target_row is None or target_col is None:
         return False, "Invalid attack"
 
-    # Check phase
-    if board.current_phase != "B":
-        return False, "Can only attack in battle phase. Use 'phase battle' to switch."
-
-    # Check attack limit
-    if board.get_attacks_this_turn() > 0:
-        return False, "Already attacked this turn. Use 'pass' or 'end' to continue."
-
-    # Use board's validation
-    if not board.validate_attack(target_row, target_col):
-        # Check if there's a target unit
-        target = board.get_unit(target_row, target_col)
-        if target is None:
-            return False, "No unit at target coordinates"
-        elif hasattr(target, 'owner') and target.owner == board.turn:
-            return False, "Cannot attack your own units"
-        else:
-            return False, "No attacking units in line with target"
+    reason = board.attack_rejection(target_row, target_col)
+    if reason is not None:
+        return False, _refusal("Cannot attack", reason)
 
     return True, None
 
@@ -544,13 +554,9 @@ def _validate_pass(board: Board) -> Tuple[bool, Optional[str]]:
     Returns:
         Tuple of (is_valid, error_message)
     """
-    # Can only pass in battle phase
-    if board.current_phase != "B":
-        return False, "Can only pass in battle phase"
-
-    # Can only pass if haven't attacked yet
-    if board.get_attacks_this_turn() > 0:
-        return False, "Already attacked this turn"
+    reason = board.pass_rejection()
+    if reason is not None:
+        return False, _refusal("Cannot pass", reason)
 
     return True, None
 
@@ -573,11 +579,16 @@ def _validate_phase(board: Board, command: Command) -> Tuple[bool, Optional[str]
             return False, "Already in movement phase"
         # Must have attacked or passed before switching back
         if board.get_attacks_this_turn() == 0:
-            return False, "Must attack or pass before switching to movement"
+            return False, ("Cannot switch back to the movement phase: "
+                           "attack or pass before switching back")
     elif phase == 'battle':
         # Can only switch to battle from movement phase
         if board.current_phase != "M":
             return False, "Already in battle phase"
+        # A dislodged unit retreats before its side does anything else
+        if board.get_units_must_retreat():
+            return False, _refusal("Cannot switch to the battle phase",
+                                   RejectionReason.UNIT_MUST_RETREAT)
 
     return True, None
 
@@ -591,9 +602,9 @@ def _validate_end_turn(board: Board) -> Tuple[bool, Optional[str]]:
     Returns:
         Tuple of (is_valid, error_message)
     """
-    # Must have attacked or passed in battle phase
-    if board.current_phase == "B" and board.get_attacks_this_turn() == 0:
-        return False, "Must attack or pass before ending turn"
+    reason = board.end_turn_rejection()
+    if reason is not None:
+        return False, _refusal("Cannot end the turn", reason)
 
     return True, None
 
@@ -608,7 +619,7 @@ def format_move(from_row: int, from_col: int, to_row: int, to_col: int) -> str:
         to_col: Target column
 
     Returns:
-        Formatted string (spreadsheet-style, e.g., "F11 → G11")
+        Formatted string (spreadsheet-style, e.g., "11F → 11G")
     """
     from_coord = Board.tuple_to_spreadsheet(from_row, from_col)
     to_coord = Board.tuple_to_spreadsheet(to_row, to_col)
@@ -626,13 +637,13 @@ def get_help_text() -> str:
         "================",
         "",
         "Movement Phase:",
-        "  move <from> to <to>  Move a unit (e.g., 'move F11 to G11')",
-        "  move <from> <to>     Move a unit (shorthand, e.g., 'F11 G11')",
+        "  move <from> to <to>  Move a unit (e.g., 'move 11F to 11G')",
+        "  move <from> <to>     Move a unit (shorthand, e.g., '11F 11G')",
         "  m <from> <to>        Move a unit (abbreviated)",
         "  <from> <to>          Move a unit (ultra-shorthand)",
         "",
         "Battle Phase:",
-        "  attack <target>      Attack a unit (e.g., 'attack G12')",
+        "  attack <target>      Attack a unit (e.g., 'attack 12G')",
         "  a <target>           Attack a unit (abbreviated)",
         "  pass                 Pass attack phase",
         "  p                    Pass (abbreviated)",

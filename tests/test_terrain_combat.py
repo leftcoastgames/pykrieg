@@ -157,9 +157,9 @@ class TestCombatPreviewTerrainInfo:
         preview = preview_combat(board, 10, 10, PLAYER_NORTH, PLAYER_SOUTH)
 
         assert preview['target_terrain'] == "MOUNTAIN_PASS"
-        assert preview['terrain_bonus'] == 2
-        # Cavalry defense (5) + pass bonus (2) = 7
-        assert preview['defense_power'] == 7
+        # Rule 2: cavalry is "unaffected" by the bonus of a pass
+        assert preview['terrain_bonus'] == 0
+        assert preview['defense_power'] == 5
 
     def test_preview_with_no_terrain(self):
         """preview_combat shows None for no terrain."""
@@ -269,10 +269,12 @@ class TestTerrainCombatOutcomes:
 
             defense = calculate_defense_power(board, 10, 10, PLAYER_SOUTH)
 
-            # Defense should be unit's base defense + 4
+            # Infantry and artillery gain the fortress bonus; cavalry and
+            # communications units do not (rule 2)
             unit = board.get_unit(10, 10)
             base_defense = getattr(unit, 'defense', 0)
-            assert defense == base_defense + 4
+            fortified = unit_type in ("INFANTRY", "CANNON", "SWIFT_CANNON")
+            assert defense == base_defense + (4 if fortified else 0)
 
             # Clean up for next iteration
             board.clear_square(10, 10)

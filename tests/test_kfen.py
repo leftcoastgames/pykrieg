@@ -580,9 +580,6 @@ class TestKFENBoardIntegration(unittest.TestCase):
         board.create_and_place_unit(15, 10, 'INFANTRY', 'SOUTH')
         board.create_and_place_unit(15, 12, 'CAVALRY', 'SOUTH')
 
-        # Enable networks
-        board.enable_networks()
-
         # Make some moves
         board.make_turn_move(5, 10, 6, 11)
         board.make_turn_move(5, 12, 6, 13)

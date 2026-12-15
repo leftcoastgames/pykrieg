@@ -119,7 +119,6 @@ class TestKFENWhitespace(unittest.TestCase):
         board1.set_terrain(2, 2, 'MOUNTAIN')
         board1.set_terrain(3, 3, 'MOUNTAIN_PASS')
         board1.set_terrain(4, 4, 'FORTRESS')
-        board1.set_terrain(5, 5, 'ARSENAL')
         board1.set_arsenal(5, 5, 'SOUTH')
 
         # Save and load

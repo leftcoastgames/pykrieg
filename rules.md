@@ -37,9 +37,9 @@ This is the game's most critical mechanic. Your units rely on a "network" to fun
      Staying Online: A unit is considered "Online" if it is in direct connection with an Arsenal or is adjacent to a friendly unit that is Online.
      Going Offline: If a unit is not connected, it goes "Offline."
          Offline Units: Cannot move, cannot attack, and cannot defend themselves (they have 0 defense).
-         Exception: An offline unit still receives defensive support from adjacent friendly units.
+         Exception: An offline unit still receives defensive support from friendly units that are in communication and within range.
          Relays: Unlike other units, Relays are always treated as Online, and can always move.  However, they can only bring other units online if they are connected to the communication network.
-         OPTIONAL RULE: In the rare case that a line of communication activates a combat unit, and that combat unit is adjacent to a relay which is NOT in the LOC, pykrieg rules that the relay is activated by the adjacency LOC rule, and therefore propogates its own lines of communication.  However, in the original rules by Debord it is unclear if this is the case, so this special case can be toggled off by the user.
+         RULE OPTION `adjacency_relay_propagation` (off): In the rare case that a unit in communication is adjacent to a relay that is not on any line of communication, the relay is activated by the adjacency rule. pykrieg used to let that relay spread lines of its own; Debord's rules do not say whether it does, so it is now a rule option, off by default. See Section 9.
       
 Blocking the Network:
 Lines of Communication are blocked by Mountains and Enemy Units. 
@@ -109,7 +109,7 @@ Combat is calculated by comparing power numbers along straight lines (vertical, 
     Calculate Defense Power: Sum the Defense stats of all enemy units in a direct line supporting the target. 
     Compare the Totals:
          Offense ≤ Defense: The attack fails. The unit is secure.
-         Offense = Defense + 1: Forced Retreat. The defender must move that unit at the start of their next turn. If there is no valid square to retreat to, the unit is captured (destroyed).
+         Offense = Defense + 1: Forced Retreat. The defender must move that unit at the start of their next turn; the retreat is the first move of that turn and counts as one of the five. The retreated unit adds no attack power for the rest of that turn. If there is no valid square to retreat to, the unit is captured (destroyed).
          Offense ≥ Defense + 2: Capture. The defending unit is destroyed immediately.
           
 Cavalry Charge: 
@@ -135,3 +135,29 @@ To win the game, you must completely destroy the enemy's capacity to fight. You 
     Total Annihilation: You destroy the last of your opponent's units. 
     Network Collapse: None of your opponent's units are online, or you destroy both of their arsenals.
     Surrender: Your opponent declares you the victor. 
+
+9. Rule options
+
+Debord's rules leave a few points open to interpretation, or pykrieg once read them another way. Each one is a named option with a default. A game is played under the options its board was created with, and a saved game keeps them. Every option is pinned by a test in `tests/test_conformance.py`.
+
+     `adjacency_relay_propagation` (off)
+         Whether a relay that was activated only by adjacency to a unit in communication spreads lines of communication of its own.
+     `adjacency_through_relays` (on)
+         Whether a communications unit passes communication on to the units next to it. The rules say "each fighting unit remains in communication with any other fighting units of its own army which are in contact with it", and then that communication "extends in this fashion to all units of the same army".
+     `fortress_cavalry_breaks_charge` (on)
+         Whether a cavalry unit in a fortress, which cannot charge, breaks the charge of the column behind it.
+     `relay_may_enter_enemy_arsenal` (on)
+         Whether a communications unit may enter an enemy arsenal. It never destroys the arsenal by doing so.
+     `dislodged_offline_unit_destroyed` (on)
+         What becomes of a dislodged unit that is out of communication while a square is free: destroyed like a unit with no square to retreat to (on), or it stays where it is and adds no attack power that turn (off).
+
+Setting an option:
+
+```python
+from pykrieg import Board, RuleSet
+
+board = Board(ruleset=RuleSet(adjacency_relay_propagation=True))
+board.set_rule("fortress_cavalry_breaks_charge", False)   # the same, by name
+```
+
+Where the rules are quoted, the wording is Donald Nicholson-Smith's translation of Debord's "The Rules of the Game of War".
