@@ -244,10 +244,10 @@ class Board:
         """Get piece at given coordinates.
 
         .. deprecated:: 0.1.2
-            Use :meth:`get_unit` instead. Will be removed in version 0.5.0.
+            Use :meth:`get_unit` instead. Will be removed in version 0.4.0.
         """
         warnings.warn(
-            "get_piece() is deprecated and will be removed in version 0.5.0. "
+            "get_piece() is deprecated and will be removed in version 0.4.0. "
             "Use get_unit() instead.",
             DeprecationWarning,
             stacklevel=2
@@ -260,10 +260,10 @@ class Board:
         """Set piece at given coordinates.
 
         .. deprecated:: 0.1.2
-            Use :meth:`place_unit` instead. Will be removed in version 0.5.0.
+            Use :meth:`place_unit` instead. Will be removed in version 0.4.0.
         """
         warnings.warn(
-            "set_piece() is deprecated and will be removed in version 0.5.0. "
+            "set_piece() is deprecated and will be removed in version 0.4.0. "
             "Use place_unit() instead.",
             DeprecationWarning,
             stacklevel=2

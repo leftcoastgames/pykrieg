@@ -1,5 +1,5 @@
 """
-Additional tests for Phase 7 gaps - stress, error paths, validation, compliance, performance, and docs.
+Additional gap tests - stress, error paths, validation, compliance, performance, and docs.
 """
 
 import time

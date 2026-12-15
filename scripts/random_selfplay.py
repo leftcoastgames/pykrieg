@@ -13,7 +13,8 @@ Usage::
     python scripts/random_selfplay.py                  # the gate itself
     python scripts/random_selfplay.py --write-default PATH --save PATH
 
-The second form regenerates the two shipped KFEN files from a valid game.
+The second form regenerates the default position and a sample save from a
+valid game.
 """
 import argparse
 import random
