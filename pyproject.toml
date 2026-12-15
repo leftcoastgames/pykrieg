@@ -7,7 +7,7 @@ name = "pykrieg"
 version = "0.4.0"
 description = "A Pythonic wargame engine for Guy Debord's Le Jeu de la Guerre"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.11"
 license = {text = "GPL-3.0"}
 authors = [
     {name = "corey", email = "corey@dunaway.io"}
@@ -18,11 +18,11 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Games/Entertainment :: Board Games",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
@@ -91,7 +91,7 @@ exclude_lines = [
 ]
 
 [tool.mypy]
-python_version = "3.9"
+python_version = "3.11"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -109,7 +109,7 @@ exclude = [
 
 [tool.black]
 line-length = 100
-target-version = ["py38", "py39", "py310", "py311"]
+target-version = ["py311", "py312", "py313", "py314"]
 include = '\.pyi?$'
 
 [tool.isort]
@@ -123,7 +123,7 @@ ensure_newline_before_comments = true
 
 [tool.ruff]
 line-length = 100
-target-version = "py38"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = [
@@ -137,6 +137,11 @@ select = [
 ]
 ignore = [
     "E402",  # Allow module level imports not at top of file (for conditional imports)
+    "UP006",  # Keep the typing.Dict/List/Tuple spelling (still supported everywhere)
+    "UP007",  # Keep the Union[X, Y] spelling
+    "UP035",  # Keep importing Dict/List/Tuple from typing (same style choice as UP006)
+    "UP045",  # Keep the Optional[X] spelling
+    "UP017",  # Keep datetime.now(timezone.utc) (equivalent to datetime.UTC)
 ]
 
 [tool.ruff.lint.per-file-ignores]

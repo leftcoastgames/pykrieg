@@ -67,6 +67,11 @@ the end of a turn.
   doctests, ruff, mypy and a random self-play on every push and pull request.
 
 ### Changed
+- Python 3.8, 3.9 and 3.10 are no longer supported: all three are past their end
+  of life, and pykrieg supports only the versions that still receive security
+  fixes (currently 3.11-3.15). `requires-python` is `>=3.11`, the classifiers
+  list 3.11-3.15, and the test matrix and the phase 0 gate run on all five
+  versions with fail-fast off.
 - `KFEN-SPECIFICATION.md` describes the formats the engine reads and writes: the
   FEN string of version 0.2.1 and the JSON KFEN document with its turn history.
 - `README.md`, `USAGE.md` and `rules.md` describe the rule options, undo and redo
