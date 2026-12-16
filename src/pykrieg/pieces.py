@@ -1,19 +1,6 @@
-"""Unit type system for Pykrieg.
-
-This module implements complete unit type system with 6 unit types
-(Infantry, Cavalry, Cannon, Relay, Swift Cannon, Swift Relay),
-each with their specific combat statistics from official rules.
-
-Note: Arsenals are terrain structures (not units) as of version 0.2.1.
-See Board.set_arsenal() for arsenal placement.
-
-Unit Statistics:
-- Infantry: Atk 4 / Def 6 / Move 1 / Range 2
-- Cavalry: Atk 4 / Def 5 / Move 2 / Range 2
-- Cannon: Atk 5 / Def 8 / Move 1 / Range 3
-- Relay: Atk 0 / Def 1 / Move 1 / Range 0
-- Swift Cannon: Atk 5 / Def 8 / Move 2 / Range 3
-- Swift Relay: Atk 0 / Def 1 / Move 2 / Range 0
+"""The unit types — Infantry, Cavalry, Cannon, Relay, Swift Cannon and Swift Relay, with stats.
+One class per type carrying attack, defence, movement and range; create_piece() builds from a name.
+Board stores these; combat and movement read the numbers off them.
 """
 
 from typing import TYPE_CHECKING, Optional
@@ -244,7 +231,7 @@ class Unit:
 
 
 class Infantry(Unit):
-    """Infantry unit: attack=4, defense=6, movement=1, range=2"""
+    """Infantry unit: attack=4, defense=6, movement=1, range=2."""
     unit_type = constants.UNIT_INFANTRY
     attack = 4
     defense = 6
@@ -253,7 +240,7 @@ class Infantry(Unit):
 
 
 class Cavalry(Unit):
-    """Cavalry unit: attack=4, defense=5, movement=2, range=2"""
+    """Cavalry unit: attack=4, defense=5, movement=2, range=2."""
     unit_type = constants.UNIT_CAVALRY
     attack = 4
     defense = 5
@@ -262,7 +249,7 @@ class Cavalry(Unit):
 
 
 class Cannon(Unit):
-    """Cannon unit: attack=5, defense=8, movement=1, range=3"""
+    """Cannon unit: attack=5, defense=8, movement=1, range=3."""
     unit_type = constants.UNIT_CANNON
     attack = 5
     defense = 8
@@ -271,7 +258,7 @@ class Cannon(Unit):
 
 
 class Relay(Unit):
-    """Relay unit: attack=0, defense=1, movement=1, range=0"""
+    """Relay unit: attack=0, defense=1, movement=1, range=0."""
     unit_type = constants.UNIT_RELAY
     attack = 0
     defense = 1
@@ -280,7 +267,7 @@ class Relay(Unit):
 
 
 class SwiftCannon(Unit):
-    """Swift Cannon unit: attack=5, defense=8, movement=2, range=3"""
+    """Swift Cannon unit: attack=5, defense=8, movement=2, range=3."""
     unit_type = constants.UNIT_SWIFT_CANNON
     attack = 5
     defense = 8
@@ -289,7 +276,7 @@ class SwiftCannon(Unit):
 
 
 class SwiftRelay(Unit):
-    """Swift Relay unit: attack=0, defense=1, movement=2, range=0"""
+    """Swift Relay unit: attack=0, defense=1, movement=2, range=0."""
     unit_type = constants.UNIT_SWIFT_RELAY
     attack = 0
     defense = 1

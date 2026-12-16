@@ -1,7 +1,6 @@
-"""Type definitions for Pykrieg.
-
-This module contains type hints and TypedDict classes used throughout
-the Pykrieg game implementation for better code clarity and type safety.
+"""The shared type aliases — players, unit types and phases used across signatures.
+Aliases only; no runtime behaviour of its own.
+Signatures and mypy read these; constants.py holds the values they name.
 """
 
 from typing import TYPE_CHECKING, List, Optional, Tuple, TypedDict

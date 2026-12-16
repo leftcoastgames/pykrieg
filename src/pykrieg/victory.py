@@ -1,8 +1,6 @@
-"""Victory condition detection for Pykrieg.
-
-This module provides the victory condition system that determines when
-a player has won the game according to the three defined victory conditions:
-Total Annihilation, Network Collapse, and Surrender.
+"""The victory rules — arsenal capture and network collapse, judged after every action.
+check_victory_conditions() returns the state, the winner and the condition that ended it.
+Board consults it after each accepted action; console and protocol report its verdict.
 """
 
 from dataclasses import dataclass

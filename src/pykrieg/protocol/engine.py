@@ -1,4 +1,7 @@
-# Base engine interface for UCI protocol
+"""The engine base class — the abstract UCIEngine every pykrieg engine implements.
+Declares the command handlers and holds options, debug state and the info callback.
+ResponseGenerator renders what the handlers return; the engine tests fake one for integration runs.
+"""
 
 from abc import ABC, abstractmethod
 from typing import Callable, Dict, List, Optional, Union

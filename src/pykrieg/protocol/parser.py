@@ -1,4 +1,7 @@
-# UCI command parser
+"""The command parser — protocol text lines into ParsedCommand objects with typed parameters.
+Knows all fourteen commands; unknown words raise UnknownCommandError, malformed ones ParseError.
+UCIEngine dispatches what it parses; PROTOCOL-SPECIFICATION.md defines the grammar.
+"""
 
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List

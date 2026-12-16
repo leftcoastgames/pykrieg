@@ -1,23 +1,6 @@
-"""Rule options for Pykrieg - the switchable readings of ambiguous rules.
-
-Most of Debord's rules are unambiguous and the engine simply enforces them.
-A small number of rules, however, are read differently by the sources (the
-Nicholson-Smith translation, Galloway's Kriegspiel manual, the Class Wargames
-film script, the FreeBoardGames implementation) or admit two readings inside
-one text. For each of those the engine picks one reading as the default and
-keeps the other behind a named option, so a host application can toggle the
-rule without patching the engine.
-
-A :class:`RuleSet` is an immutable value object. Pass it to :class:`Board`::
-
-    from pykrieg import Board, RuleSet
-
-    board = Board()                                   # every option at its default
-    board = Board(ruleset=RuleSet(adjacency_relay_propagation=True))
-    board.set_rule("adjacency_relay_propagation", False)   # change one mid-game
-
-Unknown option names and non-boolean values raise :class:`ValueError`; nothing
-is silently ignored.
+"""The rule options — the five readings the sources leave open, each with a default.
+Immutable RuleSet objects validate, store and combine the options; every Board carries one.
+Conformance tests run each option under both readings; rules.md section 9 documents them.
 """
 
 from dataclasses import dataclass

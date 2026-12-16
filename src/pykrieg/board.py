@@ -1,8 +1,6 @@
-"""
-Board class for Pykrieg - representing 20x25 game board.
-
-This module implements Board class with territory divisions,
-coordinate validation, piece management, and Lines of Communication (LOC) network system.
+"""The Board — the 20x25 field with territories, terrain, units and the communication network.
+Owns coordinate checks, unit placement, move and attack validation, turn state and the undo hooks.
+Rule modules read it; the console, the protocol and the save formats all serialize it.
 """
 
 import warnings
@@ -26,8 +24,7 @@ def _is_relay_type(unit_type: Optional[str]) -> bool:
 
 
 class Board:
-    """
-    Represents 20x25 game board with territory divisions.
+    """Represents 20x25 game board with territory divisions.
 
     The board has:
     - 20 rows (0-19)
@@ -445,8 +442,7 @@ class Board:
         return owner in (constants.PLAYER_NORTH, constants.PLAYER_SOUTH)
 
     def get_territory(self, row: int, col: int) -> str:
-        """
-        Determine which territory a square belongs to.
+        """Determine which territory a square belongs to.
 
         Returns:
             'NORTH' if row < TERRITORY_BOUNDARY
@@ -466,8 +462,7 @@ class Board:
         return self.get_territory(row, col) == constants.PLAYER_SOUTH
 
     def get_territory_squares(self, territory: str) -> List[Tuple[int, int]]:
-        """
-        Get all squares belonging to a territory.
+        """Get all squares belonging to a territory.
 
         Args:
             territory: 'NORTH' or 'SOUTH'
@@ -487,8 +482,7 @@ class Board:
 
     @staticmethod
     def spreadsheet_to_tuple(coord: str) -> Tuple[int, int]:
-        """
-        Convert spreadsheet-style coordinate to internal (row, col) tuple.
+        """Convert spreadsheet-style coordinate to internal (row, col) tuple.
 
         Args:
             coord: String in spreadsheet format (e.g., "1A", "10AA", "25Y")
@@ -547,8 +541,7 @@ class Board:
 
     @staticmethod
     def tuple_to_spreadsheet(row: int, col: int) -> str:
-        """
-        Convert internal (row, col) tuple to spreadsheet-style coordinate.
+        """Convert internal (row, col) tuple to spreadsheet-style coordinate.
 
         Args:
             row: Row number (0-19, 0-based from top)
@@ -585,8 +578,7 @@ class Board:
 
     @staticmethod
     def tuple_to_index(row: int, col: int, board_cols: int = 25) -> int:
-        """
-        Convert row, col to square index (row-major order).
+        """Convert row, col to square index (row-major order).
 
         Args:
             row: Row number (0-19)
@@ -608,8 +600,7 @@ class Board:
 
     @staticmethod
     def index_to_tuple(index: int, board_cols: int = 25, board_rows: int = 20) -> Tuple[int, int]:
-        """
-        Convert square index to row, col tuple.
+        """Convert square index to row, col tuple.
 
         Args:
             index: Integer index (0-499)

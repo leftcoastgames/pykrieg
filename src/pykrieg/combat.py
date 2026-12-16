@@ -1,33 +1,6 @@
-"""Combat system for Pykrieg.
-
-This module implements vector-based combat calculation for all unit types.
-Combat is calculated by comparing power numbers along straight lines
-(horizontal, vertical, diagonal).
-
-Combat resolution:
-- Attack ≤ Defense: FAIL (nothing happens)
-- Attack = Defense + 1: RETREAT (defender must move next turn)
-- Attack ≥ Defense + 2: CAPTURE (defender destroyed)
-
-One resolver (``_resolve_powers``) decides which units contribute to an
-attack. ``calculate_attack_power``, ``calculate_defense_power``,
-``calculate_combat``, ``preview_combat`` and ``can_attack`` all read the same
-breakdown, so the number the engine resolves is the number the player was
-shown. The rules it enforces:
-
-- Mountains completely obstruct fire, in attack and in defence alike.
-- Only units in communication contribute; a unit that has retreated this
-  turn adds no attack.
-- A charge starts only from a cavalry unit in direct contact with the target
-  and runs through up to four cavalry aligned without a break; each adds its
-  attack factor plus three.
-- Charging cavalry may not attack a unit in a mountain pass or a fortress, and
-  a cavalry unit in a fortress attacks as infantry (factor 4) from there.
-- A mountain pass adds 2 and a fortress 4 to the defence of infantry and
-  artillery only; cavalry is unaffected. The bonus belongs to the unit under
-  attack, never to a supporting unit.
-- Enemy units obstruct fire; friendly units do not (the pykrieg reading,
-  kept because the sources are silent).
+"""The combat system — line-of-fire strength sums resolved into fail, retreat or capture.
+One resolver picks the contributing units; terrain bonuses and charges follow the rules matrix.
+board.py executes the verdict; conformance tests and the console preview read the same numbers.
 """
 
 from enum import Enum

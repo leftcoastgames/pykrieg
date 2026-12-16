@@ -1,16 +1,6 @@
-"""Command parser for console interface.
-
-This module handles parsing and validation of user commands.
-
-Classes:
-    CommandType: Enum for command types
-    Command: Parsed command structure
-
-Functions:
-    parse_command(input_str): Parse user input into command
-    validate_command(board, command): Validate command against game state
-    format_move(from_row, from_col, to_row, to_col): Format move coordinates
-    parse_coordinates(coord_str): Parse coordinate string
+"""The command parser — console text into Command objects validated against the board.
+Reads coordinates both ways (11F or 5,10), knows every command word and returns typed refusals.
+ConsoleGame executes what it returns; the input buffer feeds it.
 """
 
 from enum import Enum

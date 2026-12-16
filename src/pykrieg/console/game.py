@@ -1,12 +1,6 @@
-"""Main game loop for console interface.
-
-This module manages the game loop, user interaction, and command execution.
-
-Classes:
-    ConsoleGame: Main game controller
-
-Functions:
-    main(): Entry point for console game
+"""The console game — the loop that reads commands, applies them to the Board and renders.
+Routes parsed commands (move, attack, pass, undo, save, ...) to the engine and keeps session state.
+__main__ launches it; parser.py supplies the commands and display.py the pictures.
 """
 
 import logging
