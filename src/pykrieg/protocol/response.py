@@ -1,4 +1,7 @@
-# Response generation for UCI protocol
+"""The response generator — the engine's half of the conversation, rendered from handler results.
+Produces the option, readyok and info replies, plus the status, network and victory answers.
+UCIEngine owns one; frontends parse its lines per the specification's session examples.
+"""
 
 from typing import Any, List, Optional
 

@@ -1,13 +1,6 @@
-"""Movement system for Pykrieg.
-
-This module implements movement patterns for all unit types, generating
-pseudo-legal moves with terrain restrictions and without considering
-lines of communication.
-
-Movement uses Chebyshev distance (king moves in chess):
-- Movement range 1: 8 adjacent squares
-- Movement range 2: Up to 24 squares (3x3 area × 3x3 area minus corners)
-- Movement range 0: No movement (Arsenals only)
+"""The movement rules — pseudo-legal moves by Chebyshev range with terrain blocking.
+Generates the squares a unit could reach: a range-1 infantry gets eight neighbours, arsenals none.
+board.validate_move layers the turn rules and the network on top of these.
 """
 
 from typing import TYPE_CHECKING, List, Set, Tuple

@@ -1,13 +1,6 @@
-"""Mouse input handler for console interface.
-
-This module handles mouse events for click-to-coordinate entry,
-allowing players to click squares to queue commands.
-
-Classes:
-    MouseHandler: Main class for mouse input handling
-
-Functions:
-    detect_mouse_support(): Check if terminal supports mouse input
+"""The mouse adapter — terminal clicks turned into board squares.
+Translates curses mouse events through the display geometry to (row, col) picks.
+ConsoleGame uses it to select units and attack targets in curses mode.
 """
 
 from typing import List, Optional, Tuple

@@ -1,13 +1,6 @@
-"""Curses-based input handler for console interface.
-
-This module provides full curses integration with mouse support,
-replacing the prompt_toolkit-based approach.
-
-Classes:
-    CursesInput: Main class for curses input handling
-
-Functions:
-    detect_curses_support(): Check if curses is available
+"""The curses input handler — keyboard and mouse events driving the command line.
+Renders the input line in place, maps cursor motion to board squares and feeds the command buffer.
+ConsoleGame switches to it when terminal.py reports curses support.
 """
 
 import curses

@@ -1,7 +1,6 @@
-"""
-Undo/Redo functionality for Pykrieg.
-
-This module implements action-based undo/redo using reversible operations.
+"""The undo/redo manager — a snapshot after every accepted action, with named boundaries.
+Restores positions, unit identity and the turn bookkeeping; KFEN keeps the stack across a save.
+Board delegates undo(), redo() and the history queries here.
 """
 
 from dataclasses import dataclass, field
@@ -302,8 +301,7 @@ Action = Union[MoveAction, AttackAction, TurnBoundary, PhaseChange, PassAction]
 
 
 class UndoRedoManager:
-    """
-    Manages undo/redo functionality for game board.
+    """Manages undo/redo functionality for game board.
 
     This class maintains action history, undo stack, and redo stack,
     and provides methods to record, undo, and redo actions.

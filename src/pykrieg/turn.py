@@ -1,20 +1,6 @@
-"""Turn management system for Pykrieg.
-
-This module implements turn structure, phase management, and turn
-validation rules for the game.
-
-Turn Structure:
-- Turn Start: Resolve pending retreats
-- Movement Phase: Up to 5 units can move
-- Battle Phase: 1 attack or pass
-- End Turn: Switch player, increment turn number
-
-Scope for 0.1.4:
-- Turn validation (movement limit, attack limit)
-- Phase management
-- Retreat resolution
-- Turn state management
-- Online/offline status NOT enforced (added in 0.2.0)
+"""The turn state — which phase a side is in, what it has spent, and whether it may act.
+Answers the turn-law questions: five moves, one attack, retreats owed before anything else.
+Board calls these on every player action; the console surfaces the rejection text.
 """
 
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple

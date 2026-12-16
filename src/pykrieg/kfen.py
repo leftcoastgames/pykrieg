@@ -1,8 +1,6 @@
-"""
-KFEN (Krieg Forsyth-Edwards Notation) for Pykrieg game records.
-
-This module implements KFEN, a JSON-based format for complete game records
-including board state, turn history, metadata, and replay capabilities.
+"""The KFEN reader and writer — JSON game records with board, history, options and metadata.
+Files without a rules block load at the defaults; the history rebuilds a playable board.
+Console save/load and the self-play round-trip check both run through it.
 """
 
 import json
@@ -145,8 +143,7 @@ class KFENDocument:
 # =====================================================================
 
 def write_kfen(board: 'Board', filename: str, metadata: Optional[KFENMetadata] = None) -> None:
-    """
-    Write board state and turn history to KFEN file.
+    """Write board state and turn history to KFEN file.
 
     Args:
         board: The Board object to serialize
@@ -239,8 +236,7 @@ def write_kfen(board: 'Board', filename: str, metadata: Optional[KFENMetadata] =
 
 
 def _extract_turn_history(board: 'Board') -> List[KFENTurn]:
-    """
-    Extract turn history from board's undo/redo manager.
+    """Extract turn history from board's undo/redo manager.
 
     Only the actions still in force are written. An action that was undone and
     replaced stays in the manager's complete log, but it was not played, and a
@@ -378,8 +374,7 @@ def _extract_turn_history(board: 'Board') -> List[KFENTurn]:
 
 
 def _document_to_dict(document: KFENDocument) -> Dict[str, Any]:
-    """
-    Convert KFENDocument to dictionary for JSON serialization.
+    """Convert KFENDocument to dictionary for JSON serialization.
 
     Args:
         document: KFENDocument to convert
@@ -480,8 +475,7 @@ def _document_to_dict(document: KFENDocument) -> Dict[str, Any]:
 # =====================================================================
 
 def read_kfen(filename: str) -> KFENDocument:
-    """
-    Read KFEN file and return KFENDocument.
+    """Read KFEN file and return KFENDocument.
 
     Args:
         filename: Path to KFEN file
@@ -500,8 +494,7 @@ def read_kfen(filename: str) -> KFENDocument:
 
 
 def _dict_to_document(data: Dict[str, Any]) -> KFENDocument:
-    """
-    Convert dictionary to KFENDocument.
+    """Convert dictionary to KFENDocument.
 
     Args:
         data: Dictionary representation of KFEN
@@ -646,8 +639,7 @@ def _dict_to_document(data: Dict[str, Any]) -> KFENDocument:
 # =====================================================================
 
 def _validate_game_state(document: KFENDocument) -> Tuple[bool, Optional[str]]:
-    """
-    Validate game state fields in KFEN document.
+    """Validate game state fields in KFEN document.
 
     Args:
         document: KFENDocument to validate
@@ -680,8 +672,7 @@ def _validate_game_state(document: KFENDocument) -> Tuple[bool, Optional[str]]:
 
 
 def validate_history(document: KFENDocument) -> Tuple[bool, Optional[str]]:
-    """
-    Validate turn history in KFEN document.
+    """Validate turn history in KFEN document.
 
     Allows incomplete/partial histories (e.g., turns 8-11 when on turn 11).
     Validates internal consistency rather than requiring sequential from turn 1.
@@ -1034,8 +1025,7 @@ def _reconstruct_undo_redo_history(board: 'Board', turn_history: List[KFENTurn])
 
 def convert_fen_to_kfen(fen_file: str, kfen_file: str,
                         metadata: Optional[KFENMetadata] = None) -> None:
-    """
-    Convert FEN file to KFEN format.
+    """Convert FEN file to KFEN format.
 
     Args:
         fen_file: Path to input FEN file
@@ -1073,8 +1063,7 @@ def convert_fen_to_kfen(fen_file: str, kfen_file: str,
 
 
 def export_kfen_to_fen(kfen_file: str, fen_file: str) -> None:
-    """
-    Export board state from KFEN to FEN format.
+    """Export board state from KFEN to FEN format.
 
     Args:
         kfen_file: Path to input KFEN file

@@ -1,16 +1,6 @@
-"""Console interface module for Pykrieg.
-
-This module provides a text-based console interface for playing Pykrieg
-games from the terminal, supporting both rich (Unicode + colors) and
-compatibility (ASCII) display modes.
-
-Key Features:
-- Board visualization in Rich (Unicode/ANSI) and Compatibility (ASCII) modes
-- Mouse support for click-to-coordinate entry
-- Command buffer for queuing multiple moves
-- Enhanced input handling with copy/paste support
-- Save/load functionality using FEN format
-- Auto-detection of terminal capabilities
+"""The console demo — a terminal interface for pykrieg, in rich Unicode or plain ASCII modes.
+Curses input with mouse and paste support, and a command parser with undo/redo and save/load.
+Run with python -m pykrieg.console; play.sh installs and launches it.
 """
 
 from .display import (

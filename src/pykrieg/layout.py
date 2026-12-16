@@ -1,19 +1,6 @@
-"""The classic board of Le Jeu de la Guerre.
-
-Debord's two territories "are asymmetrically disposed, but each contains the
-following: two arsenal squares, three fort squares, one mountain-pass square,
-and nine mountain squares" (Nicholson-Smith translation, section 1). The
-tables below are that layout, square by square, as the FreeBoardGames
-implementation and Wikipedia both give it; the engine takes it as its only
-canonical terrain. Coordinates are 0-indexed ``(row, col)`` with ``(0, 0)``
-at the top-left corner, the convention the whole package uses.
-
-Deployment is free: "each side or army ('North' and 'South') may deploy its
-units as it sees fit within its own territory, one unit per square", in
-ignorance of the adversary's arrangements. The deployment shipped here is
-therefore only a default, the one the FreeBoardGames implementation opens
-with: seventeen units a side, every one of them on its own side of the
-boundary at row 10.
+"""The classic board — Debord's terrain and the default deployment, square by square.
+Holds the canonical tables and the builders that apply them to a fresh Board.
+The shipped console save, the conformance tests and create_default_game() come from these tables.
 """
 
 from typing import Dict, Optional, Tuple

@@ -1,7 +1,6 @@
-"""
-Pykrieg - A Pythonic wargame engine for Guy Debord's Le Jeu de la Guerre.
-
-This package is currently in early development. Check back soon for updates!
+"""Pykrieg — the engine package for Guy Debord's Le Jeu de la Guerre.
+Exposes the board, the rules, the save formats and the protocol; every public name is here.
+Frontends import from this package; the console demo ships beside it until phase 2 splits it out.
 """
 
 __version__ = "0.4.0"

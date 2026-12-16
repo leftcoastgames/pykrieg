@@ -1,13 +1,6 @@
-"""Typed rejections for actions the rules do not allow.
-
-Every mutator on :class:`~pykrieg.board.Board` is preceded by a validator that
-returns a :class:`RejectionReason` instead of a bare ``False``. The reason is
-what lets a caller tell "not your turn phase" from "that unit is out of
-communication", and what the conformance suite asserts on.
-
-The mutators raise :class:`IllegalActionError`, a :class:`ValueError` subclass
-that carries the same reason, so existing ``except ValueError`` code keeps
-working while new code can inspect ``err.reason``.
+"""The typed rejections — RejectionReason values and the text that explains them.
+describe_rejection() turns a reason into the message a player reads; IllegalActionError carries one.
+The board's *_rejection() methods and the console refusals speak in these terms.
 """
 
 from enum import Enum

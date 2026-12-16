@@ -1,13 +1,6 @@
-"""Command buffer management for console interface.
-
-This module handles queuing multiple commands before execution,
-providing enhanced copy/paste support and command editing.
-
-Classes:
-    CommandBuffer: Manage queued commands with editing capabilities
-
-Functions:
-    parse_multi_command_input(): Parse multi-line command input
+"""The command buffer — commands queued by typing or pasting while the game runs.
+Accepts multi-command paste, keeps a cursor history and hands commands to the parser in order.
+ConsoleGame drains it each tick; curses_input fills it from the keyboard.
 """
 
 from typing import List, Optional, Tuple

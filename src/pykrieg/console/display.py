@@ -1,17 +1,6 @@
-"""Board display system for console interface.
-
-This module provides board visualization in two modes:
-- Curses Mode: Full UI with mouse support and native colors
-- Compatibility Mode: ASCII characters without colors
-
-Classes:
-    DisplayMode: Enum for display modes (CURSES, COMPATIBILITY)
-    BoardDisplay: Main class for rendering board state
-
-Functions:
-    render_board(board, mode): Render board in specified mode
-    render_game_state(board): Render current game state information
-    clear_screen(): Clear terminal screen
+"""The board renderer — the 20x25 position as rich Unicode or plain ASCII, terrain and all.
+Draws the grid, highlights the selected square and marks the phase and the units to move.
+ConsoleGame calls it every render; curses_input reuses it inside the curses screen.
 """
 
 import logging

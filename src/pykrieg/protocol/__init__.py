@@ -1,4 +1,7 @@
-# Protocol module exports
+"""The protocol package — the UCI-like command protocol between engines and frontends.
+Re-exports the parser, the response generator, the engine base class, the records and the errors.
+Frontends speak it per PROTOCOL-SPECIFICATION.md; the engine tests exercise it end to end.
+"""
 
 from pykrieg.protocol.engine import UCIEngine
 from pykrieg.protocol.exceptions import (

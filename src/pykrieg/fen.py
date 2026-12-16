@@ -1,15 +1,6 @@
-"""
-FEN (Forsyth-Edwards Notation) for Pykrieg board serialization.
-
-This module implements FEN serialization/deserialization for the board, its
-terrain and the turn state.
-
-The parser is strict. A string that is not exactly what the writer would have
-produced for some position is rejected with a ``ValueError`` and nothing is
-repaired or guessed: every row must cover exactly 25 squares whether or not it
-contains terrain notation, every symbol must be known, and the turn state must
-be well formed. The writer in turn refuses to serialize a unit standing on a
-mountain instead of dropping it from the file.
+"""The FEN writer and reader — a strict single-line serialization of position, terrain and turn.
+Malformed input raises ValueError; the writer refuses a unit standing on a mountain.
+Board round-trips through it; KFEN embeds the same string as its board_info.
 """
 
 import re

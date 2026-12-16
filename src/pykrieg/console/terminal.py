@@ -1,13 +1,6 @@
-"""Terminal capability detection for console interface.
-
-This module provides utilities to detect terminal capabilities
-and automatically select the appropriate display mode.
-
-Functions:
-    has_unicode_support(): Check if terminal supports Unicode
-    has_color_support(): Check if terminal supports ANSI colors
-    get_terminal_width(): Get terminal width
-    detect_best_mode(): Detect and return best display mode
+"""The terminal probe — what the current tty supports, and the best display mode for it.
+Detects Unicode, ANSI color and width without touching the screen.
+ConsoleGame asks once at startup and pins the display mode from the answer.
 """
 
 import os
