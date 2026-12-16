@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "GPL-3.0"}
 authors = [
-    {name = "corey", email = "corey@dunaway.io"}
+    {name = "Corey Dunaway", email = "corey@dunaway.io"}
 ]
 keywords = ["wargame", "game", "engine", "debord", "strategy", "board game"]
 classifiers = [
@@ -28,10 +28,10 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com:leftcoastgames/pykrieg"
+Homepage = "https://github.com/leftcoastgames/pykrieg"
 Documentation = "https://pykrieg.readthedocs.io/en/latest/"
-Repository = "https://github.com:leftcoastgames/pykrieg"
-Issues = "https://github.com:leftcoastgames/pykrieg/issues"
+Repository = "https://github.com/leftcoastgames/pykrieg"
+Issues = "https://github.com/leftcoastgames/pykrieg/issues"
 PyPI = "https://pypi.org/project/pykrieg/"
 
 [project.optional-dependencies]

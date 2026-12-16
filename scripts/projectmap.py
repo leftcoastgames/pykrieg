@@ -1,4 +1,4 @@
-"""The project map generator — reads src/pykrieg and writes memory-bank/projectMap.md.
+"""The project map generator — reads src/pykrieg and writes docs/PROJECT_MAP.md.
 Parses the docstring convention with ast (3-line module docs, one-line summaries) into a map.
 Strict: exits 1 and writes nothing on any violation; --check reports without writing.
 """
@@ -206,7 +206,7 @@ def main() -> int:
     """Run the checks, write the map, and report the outcome on stdout."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--root", default="src/pykrieg", help="package directory to scan")
-    parser.add_argument("--map", default="memory-bank/projectMap.md", help="map file to write")
+    parser.add_argument("--map", default="docs/PROJECT_MAP.md", help="map file to write")
     parser.add_argument("--check", action="store_true", help="verify without writing")
     args = parser.parse_args()
 
