@@ -1,8 +1,9 @@
 # current_plan.md — pykrieg
 
-The active plan lives in [`ROADMAP.md`](../ROADMAP.md) (the authoritative
-sequencing doc); the active development branch is `0.4.0`. This file
-records what is in flight between roadmap milestones.
+The long-term roadmap lives in [`ROADMAP.md`](ROADMAP.md) — the
+human-owned horizon. The active development branch is `0.4.0` (a version
+feature branch, AGENTS.md §9); this file records what the agent is doing
+this turn and possibly the next.
 
 ## In flight (2026-12-15)
 

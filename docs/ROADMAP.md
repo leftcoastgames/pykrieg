@@ -1,7 +1,8 @@
 # Pykrieg Roadmap
 
-Development happens on the `0.4.0` branch; `main` keeps the last released
-version (0.3.0). Nothing is released until all three phases of the 0.4.0
+`main` is the trunk (AGENTS.md §9); version work rides the `0.4.0`
+feature branch and merges into it when the 0.4.0 series is complete.
+Nothing is released until all three phases of the 0.4.0
 series are complete and their acceptance criteria hold.
 
 | Phase | Scope | Status |

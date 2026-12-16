@@ -47,6 +47,7 @@ coverage.xml
 
 # Environments
 .env
+deploy.local.json
 .venv
 env/
 venv/
