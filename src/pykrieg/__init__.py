@@ -5,7 +5,7 @@ This package is currently in early development. Check back soon for updates!
 """
 
 __version__ = "0.3.0"
-__author__ = "corey"
+__author__ = "Corey Dunaway"
 __license__ = "GPL-3.0"
 
 from . import board, combat, constants, fen, kfen, movement, types, victory
