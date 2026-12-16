@@ -17,9 +17,10 @@ jobs:
       - run: pip install -e .[dev] ruff mypy
       - name: Tests and conformance suite
         run: python -m pytest tests/ --doctest-modules src/pykrieg -p no:cacheprovider
-      - name: Lint and types
+      - name: Lint, types and docstring conventions
         run: |
           ruff check .
           python -m mypy src/
+          python scripts/projectmap.py --check
       - name: Random self-play
         run: python scripts/random_selfplay.py --games 2 --turns 30

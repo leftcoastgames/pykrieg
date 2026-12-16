@@ -77,7 +77,8 @@ Thumbs.db
 
 # Workspace
 .clinerules
-memory-bank/
+memory-bank/*
+!memory-bank/projectMap.md
 *.ignore
 
 # dont upload these
