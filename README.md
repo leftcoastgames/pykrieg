@@ -104,6 +104,9 @@ python -m pytest tests/ --doctest-modules src/pykrieg
 # Random self-play under every rule option, with an undo/redo and a save/load check on every turn
 python scripts/random_selfplay.py
 
+# The docstring conventions and the generated project map
+python scripts/projectmap.py --check
+
 ruff check .
 python -m mypy src/
 ```

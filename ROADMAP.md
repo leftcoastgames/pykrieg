@@ -7,6 +7,7 @@ series are complete and their acceptance criteria hold.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 — Rules overhaul | The engine agrees with Debord's rules; five named rule options; a 39-row rules matrix, one test per row; undo/redo and KFEN made whole | **done** |
+| — Comment conventions (sub-phase) | One house docstring style for `src/`, enforced by a linter that generates the tracked project map | **done** |
 | 2 — Separate the console demo | `pykrieg` becomes a pure engine package; the console demo moves to its own distribution | todo |
 | 3 — Engine API to python-chess level | The API surface, documentation and packaging of an engine other frontends build on | todo |
 
@@ -126,6 +127,21 @@ The two options without a row of their own — `adjacency_through_relays` and
 
 Acceptance: the full suite, the doctests and the self-play gate pass on
 Python 3.11–3.15 (`.github/workflows/gates.yml`).
+
+## Comment conventions and the project map (sub-phase)
+
+Docstrings follow one house convention, ported from the style the newer repos
+use and enforced by `scripts/projectmap.py` — an ast-based linter that also
+generates `memory-bank/projectMap.md`, the module map agents and reviewers
+read first. The map is tracked in git, and the gate fails when it is stale.
+
+- Module docstrings are exactly three lines: what the module is, what it does,
+  who uses it and what it deliberately does not do.
+- Every function, method and class (dunders excepted) carries a one-line
+  summary on the opening quotes of its docstring; details may follow.
+
+Status: **done** — the linter runs in the gate (`gates.yml`), all of
+`src/pykrieg` is compliant, and the map is tracked.
 
 ## Phase 2 — Separate the console demo from the engine
 
