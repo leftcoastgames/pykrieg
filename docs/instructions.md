@@ -2,6 +2,8 @@
 
 **mode: build**
 
+class: library
+
 The universal law lives in `AGENTS.md` (the shared standards file this repo
 symlinks): boot order, comment law, the gate, the deploy ritual, secret law,
 memory duty, working agreements. This file adds pykrieg's specifics.
@@ -13,7 +15,7 @@ memory duty, working agreements. This file adds pykrieg's specifics.
   surface.
 - `KFEN-SPECIFICATION.md` / `PROTOCOL-SPECIFICATION.md` — the save and
   protocol formats; byte-compatibility is law.
-- `ROADMAP.md` — the roadmap; `CONTRIBUTING.md` — contributor conventions
+- `docs/ROADMAP.md` — the roadmap; `CONTRIBUTING.md` — contributor conventions
   (comment standards included).
 - `docs/PROJECT_MAP.md` — the generated map (`scripts/projectmap.py
   --check` audits it in CI; regenerate with the same script).
@@ -21,14 +23,13 @@ memory duty, working agreements. This file adds pykrieg's specifics.
 ## The check verb
 
 ```sh
-python -m pytest tests/ --doctest-modules src/pykrieg -p no:cacheprovider
-ruff check .
-python -m mypy src/
-python scripts/projectmap.py --check
-python scripts/random_selfplay.py --games 2 --turns 30
+make check
 ```
 
-CI (`.github/workflows/ci.yml`) runs this gate on 3.11–3.15.
+One verb, one gate (AGENTS.md §3): pytest (with doctests), ruff, mypy, the
+PROJECT_MAP audit, and the short self-play smoke — the `check` target in
+the `Makefile` runs them in that order. CI
+(`.github/workflows/ci.yml`) runs the same gate on 3.11–3.15.
 
 ## Repo-specific laws
 
