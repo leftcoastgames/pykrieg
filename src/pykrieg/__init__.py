@@ -4,7 +4,7 @@ Frontends import from this package; the console demo ships beside it until phase
 """
 
 __version__ = "0.4.0"
-__author__ = "corey"
+__author__ = "Corey Dunaway"
 __license__ = "GPL-3.0"
 
 from . import (
