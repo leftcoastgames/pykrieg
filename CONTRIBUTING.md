@@ -65,7 +65,7 @@ claimed in `requires-python`.
 2. Make your changes following the coding standards below
 3. Write tests for your changes
 4. Ensure all tests pass: `pytest`
-5. Run linting: `ruff check .` and `mypy src/`
+5. Run linting and the docstring gate: `ruff check .`, `mypy src/`, `python scripts/projectmap.py --check`
 6. Format code: `black .` and `isort .`
 7. Commit your changes with a clear message
 8. Push to your fork
@@ -90,6 +90,22 @@ Follow conventional commits format:
 - Use type hints for all function signatures
 - Include docstrings for all public functions and classes
 - Use descriptive variable names
+
+### Comment Conventions
+
+Docstrings follow one house convention, enforced by `python scripts/projectmap.py --check`
+(the gate runs it in CI too). The same script generates `memory-bank/projectMap.md`, the
+module map agents and reviewers read first — it is tracked in git and must be regenerated
+(`python scripts/projectmap.py`) whenever docstrings change.
+
+- **Module docstring: exactly three lines**, each a full sentence on its own line, the first
+  on the opening quotes:
+  1. What the module is — usually "The X — ...", naming the thing and its role.
+  2. What it does — the behaviour, the mechanics, the key operations.
+  3. Who uses it, and what it deliberately does not do.
+- **Every function, method and class** (dunders excepted) carries a **one-line summary**
+  sitting on the opening quotes of its docstring: one sentence, ending with a period.
+  Details (Args, Returns, Raises, doctest examples) may follow after a blank line.
 
 ### Testing
 
