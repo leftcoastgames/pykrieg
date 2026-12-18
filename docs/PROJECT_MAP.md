@@ -479,7 +479,7 @@ Board stores these; combat and movement read the numbers off them.
 
 The protocol package — the UCI-like command protocol between engines and frontends.
 Re-exports the parser, the response generator, the engine base class, the records and the errors.
-Frontends speak it per PROTOCOL-SPECIFICATION.md; the engine tests exercise it end to end.
+Frontends speak it per docs/protocol-specification.md; the engine tests exercise it end to end.
 
 
 ## src/pykrieg/protocol/engine.py
@@ -522,7 +522,7 @@ Parser and engine raise them; frontends catch ProtocolError as the umbrella.
 
 The command parser — protocol text lines into ParsedCommand objects with typed parameters.
 Knows all fourteen commands; unknown words raise UnknownCommandError, malformed ones ParseError.
-UCIEngine dispatches what it parses; PROTOCOL-SPECIFICATION.md defines the grammar.
+UCIEngine dispatches what it parses; docs/protocol-specification.md defines the grammar.
 
 - **class ParsedCommand** — Parsed command with its parameters.
 - **class ProtocolParser** — Parse UCI-like protocol commands.
@@ -577,7 +577,7 @@ Parser, engine and response all speak in these types.
 
 The rule options — the five readings the sources leave open, each with a default.
 Immutable RuleSet objects validate, store and combine the options; every Board carries one.
-Conformance tests run each option under both readings; rules.md section 9 documents them.
+Conformance tests run each option under both readings; docs/rules.md section 9 documents them.
 
 - **class RuleOption** — Description of one switchable rule.
 - **class RuleSet** — Immutable set of rule options; see :mod:`pykrieg.ruleset` for the list.
