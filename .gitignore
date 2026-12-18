@@ -86,3 +86,7 @@ Thumbs.db
 *.log
 *.bak
 pykrieg_save.kfen
+nohup.out
+*.pyc
+.venv/
+.ruff_cache/
