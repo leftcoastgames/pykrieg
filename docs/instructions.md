@@ -10,13 +10,13 @@ memory duty, working agreements. This file adds pykrieg's specifics.
 
 ## Canon
 
-- `rules.md` — Debord's Le Jeu de la Guerre, the game this engine
+- `docs/rules.md` — Debord's Le Jeu de la Guerre, the game this engine
   implements. The rules are LAW; rule options (§9) are the only extension
   surface.
-- `KFEN-SPECIFICATION.md` / `PROTOCOL-SPECIFICATION.md` — the save and
-  protocol formats; byte-compatibility is law.
-- `docs/ROADMAP.md` — the roadmap; `CONTRIBUTING.md` — contributor conventions
-  (comment standards included).
+- `docs/kfen-specification.md` / `docs/protocol-specification.md` — the
+  save and protocol formats; byte-compatibility is law.
+- `docs/ROADMAP.md` — the roadmap; `CONTRIBUTING.md` — the contributor
+  stub linking the fleet guide.
 - `docs/PROJECT_MAP.md` — the generated map (`scripts/projectmap.py
   --check` audits it in CI; regenerate with the same script).
 

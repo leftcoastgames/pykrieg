@@ -61,7 +61,7 @@ venv.bak/
 dmypy.json
 
 # IDEs
-.vscode/
+.vscode/settings.json
 .idea/
 *.swp
 *.swo

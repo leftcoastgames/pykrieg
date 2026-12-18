@@ -66,7 +66,7 @@ def check_network_collapse(board: Board, player: str) -> bool:
 
     The first case is rule 1, "the capture of both enemy arsenals": it is
     judged from the board itself and holds whether or not the network system
-    has ever been enabled. The second is the house rule of rules.md.
+    has ever been enabled. The second is the house rule of docs/rules.md.
 
     Args:
         board: The game board

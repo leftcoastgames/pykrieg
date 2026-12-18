@@ -57,8 +57,8 @@ Basic usage::
 For more information, see:
 
 - GitHub repository: https://github.com:leftcoastgames/pykrieg
-- Protocol Specification: https://github.com:leftcoastgames/pykrieg/blob/main/PROTOCOL-SPECIFICATION.md
-- KFEN Specification: https://github.com:leftcoastgames/pykrieg/blob/main/KFEN-SPECIFICATION.md
-- Usage Guide: https://github.com:leftcoastgames/pykrieg/blob/main/USAGE.md
+- Protocol Specification: https://github.com:leftcoastgames/pykrieg/blob/main/docs/protocol-specification.md
+- KFEN Specification: https://github.com:leftcoastgames/pykrieg/blob/main/docs/kfen-specification.md
+- Usage Guide: https://github.com:leftcoastgames/pykrieg/blob/main/docs/usage.md
 
 For full API documentation, visit https://pykrieg.readthedocs.io/en/latest/

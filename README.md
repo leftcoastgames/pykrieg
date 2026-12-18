@@ -76,7 +76,7 @@ board.end_turn()
 print(board.turn)  # SOUTH
 ```
 
-The full API is described in [USAGE.md](USAGE.md), the rules as the engine plays them in [rules.md](rules.md).
+The full API is described in [docs/usage.md](docs/usage.md), the rules as the engine plays them in [docs/rules.md](docs/rules.md).
 
 ## Rule Options
 
@@ -89,7 +89,7 @@ board = Board(ruleset=RuleSet(adjacency_relay_propagation=True))
 board.set_rule("fortress_cavalry_breaks_charge", False)
 ```
 
-The options, their defaults and the rule each rests on are listed in [rules.md](rules.md), Section 9.
+The options, their defaults and the rule each rests on are listed in [docs/rules.md](docs/rules.md), Section 9.
 
 ## Testing
 
@@ -116,6 +116,12 @@ python -m mypy src/
 If you like the project and want to support future development, consider donating!
 
 [![Donate with PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=V444RPNWZTNXQ)
+
+## Credits
+
+Pykrieg is built by Corey Dunaway (corey@dunaway.io) — an engine for
+Guy Debord's *Le Jeu de la Guerre*. The fleet conventions live in the
+[standards repo](https://github.com/leftcoastgames/standards).
 
 ## License
 

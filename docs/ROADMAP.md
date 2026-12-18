@@ -39,7 +39,7 @@ a default, and one test per row pins the whole matrix:
   `adjacency_through_relays`, `fortress_cavalry_breaks_charge`,
   `relay_may_enter_enemy_arsenal`, `dislodged_offline_unit_destroyed` — are
   carried inside KFEN saves, and each cites its printed sources in
-  `pykrieg.ruleset` and in `rules.md`, section 9.
+  `pykrieg.ruleset` and in `docs/rules.md`, section 9.
 - `tests/test_conformance.py` holds one named test per row of the matrix
   below; `RULES_MATRIX_ROWS` and its meta-test keep the matrix and the tests
   in sync.
@@ -55,8 +55,8 @@ a default, and one test per row pins the whole matrix:
 
 Thirty-nine rows. Rows marked ◇ are the ambiguous ones, exercised under both
 readings of their option; every other row is pinned against the rule text.
-Which rows the engine previously got wrong is listed under Fixed in
-CHANGELOG 0.4.0.
+Which rows the engine previously got wrong is recorded in the dev_log's
+0.4.0 entries.
 
 Terrain — `TestTerrain`
 
@@ -188,8 +188,8 @@ Acceptance:
   file list.
 - `pip install pykrieg-console` gives a working `python -m pykrieg_console`;
   the console test suite runs inside its own package.
-- `gates.yml` gains a demo job: install both packages, run the console tests.
-- README, USAGE.md and `play.sh` describe the new install.
+- `ci.yml` gains a demo job: install both packages, run the console tests.
+- README, docs/usage.md and `play.sh` describe the new install.
 
 ## Phase 3 — Engine API to python-chess level
 
@@ -254,7 +254,7 @@ first-class API.
 
 - `pykrieg.protocol` stays in the core — it is engine surface — with typed
   command and response objects instead of string plumbing, matching
-  `PROTOCOL-SPECIFICATION.md` one to one.
+  `docs/protocol-specification.md` one to one.
 - Stretch: a client helper, python-chess `chess.engine` style, so a frontend
   can drive a pykrieg engine subprocess.
 
@@ -272,7 +272,7 @@ first-class API.
   the curated `__all__`, module by module.
 - Every public name documented; every docstring example is a doctest, and
   they all run in CI (already enforced).
-- USAGE.md rewritten as the python-chess-style tour of the API; README links
+- docs/usage.md rewritten as the python-chess-style tour of the API; README links
   it; `docs/index.rst` regenerated (it still advertises 0.3.0).
 
 ### 3.7 Packaging and quality
@@ -281,7 +281,7 @@ first-class API.
   Python 3.11–3.15.
 - Engine test coverage at 90% lines or better (measured after phase 2 splits
   the console out).
-- The CHANGELOG lists every removal under 0.4.0.
+- The dev_log records every removal under 0.4.0.
 
 Acceptance for phase 3: a frontend author can build a working client against
 the documented API and protocol alone; `help(pykrieg)` reads like
@@ -305,6 +305,7 @@ Unscheduled, listed so the direction is visible:
   doctests, ruff, mypy and random self-play, on Python 3.11–3.15.
 - Python versions: exactly those still receiving security fixes — the policy
   and the update checklist live in CONTRIBUTING.md.
-- The CHANGELOG's Unreleased section is updated with every change.
+- The dev_log is updated with every change (the changelog retired 2026-12-18;
+  its text lives in docs/archive/changelog.md).
 - A phase is done when its acceptance criteria hold and its section here says
   so, with the commit that closed it.
