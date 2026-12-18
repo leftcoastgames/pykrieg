@@ -1,6 +1,6 @@
 """The rule options — the five readings the sources leave open, each with a default.
 Immutable RuleSet objects validate, store and combine the options; every Board carries one.
-Conformance tests run each option under both readings; rules.md section 9 documents them.
+Conformance tests run each option under both readings; docs/rules.md section 9 documents them.
 """
 
 from dataclasses import dataclass
@@ -38,11 +38,11 @@ OPTIONS: Tuple[RuleOption, ...] = (
             (False, "A relay redirects lines only from a square that is itself on a "
                     "line (classic reading)."),
             (True, "A relay activated by adjacency also redirects lines (optional "
-                   "rule in rules.md)."),
+                   "rule in docs/rules.md)."),
         ),
         sources="False: Nicholson-Smith section 4 (a line is reorientated from a square "
                 "along its trajectory), RSG manual (relays relay only in direct line of "
-                "sight), Class Wargames script. True: rules.md optional rule.",
+                "sight), Class Wargames script. True: docs/rules.md optional rule.",
     ),
     RuleOption(
         name="adjacency_through_relays",
