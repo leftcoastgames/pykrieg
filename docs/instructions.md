@@ -4,6 +4,8 @@
 
 class: library
 
+gates: tests on, map on, comments on, a11y stub(#3), credits on
+
 The universal law lives in `AGENTS.md` (the shared standards file this repo
 symlinks): boot order, comment law, the gate, the deploy ritual, secret law,
 memory duty, working agreements. This file adds pykrieg's specifics.
