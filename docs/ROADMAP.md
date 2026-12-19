@@ -5,6 +5,22 @@ feature branch and merges into it when the 0.4.0 series is complete.
 Nothing is released until all three phases of the 0.4.0
 series are complete and their acceptance criteria hold.
 
+## Now
+
+- [x] migrate to the tracker: the skeleton joins this phase table (rides 0.4.0, no issue)
+- [ ] close the 0.4.0 series — phase 2 (the console demo split) + phase 3 (the engine API) (#2)
+
+## Next
+
+<!-- carved when 0.4.0 closes -->
+
+## Later
+
+- 0.5: AI strength (the stated non-goal for 0.4.0)
+- bitboard-level performance; graphical frontends
+
+
+
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 — Rules overhaul | The engine agrees with Debord's rules; five named rule options; a 39-row rules matrix, one test per row; undo/redo and KFEN made whole | **done** |

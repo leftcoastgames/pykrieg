@@ -1,14 +1,12 @@
-# current_plan.md — pykrieg
+# Current plan — retired
 
-The long-term roadmap lives in [`ROADMAP.md`](ROADMAP.md) — the
-human-owned horizon. The active development branch is `0.4.0` (a version
-feature branch, AGENTS.md §9); this file records what the agent is doing
-this turn and possibly the next.
+Activity lives in the issue tracker:
+https://github.com/leftcoastgames/pykrieg/issues (`gh issue list` /
+`gh issue view`). The horizon lives in `docs/ROADMAP.md` (the phase
+table + the fleet skeleton).
 
-## In flight (2026-12-15)
+This file is kept as a stable pointer so old references land somewhere
+true. Never record activity here — open or update an issue instead
+(AGENTS.md §1/§6; ruled 2026-12-18). The active version branch is
+`0.4.0`; closing it is issue #2.
 
-- The `0.4.0` branch: seven commits of active work, not yet merged to
-  `main` by ruling — it merges when the version closes.
-- The LCG standards adoption (this commit): CI consolidation (five
-  overlapping workflows → `ci.yml` + `release.yml`), the docs/ memory set,
-  licensing/metadata identity updates.
