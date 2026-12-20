@@ -11,3 +11,5 @@ Append-only. Dated entries: what changed and why — evidence, not law.
   (`Corey Dunaway <corey@dunaway.io>`, `leftcoastgames` URLs).
 - Supersession: the old `test.yml`'s `continue-on-error` lint/mypy steps
   are gone — the gate is hard, per the universal law.
+
+A probe line, added only to test whether pull_request CI fires (#24).
