@@ -1,5 +1,5 @@
 """The console entry point — launches the game loop.
-Exists so the demo runs as python -m pykrieg.console.
+Exists so the demo runs as python -m pykrieg_console.
 game.main() does the work; this module only guards it.
 """
 

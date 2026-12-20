@@ -1,6 +1,6 @@
 """The classic board — Debord's terrain and the default deployment, square by square.
 Holds the canonical tables and the builders that apply them to a fresh Board.
-The shipped console save, the conformance tests and create_default_game() come from these tables.
+The console demo, the conformance tests and create_default_game() build from these tables.
 """
 
 from typing import Dict, Optional, Tuple

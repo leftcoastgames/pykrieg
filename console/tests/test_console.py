@@ -8,11 +8,11 @@ import tempfile
 from unittest.mock import patch
 
 from pykrieg import Board
-from pykrieg.console.display import BoardDisplay, DisplayMode, render_game_state
-from pykrieg.console.game import ConsoleGame
-from pykrieg.console.input_buffer import CommandBuffer, parse_multi_command_input
-from pykrieg.console.mouse_handler import MouseHandler, detect_mouse_support
-from pykrieg.console.parser import (
+from pykrieg_console.display import BoardDisplay, DisplayMode, render_game_state
+from pykrieg_console.game import ConsoleGame
+from pykrieg_console.input_buffer import CommandBuffer, parse_multi_command_input
+from pykrieg_console.mouse_handler import MouseHandler, detect_mouse_support
+from pykrieg_console.parser import (
     Command,
     CommandType,
     _parse_coordinates,
@@ -21,7 +21,7 @@ from pykrieg.console.parser import (
     parse_command,
     validate_command,
 )
-from pykrieg.console.terminal import (
+from pykrieg_console.terminal import (
     detect_best_mode,
     get_terminal_width,
     has_color_support,
@@ -689,7 +689,7 @@ class TestConsoleGameIntegration:
         mode_command = parse_command("mode curses")
         # Mock terminal detection to allow mode switch in test environment
         with patch('builtins.input', return_value=''):
-            with patch('pykrieg.console.terminal.detect_best_mode', return_value='curses'):
+            with patch('pykrieg_console.terminal.detect_best_mode', return_value='curses'):
                 game._execute_mode(mode_command)
 
         assert game.display_mode == DisplayMode.CURSES
@@ -702,7 +702,7 @@ class TestConsoleGameIntegration:
         mode_command = parse_command("mode curses")
         # Mock terminal detection to allow mode switch in test environment
         with patch('builtins.input', return_value=''):
-            with patch('pykrieg.console.terminal.detect_best_mode', return_value='curses'):
+            with patch('pykrieg_console.terminal.detect_best_mode', return_value='curses'):
                 game._execute_mode(mode_command)
 
         # Display should be new instance

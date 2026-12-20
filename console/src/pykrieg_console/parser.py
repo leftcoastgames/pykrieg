@@ -6,8 +6,8 @@ ConsoleGame executes what it returns; the input buffer feeds it.
 from enum import Enum
 from typing import Dict, Optional, Tuple
 
-from ..board import Board
-from ..validation import RejectionReason, describe_rejection
+from pykrieg.board import Board
+from pykrieg.validation import RejectionReason, describe_rejection
 
 
 class CommandType(Enum):
@@ -389,7 +389,7 @@ def _parse_coordinates(coord_str: str) -> Optional[Tuple[int, int]]:
     Returns:
         Tuple of (row, col) or None if invalid
     """
-    from ..board import Board
+    from pykrieg.board import Board
 
     # Try spreadsheet-style first (e.g., "1A", "10B", "25T")
     try:

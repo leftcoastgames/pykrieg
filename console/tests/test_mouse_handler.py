@@ -4,7 +4,7 @@ Tests mouse click handling, selection state, and status display.
 """
 
 from pykrieg import Board
-from pykrieg.console.mouse_handler import MouseHandler
+from pykrieg_console.mouse_handler import MouseHandler
 
 # ============================================================================
 # Mouse Handler Initialization Tests

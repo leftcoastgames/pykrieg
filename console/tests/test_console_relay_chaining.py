@@ -4,9 +4,9 @@ import os
 import tempfile
 
 from pykrieg.board import Board
-from pykrieg.console.game import ConsoleGame
 from pykrieg.constants import PLAYER_NORTH, UNIT_INFANTRY, UNIT_RELAY
 from pykrieg.fen import Fen
+from pykrieg_console.game import ConsoleGame
 
 
 def test_console_game_relay_chaining_via_fen():

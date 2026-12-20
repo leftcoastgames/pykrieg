@@ -1,6 +1,6 @@
 """The console demo — a terminal interface for pykrieg, in rich Unicode or plain ASCII modes.
 Curses input with mouse and paste support, and a command parser with undo/redo and save/load.
-Run with python -m pykrieg.console; play.sh installs and launches it.
+Run with python -m pykrieg_console; console/play.sh installs and launches it from a source checkout.
 """
 
 from .display import (

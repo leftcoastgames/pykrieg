@@ -6,12 +6,12 @@ rule text, and every ambiguous rule is exercised under both readings of its
 option. The boards are small on purpose, so each test shows its rule and
 nothing else.
 """
+import os
 import sys
-from pathlib import Path
+import tempfile
 
 import pytest
 
-import pykrieg
 from pykrieg.board import Board
 from pykrieg.combat import calculate_attack_power, calculate_defense_power
 from pykrieg.constants import (
@@ -24,7 +24,7 @@ from pykrieg.constants import (
     UNIT_SWIFT_CANNON,
     UNIT_SWIFT_RELAY,
 )
-from pykrieg.kfen import read_kfen, reconstruct_board_from_history
+from pykrieg.kfen import read_kfen, reconstruct_board_from_history, write_kfen
 from pykrieg.layout import (
     CLASSIC_ARSENALS,
     CLASSIC_FORTRESSES,
@@ -153,13 +153,18 @@ class TestTerrain:
         assert len(CLASSIC_MOUNTAINS) == 18
         for squares in CLASSIC_ARSENALS.values():
             assert len(squares) == 2
-        # The three features the shipped position used to lack
+        # The three features the old shipped save used to lack
         assert board.get_terrain(13, 10) == "MOUNTAIN"
         assert board.get_terrain(11, 14) == "FORTRESS"
         assert board.get_terrain(14, 22) == "FORTRESS"
-        shipped = Path(pykrieg.__file__).parent / "console" / "default_starting_position.kfen"
-        restored = reconstruct_board_from_history(read_kfen(str(shipped)))
+        # The default position round-trips through KFEN: written, read back and
+        # reconstructed, it is the same board. The console opens on it.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "default.kfen")
+            write_kfen(create_default_game(), path)
+            restored = reconstruct_board_from_history(read_kfen(path))
         assert terrain_of(restored) == terrain_of(board)
+        assert restored.ruleset == board.ruleset == RuleSet()
         for player in (NORTH, SOUTH):
             fielded = [
                 1

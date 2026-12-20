@@ -801,23 +801,31 @@ print(f"North has {len(active_relays)} active relays")    # 1
 
 ## Console Interface
 
-Pykrieg includes a full-featured console interface for playing games interactively (v0.3.0).
+The terminal demo is its own distribution, `pykrieg-console`, a frontend like any other: `pip install pykrieg` installs the engine alone, and the demo depends on it.
 
 ### Launching the Console
 
 ```bash
+# Install the demo (the engine comes with it as a dependency)
+pip install pykrieg-console
+
 # Auto-detect terminal capabilities
-python -m pykrieg.console
+python -m pykrieg_console
 
 # Force curses mode (Unicode + colors)
-python -m pykrieg.console --mode=curses
+python -m pykrieg_console --mode=curses
 
 # Force compatibility mode (ASCII only)
-python -m pykrieg.console --mode=compat
+python -m pykrieg_console --mode=compat
+
+# Write a debug log under the system cache directory (nothing is written otherwise)
+python -m pykrieg_console --debug
 
 # Show help
-python -m pykrieg.console --help
+python -m pykrieg_console --help
 ```
+
+The demo opens on the default position, which it builds from the engine's `pykrieg.layout` tables (`create_default_game()`), with lines of communication on. From a source checkout, `bash console/play.sh` installs both distributions and launches the demo.
 
 ### Console Commands
 
@@ -889,10 +897,12 @@ set_undo_limit 0
 
 ### Console API
 
+The demo's own package is `pykrieg_console`; the examples below assume `pip install pykrieg-console`.
+
 #### BoardDisplay
 
 ```python
-from pykrieg.console import BoardDisplay, DisplayMode
+from pykrieg_console import BoardDisplay, DisplayMode
 from pykrieg import Board
 
 board = Board()
@@ -911,7 +921,7 @@ print(display.render(board))  # None
 #### CommandBuffer
 
 ```python
-from pykrieg.console import CommandBuffer
+from pykrieg_console import CommandBuffer
 
 buffer = CommandBuffer()
 
@@ -932,7 +942,7 @@ buffer.clear()
 #### CommandParser
 
 ```python
-from pykrieg.console import parse_command, validate_command
+from pykrieg_console import parse_command, validate_command
 
 # Parse command string
 command = parse_command("move 5,10 6,10")
@@ -945,7 +955,7 @@ is_valid, error = validate_command(board, command)
 
 **Note**: `get_help_text()` is available for programmatic access but is an internal function:
 ```python
-from pykrieg.console.parser import get_help_text
+from pykrieg_console.parser import get_help_text
 help_text = get_help_text()
 ```
 

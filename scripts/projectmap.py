@@ -1,4 +1,4 @@
-"""The project map generator — reads src/pykrieg and writes docs/PROJECT_MAP.md.
+"""The project map generator — reads both packages and writes docs/PROJECT_MAP.md.
 Parses the docstring convention with ast (3-line module docs, one-line summaries) into a map.
 Strict: exits 1 and writes nothing on any violation; --check reports without writing.
 """
@@ -205,22 +205,29 @@ def render_map(modules: List[ModuleEntry]) -> str:
 def main() -> int:
     """Run the checks, write the map, and report the outcome on stdout."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--root", default="src/pykrieg", help="package directory to scan")
+    parser.add_argument(
+        "--root",
+        nargs="+",
+        default=["src/pykrieg", "console/src/pykrieg_console"],
+        help="package directories to scan (the engine, then the console demo)",
+    )
     parser.add_argument("--map", default="docs/PROJECT_MAP.md", help="map file to write")
     parser.add_argument("--check", action="store_true", help="verify without writing")
     args = parser.parse_args()
 
-    root = Path(args.root)
-    if not root.is_dir():
-        print(f"projectmap: root {root} is not a directory", file=sys.stderr)
-        return 2
+    roots = [Path(root) for root in args.root]
+    for root in roots:
+        if not root.is_dir():
+            print(f"projectmap: root {root} is not a directory", file=sys.stderr)
+            return 2
     violations: List[Violation] = []
     modules: List[ModuleEntry] = []
-    for path in list_modules(root):
-        file_violations, entry = parse_module(path)
-        violations.extend(file_violations)
-        if entry is not None:
-            modules.append(entry)
+    for root in roots:
+        for path in list_modules(root):
+            file_violations, entry = parse_module(path)
+            violations.extend(file_violations)
+            if entry is not None:
+                modules.append(entry)
     if violations:
         print("projectmap: docstring convention violations — map NOT written:", file=sys.stderr)
         for violation in violations:

@@ -6,7 +6,7 @@ Tests parsing and validation with various edge conditions.
 import re
 
 from pykrieg import Board
-from pykrieg.console.parser import (
+from pykrieg_console.parser import (
     Command,
     CommandType,
     _parse_coordinates,

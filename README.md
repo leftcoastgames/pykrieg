@@ -12,14 +12,16 @@ Pykrieg is a Python library that implements the complex rules of Guy Debord's st
 
 ## Installation
 
+The engine is a pure library — the role [python-chess](https://python-chess.readthedocs.io/) plays for chess. Frontends import it; it carries no user interface of its own.
+
 ```bash
 pip install pykrieg
 ```
 
-For console interface with mouse support:
+The terminal demo is a separate distribution, a frontend like any other:
 
 ```bash
-pip install pykrieg[console]
+pip install pykrieg-console
 ```
 
 ## Features
@@ -28,18 +30,21 @@ pip install pykrieg[console]
 - **Rule Options**: Every point the rules leave open, or that can be read two ways, is a named option with a default
 - **Undo and Redo**: Moves, attacks, passes, phase switches and turn ends can be taken back and replayed
 - **Format Support**: KFEN format for saving and sharing games with their whole history, plain FEN for a position
-- **Console Interface**: Interactive terminal-based gameplay
+- **Console Demo**: A separate distribution (`pykrieg-console`) with interactive terminal play, mouse support and undo/redo
 - **Protocol Support**: UCI-like protocol for engine-frontend communication (v0.3.0)
 
 ## Quick Start
 
-### Console Interface (Casual Players)
+### Console Demo (Casual Players)
 
-Launch the interactive console game:
+Install the demo — it depends on the engine — and launch it:
 
 ```bash
-python -m pykrieg.console
+pip install pykrieg-console
+python -m pykrieg_console
 ```
+
+From a source checkout, `bash console/play.sh` installs both distributions and launches the demo.
 
 Play using simple commands:
 - `move 5,10 6,10` - Move a unit
@@ -93,22 +98,21 @@ The options, their defaults and the rule each rests on are listed in [docs/rules
 
 ## Testing
 
-From a source checkout:
+From a source checkout, with both distributions installed:
 
 ```bash
-pip install -e .[dev] ruff mypy
+pip install -e ".[dev]" -e ./console ruff mypy
 
-# Unit tests, the rule conformance suite and the docstring examples
-python -m pytest tests/ --doctest-modules src/pykrieg
+# The gate, one verb: engine tests with doctests, the console suite, ruff,
+# mypy, the wheel audit (no console in the engine, no engine in the console),
+# the project map and the self-play smoke
+make check
 
 # Random self-play under every rule option, with an undo/redo and a save/load check on every turn
 python scripts/random_selfplay.py
 
-# The docstring conventions and the generated project map
+# The docstring conventions and the generated project map, for both packages
 python scripts/projectmap.py --check
-
-ruff check .
-python -m mypy src/
 ```
 
 ## Donations

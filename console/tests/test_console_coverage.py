@@ -4,10 +4,10 @@ from io import StringIO
 from unittest.mock import MagicMock, patch
 
 from pykrieg import Board
-from pykrieg.console.display import BoardDisplay, DisplayMode
-from pykrieg.console.game import ConsoleGame
-from pykrieg.console.input_buffer import CommandBuffer, parse_multi_command_input
-from pykrieg.console.mouse_handler import MouseHandler
+from pykrieg_console.display import BoardDisplay, DisplayMode
+from pykrieg_console.game import ConsoleGame
+from pykrieg_console.input_buffer import CommandBuffer, parse_multi_command_input
+from pykrieg_console.mouse_handler import MouseHandler
 
 # ============================================================================
 # Input Buffer Coverage Tests
@@ -215,7 +215,7 @@ class TestGameLoopCoverage:
     def test_execute_move_invalid_coordinates(self):
         """Test _execute_move with invalid coordinates."""
         game = ConsoleGame(display_mode='compatibility')
-        from pykrieg.console.parser import Command, CommandType
+        from pykrieg_console.parser import Command, CommandType
 
         command = Command(CommandType.MOVE, {
             'from_row': 99,
@@ -233,7 +233,7 @@ class TestGameLoopCoverage:
         """Test _execute_attack with invalid coordinates."""
         game = ConsoleGame(display_mode='compatibility')
         game.board.switch_to_battle_phase()
-        from pykrieg.console.parser import Command, CommandType
+        from pykrieg_console.parser import Command, CommandType
 
         command = Command(CommandType.ATTACK, {
             'target_row': 99,
@@ -255,7 +255,7 @@ class TestTerminalDetectionCoverage:
 
     def test_terminal_width_fallback(self):
         """Test terminal width returns reasonable fallback."""
-        from pykrieg.console.terminal import get_terminal_width
+        from pykrieg_console.terminal import get_terminal_width
 
         width = get_terminal_width()
 

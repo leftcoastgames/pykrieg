@@ -5,35 +5,34 @@ __main__ launches it; parser.py supplies the commands and display.py the picture
 
 import logging
 import os
-from typing import TYPE_CHECKING, Optional, Tuple
+from typing import Optional, Tuple
 
-from .parser import Command
+from pykrieg.board import Board
+from pykrieg.fen import Fen
+from pykrieg.layout import create_default_game
 
-if TYPE_CHECKING:
-    pass
-
-from ..board import Board
-from ..fen import Fen
+from .debug_log import enable_debug_log
 from .display import BoardDisplay, DisplayMode, clear_screen, render_game_state
 from .input_buffer import CommandBuffer, parse_multi_command_input
-from .parser import get_help_text, parse_command, validate_command
+from .parser import Command, get_help_text, parse_command, validate_command
 from .terminal import detect_best_mode
 
 
 class ConsoleGame:
     """Console game controller."""
 
-    def __init__(self, display_mode: Optional[str] = None):
+    def __init__(self, display_mode: Optional[str] = None, debug: bool = False):
         """Initialize console game.
 
         Args:
             display_mode: Display mode ('curses' or 'compat'), auto-detect if None
+            debug: Write a debug log under the system cache directory (off by default)
 
         NOTE: Display mode is determined ONCE at startup. No mid-game switching
         except via 'mode curses' or 'mode compat' commands.
         """
         # Configure logging
-        self._setup_logging()
+        self._setup_logging(debug)
 
         # Load board
         self.board = self._load_default_position()
@@ -67,20 +66,13 @@ class ConsoleGame:
         self.selected_cell: Optional[Tuple[int, int]] = None
         self.running = True
 
-    def _setup_logging(self) -> None:
-        """Configure logging to file for debugging."""
-        log_file = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
-            'pykrieg_debug.log'
-        )
-        logging.basicConfig(
-            filename=log_file,
-            level=logging.DEBUG,
-            format='%(asctime)s - %(levelname)s - %(message)s',
-            datefmt='%Y-%m-%d %H:%M:%S'
-        )
+    def _setup_logging(self, debug: bool) -> None:
+        """Attach the debug log handler when asked for; nothing is written otherwise."""
         self.logger = logging.getLogger(__name__)
-        self.logger.debug("Pykrieg game initialized")
+        self.log_path: Optional[str] = None
+        if debug:
+            self.log_path = str(enable_debug_log())
+            self.logger.debug("Pykrieg game initialized")
 
     def run(self) -> None:
         """Run the main game loop."""
@@ -807,7 +799,7 @@ class ConsoleGame:
             return
 
         # Preview battle before executing
-        from ..combat import preview_combat
+        from pykrieg.combat import preview_combat
 
         try:
             preview = preview_combat(self.board, target_row, target_col,
@@ -1089,7 +1081,7 @@ class ConsoleGame:
         try:
             # Detect if KFEN format requested (.kfen extension)
             if filename.endswith('.kfen'):
-                from ..kfen import KFENMetadata, write_kfen
+                from pykrieg.kfen import KFENMetadata, write_kfen
 
                 # Get metadata from board if set
                 metadata_dict = self.board.get_kfen_metadata()
@@ -1161,7 +1153,7 @@ class ConsoleGame:
             # Detect file format: KFEN or FEN
             if filename.endswith('.kfen'):
                 # Load KFEN file
-                from ..kfen import read_kfen, reconstruct_board_from_history, validate_history
+                from pykrieg.kfen import read_kfen, reconstruct_board_from_history, validate_history
 
                 document = read_kfen(filename)
 
@@ -1180,7 +1172,7 @@ class ConsoleGame:
 
                     # Load board state and game state only, without the
                     # history, under the same checks as a full load
-                    from ..kfen import KFENDocument
+                    from pykrieg.kfen import KFENDocument
                     state_only = KFENDocument(
                         kfen_version=document.kfen_version,
                         metadata=document.metadata,
@@ -1495,38 +1487,14 @@ class ConsoleGame:
                 self._render()
 
     def _load_default_position(self) -> Board:
-        """Load default starting position from KFEN file.
+        """Build the opening position from the engine's classic terrain and deployment.
 
         Returns:
-            Board object with default starting position, or empty board if file not found
+            Board object with the default starting position, lines of communication on
         """
-        # Get path to where this file is located
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        default_kfen_path = os.path.join(current_dir, 'default_starting_position.kfen')
-
-        try:
-            if not os.path.exists(default_kfen_path):
-                print("Warning: Default starting position file not found.")
-                print("Starting with empty board.")
-                return Board()
-
-            # Load from KFEN file
-            from ..kfen import read_kfen, reconstruct_board_from_history
-            document = read_kfen(default_kfen_path)
-            board = reconstruct_board_from_history(document)
-
-            # After loading, enable networks
-            board.enable_networks()
-
-            return board
-        except FileNotFoundError:
-            print("Warning: Default starting position file not found.")
-            print("Starting with empty board.")
-            return Board()
-        except Exception as e:
-            print(f"Warning: Failed to load default starting position: {e}")
-            print("Starting with empty board.")
-            return Board()
+        board = create_default_game()
+        board.enable_networks()
+        return board
 
     def _format_victory_message(self) -> str:
         """Format victory message for display.
@@ -1571,21 +1539,26 @@ def main() -> None:
 
     # Parse command line arguments
     display_mode = None
+    debug = False
 
     for arg in sys.argv[1:]:
         if arg in ['--mode=curses', '--curses', '-c']:
             display_mode = 'curses'
         elif arg in ['--mode=compat', '--compat', '-a', '--ascii']:
             display_mode = 'compatibility'
+        elif arg in ['--debug', '-d']:
+            debug = True
         elif arg in ['--help', '-h', 'help']:
             print("Pykrieg Console Interface")
             print("")
-            print("Usage: python -m pykrieg.console [options]")
+            print("Usage: python -m pykrieg_console [options]")
             print("")
             print("Options:")
             print("  --mode=curses, --curses, -c    Force curses mode (full UI with mouse)")
             print("  --mode=compat, --compat, -a    Force compatibility mode (ASCII only)")
-            print("  --help, -h                      Show this help message")
+            print("  --debug, -d                    Write a debug log under the system cache")
+            print("                                 directory; nothing is written otherwise")
+            print("  --help, -h                     Show this help message")
             print("")
             print("Auto-detection (default):")
             print("  - Uses curses mode if terminal supports colors")
@@ -1593,7 +1566,9 @@ def main() -> None:
             sys.exit(0)
 
     # Create and run game
-    game = ConsoleGame(display_mode=display_mode)
+    game = ConsoleGame(display_mode=display_mode, debug=debug)
+    if game.log_path:
+        print(f"Debug log: {game.log_path}")
     game.run()
 
 

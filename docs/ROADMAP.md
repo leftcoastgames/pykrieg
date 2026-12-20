@@ -25,7 +25,7 @@ series are complete and their acceptance criteria hold.
 | --- | --- | --- |
 | 1 — Rules overhaul | The engine agrees with Debord's rules; five named rule options; a 39-row rules matrix, one test per row; undo/redo and KFEN made whole | **done** |
 | — Comment conventions (sub-phase) | One house docstring style for `src/`, enforced by a linter that generates the tracked project map | **done** |
-| 2 — Separate the console demo | `pykrieg` becomes a pure engine package; the console demo moves to its own distribution | todo |
+| 2 — Separate the console demo | `pykrieg` becomes a pure engine package; the console demo moves to its own distribution | **done** |
 | 3 — Engine API to python-chess level | The API surface, documentation and packaging of an engine other frontends build on | todo |
 
 ## The goal of 0.4.0
@@ -206,6 +206,29 @@ Acceptance:
   the console test suite runs inside its own package.
 - `ci.yml` gains a demo job: install both packages, run the console tests.
 - README, docs/usage.md and `play.sh` describe the new install.
+
+Status: **done** (2026-12-20, on the `0.4.0` branch; dev_log entry of the same
+date). How it landed, where the text above left a choice or fell short:
+
+- The opening position is **regenerated** from
+  `pykrieg.layout.create_default_game()` at startup — the shipped
+  `default_starting_position.kfen` is gone. It had drifted from the tables
+  once already (three terrain squares), and a byte-comparison showed the two
+  described the same position; one source of truth wins. The `fixed_board`
+  row of the conformance suite now proves the default game round-trips
+  through KFEN instead of reading a file.
+- `tests/test_terrain_display.py` moved with the demo too (it imports the
+  renderer); the list above had missed it.
+- `play.sh` moved to `console/play.sh` and installs both distributions from
+  the checkout on first run; its `--rich` flag used to pass `--mode=rich`,
+  which the game ignored.
+- The gate grew with the split: `make check` runs the console suite,
+  `scripts/check_packaging.py` (builds both wheels and audits their file
+  lists — the engine wheel's absence of `pykrieg.console` is now a check, not
+  a hope) and the map audit over both packages. `ci.yml` gained the demo job.
+- Not done here, for the owner: the console distribution has no PyPI project
+  or trusted publisher yet, so `release.yml` still publishes the engine
+  only. Publishing `pykrieg-console` is a release-time decision.
 
 ## Phase 3 — Engine API to python-chess level
 

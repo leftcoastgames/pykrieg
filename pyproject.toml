@@ -39,9 +39,7 @@ dev = [
     "pytest>=8.0.0",
     "pytest-cov>=4.0.0",
     "hypothesis>=6.0.0",
-]
-console = [
-    "windows-curses>=2.0.0",
+    "build>=1.0.0",
 ]
 
 [tool.setuptools]
@@ -49,10 +47,10 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["pykrieg*"]
 
 [tool.setuptools.package-data]
 pykrieg = ["py.typed"]
-"pykrieg.console" = ["*.kfen"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -135,3 +133,11 @@ ignore = [
 "tests/*.py" = [
     "E501",  # Allow long lines in tests (e.g., long lists, assertion messages)
 ]
+"console/tests/*.py" = [
+    "E501",  # Allow long lines in the console demo's tests, same as the engine's
+]
+
+[tool.ruff.lint.isort]
+# Both distributions live in this repo: the engine under src/, the console demo
+# under console/src/. Ruff's src detection only sees the first.
+known-first-party = ["pykrieg", "pykrieg_console"]

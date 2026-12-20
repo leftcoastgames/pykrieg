@@ -7,7 +7,7 @@ import logging
 from enum import Enum
 from typing import TYPE_CHECKING, Optional, Tuple
 
-from ..board import Board
+from pykrieg.board import Board
 
 # Setup logger for display module
 logger = logging.getLogger(__name__)

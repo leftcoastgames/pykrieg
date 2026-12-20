@@ -7,7 +7,7 @@
 
 Pykrieg — the engine package for Guy Debord's Le Jeu de la Guerre.
 Exposes the board, the rules, the save formats and the protocol; every public name is here.
-Frontends import from this package; the console demo ships beside it until phase 2 splits it out.
+Frontends import from this package; the console demo is the separate pykrieg-console distribution.
 
 
 ## src/pykrieg/board.py
@@ -187,190 +187,6 @@ board.py executes the verdict; conformance tests and the console preview read th
 - `execute_capture(board, target_row, target_col)` — Execute a capture (remove target unit from board).
 - `can_attack(board, target_row, target_col, attacker)` — Check whether an attack by ``attacker`` on the target square would count.
 
-## src/pykrieg/console/__init__.py
-
-The console demo — a terminal interface for pykrieg, in rich Unicode or plain ASCII modes.
-Curses input with mouse and paste support, and a command parser with undo/redo and save/load.
-Run with python -m pykrieg.console; play.sh installs and launches it.
-
-
-## src/pykrieg/console/__main__.py
-
-The console entry point — launches the game loop.
-Exists so the demo runs as python -m pykrieg.console.
-game.main() does the work; this module only guards it.
-
-
-## src/pykrieg/console/curses_input.py
-
-The curses input handler — keyboard and mouse events driving the command line.
-Renders the input line in place, maps cursor motion to board squares and feeds the command buffer.
-ConsoleGame switches to it when terminal.py reports curses support.
-
-- **class CursesInput** — Handle curses-based input with mouse support.
-  - `get_input(prompt)` — Get input using curses with mouse support.
-  - `_clear_screen()` — Clear terminal screen.
-  - `update_board(board)` — Update the board reference after loading or phase changes.
-  - `show_message(message)` — Display a message in curses mode with board visible.
-  - `_curses_main_loop(stdscr, prompt)` — Main curses event loop.
-  - `_render_curses(stdscr, prompt, input_buffer)` — Render game state and board in curses mode.
-  - `_get_game_state_line_count()` — Calculate the number of lines in game state display.
-  - `_render_game_state(stdscr)` — Render game state information.
-  - `_curses_message_loop(stdscr, message)` — Display a message with board visible.
-  - `_screen_to_board(screen_x, screen_y)` — Convert screen coordinates to board coordinates.
-- `detect_curses_support()` — Detect if curses is available.
-
-## src/pykrieg/console/display.py
-
-The board renderer — the 20x25 position as rich Unicode or plain ASCII, terrain and all.
-Draws the grid, highlights the selected square and marks the phase and the units to move.
-ConsoleGame calls it every render; curses_input reuses it inside the curses screen.
-
-- **class DisplayMode** — Display mode enumeration - ALL OR NOTHING approach.
-- **class BoardDisplay** — Board display renderer supporting multiple visualization modes.
-  - `render(board, stdscr)` — Render the complete board display.
-  - `_render_curses(board, stdscr, y_offset)` — Render board directly to curses window.
-  - `_render_curses_row(board, stdscr, row, y_offset)` — Render a single row in curses mode.
-  - `_render_curses_cell_highlight(stdscr, x, y, unit, highlight_type, board)` — Render cell with highlight background.
-  - `_get_column_headers_text()` — Get column headers as plain text.
-  - `_render_column_headers_curses(board, stdscr, y_offset)` — Render column headers with alternating colors to avoid visual overlap.
-  - `_get_unit_glyph(unit, online)` — Get the visual glyph for a unit based on type and online status.
-  - `_get_terrain_glyph_curses(terrain)` — Get the terrain glyph for curses mode.
-  - `_get_terrain_glyph_compat(terrain)` — Get the terrain glyph for compatibility mode.
-  - `init_colors(stdscr)` — Initialize curses color pairs.
-  - `_get_terrain_color(board, row, col, terrain)` — Get the color pair for terrain rendering.
-  - `_get_unit_char(unit)` — Get character for unit (unicode in curses mode, ASCII in compat mode).
-  - `_render_compatibility(board)` — Render board in compatibility mode (ASCII).
-  - `_render_row_compat(board, row)` — Render a single row in compatibility mode.
-  - `_render_cell_compat(board, row, col)` — Render a single cell in compatibility mode.
-  - `_cell_has_bracket(board, row, col)` — Check if cell has a bracket (occupied terrain).
-  - `_calculate_cell_positions(board)` — Calculate screen positions for all board cells.
-  - `screen_to_board(screen_x, screen_y)` — Convert screen coordinates to board coordinates.
-  - `set_highlight(row, col, highlight_type)` — Set highlight for a specific cell.
-  - `clear_highlights()` — Clear all cell highlights.
-- `render_game_state(board, display_mode)` — Render current game state information.
-- `clear_screen()` — Clear terminal screen.
-
-## src/pykrieg/console/game.py
-
-The console game — the loop that reads commands, applies them to the Board and renders.
-Routes parsed commands (move, attack, pass, undo, save, ...) to the engine and keeps session state.
-__main__ launches it; parser.py supplies the commands and display.py the pictures.
-
-- **class ConsoleGame** — Console game controller.
-  - `_setup_logging()` — Configure logging to file for debugging.
-  - `run()` — Run the main game loop.
-  - `_display_welcome()` — Display welcome message.
-  - `_render()` — Render current game state.
-  - `_display_retreat_warning()` — Display warning for units that must retreat.
-  - `_render_compat_fallback()` — Render in compatibility mode (ignores current display_mode setting).
-  - `_get_input_curses(prompt)` — Get input using curses.
-  - `_prompt_for_command()` — Prompt user for and execute a command.
-  - `_handle_board_click(row, col)` — Handle a click on the board.
-  - `_confirm(message)` — Get user confirmation.
-  - `_get_input_fallback(prompt)` — Get input using standard input (fallback).
-  - `_process_single_command(command_str)` — Process a single command string.
-  - `_execute_command(command)` — Execute a parsed command.
-  - `_execute_move(command)` — Execute move command.
-  - `_execute_attack(command)` — Execute attack command.
-  - `_get_opponent()` — Get the opponent player.
-  - `_show_battle_confirmation(target_row, target_col, preview)` — Show battle confirmation dialog with highlights.
-  - `_format_battle_confirmation(target_row, target_col, preview)` — Format battle confirmation message.
-  - `_execute_pass(command)` — Execute pass command.
-  - `_execute_end_turn(command)` — Execute end turn command.
-  - `_execute_surrender(command)` — Execute surrender command.
-  - `_execute_save(command)` — Execute save command.
-  - `_execute_load(command)` — Execute load command.
-  - `_execute_phase(command)` — Execute phase command.
-  - `_execute_help()` — Execute help command.
-  - `_execute_mode(command)` — Execute mode command.
-  - `_execute_undo(command)` — Execute undo command.
-  - `_execute_redo(command)` — Execute redo command.
-  - `_execute_set_undo_limit(command)` — Execute set_undo_limit command.
-  - `_load_default_position()` — Load default starting position from KFEN file.
-  - `_format_victory_message()` — Format victory message for display.
-  - `_display_victory_message()` — Display victory message in compatibility mode.
-  - `_quit()` — Quit the game.
-- `main()` — Entry point for console game.
-
-## src/pykrieg/console/input_buffer.py
-
-The command buffer — commands queued by typing or pasting while the game runs.
-Accepts multi-command paste, keeps a cursor history and hands commands to the parser in order.
-ConsoleGame drains it each tick; curses_input fills it from the keyboard.
-
-- **class CommandBuffer** — Manage queued commands with editing capabilities.
-  - `add_command(command)` — Add a command to the buffer.
-  - `remove_last()` — Remove the last command from the buffer.
-  - `clear()` — Clear all commands from the buffer.
-  - `get_commands()` — Get all commands as a single string.
-  - `is_empty()` — Check if buffer is empty.
-  - `get_count()` — Get number of commands in buffer.
-  - `add_raw_input(input_str)` — Add raw input and check if complete command is ready.
-  - `_parse_multi_command_input(input_str)` — Parse multi-line or multi-command input.
-  - `_is_valid_command_format(cmd)` — Check if command has valid basic format.
-  - `_looks_like_coordinates(cmd)` — Check if command string looks like a shorthand move.
-  - `_looks_like_single_coord(part)` — Check if part looks like a single coordinate.
-  - `get_display()` — Get display string for the buffer.
-- `parse_multi_command_input(input_str)` — Parse multi-line or multi-command input for pasting.
-
-## src/pykrieg/console/mouse_handler.py
-
-The mouse adapter — terminal clicks turned into board squares.
-Translates curses mouse events through the display geometry to (row, col) picks.
-ConsoleGame uses it to select units and attack targets in curses mode.
-
-- **class MouseHandler** — Handle mouse input for click-to-coordinate entry.
-  - `_detect_mouse_support()` — Detect if mouse support is available.
-  - `handle_mouse_click(row, col)` — Handle a mouse click on a board square.
-  - `_handle_movement_phase_click(row, col)` — Handle click during movement phase.
-  - `_handle_battle_phase_click(row, col)` — Handle click during battle phase.
-  - `clear_selection()` — Clear current selection.
-  - `get_status_display()` — Get display string showing current mouse status.
-  - `get_buffer_display()` — Get display string showing queued commands.
-- `detect_mouse_support()` — Detect if terminal supports mouse input.
-
-## src/pykrieg/console/parser.py
-
-The command parser — console text into Command objects validated against the board.
-Reads coordinates both ways (11F or 5,10), knows every command word and returns typed refusals.
-ConsoleGame executes what it returns; the input buffer feeds it.
-
-- **class CommandType** — Command type enumeration.
-- **class Command** — Parsed command structure.
-- `parse_command(input_str)` — Parse user input into a command.
-- `_parse_move_command(parts)` — Parse move command.
-- `_parse_move_shorthand(parts)` — Parse shorthand move command (e.g., "11F 11G").
-- `_parse_attack_command(parts)` — Parse attack command.
-- `_parse_save_command(parts)` — Parse save command.
-- `_parse_load_command(parts)` — Parse load command.
-- `_parse_mode_command(parts)` — Parse mode command.
-- `_parse_phase_command(parts)` — Parse phase command.
-- `_parse_undo_command(parts)` — Parse undo command.
-- `_parse_redo_command(parts)` — Parse redo command.
-- `_parse_set_undo_limit_command(parts)` — Parse set_undo_limit command.
-- `_parse_coordinates(coord_str)` — Parse coordinate string.
-- `validate_command(board, command)` — Validate command against current game state.
-- `_refusal(lead, reason)` — The message for a refused command: the rule, then what to do about it.
-- `_validate_move(board, command)` — Validate move command.
-- `_validate_attack(board, command)` — Validate attack command.
-- `_validate_pass(board)` — Validate pass command.
-- `_validate_phase(board, command)` — Validate phase command.
-- `_validate_end_turn(board)` — Validate end turn command.
-- `format_move(from_row, from_col, to_row, to_col)` — Format move coordinates for display.
-- `get_help_text()` — Get help text for commands.
-
-## src/pykrieg/console/terminal.py
-
-The terminal probe — what the current tty supports, and the best display mode for it.
-Detects Unicode, ANSI color and width without touching the screen.
-ConsoleGame asks once at startup and pins the display mode from the answer.
-
-- `has_unicode_support()` — Check if terminal supports Unicode characters.
-- `has_color_support()` — Check if terminal supports ANSI color codes.
-- `get_terminal_width()` — Get terminal width in characters.
-- `detect_best_mode()` — Auto-detect best display mode at startup.
-
 ## src/pykrieg/constants.py
 
 The shared constants — board dimensions, players, unit types, phases and the FEN symbols.
@@ -427,7 +243,7 @@ Console save/load and the self-play round-trip check both run through it.
 
 The classic board — Debord's terrain and the default deployment, square by square.
 Holds the canonical tables and the builders that apply them to a fresh Board.
-The shipped console save, the conformance tests and create_default_game() come from these tables.
+The console demo, the conformance tests and create_default_game() build from these tables.
 
 - `classic_terrain_map()` — Return the classic terrain as a ``(row, col) -> terrain`` dictionary.
 - `apply_classic_terrain(board)` — Put the classic mountains, passes, fortresses and arsenals on a board.
@@ -683,3 +499,196 @@ Board consults it after each accepted action; console and protocol report its ve
 - `check_total_annihilation(board, player)` — Check if player has been totally annihilated (no units remaining).
 - `check_network_collapse(board, player)` — Check if player's network has collapsed.
 - `check_victory_conditions(board)` — Check all victory conditions and return game state.
+
+## console/src/pykrieg_console/__init__.py
+
+The console demo — a terminal interface for pykrieg, in rich Unicode or plain ASCII modes.
+Curses input with mouse and paste support, and a command parser with undo/redo and save/load.
+Run with python -m pykrieg_console; console/play.sh installs and launches it from a source checkout.
+
+
+## console/src/pykrieg_console/__main__.py
+
+The console entry point — launches the game loop.
+Exists so the demo runs as python -m pykrieg_console.
+game.main() does the work; this module only guards it.
+
+
+## console/src/pykrieg_console/curses_input.py
+
+The curses input handler — keyboard and mouse events driving the command line.
+Renders the input line in place, maps cursor motion to board squares and feeds the command buffer.
+ConsoleGame switches to it when terminal.py reports curses support.
+
+- **class CursesInput** — Handle curses-based input with mouse support.
+  - `get_input(prompt)` — Get input using curses with mouse support.
+  - `_clear_screen()` — Clear terminal screen.
+  - `update_board(board)` — Update the board reference after loading or phase changes.
+  - `show_message(message)` — Display a message in curses mode with board visible.
+  - `_curses_main_loop(stdscr, prompt)` — Main curses event loop.
+  - `_render_curses(stdscr, prompt, input_buffer)` — Render game state and board in curses mode.
+  - `_get_game_state_line_count()` — Calculate the number of lines in game state display.
+  - `_render_game_state(stdscr)` — Render game state information.
+  - `_curses_message_loop(stdscr, message)` — Display a message with board visible.
+  - `_screen_to_board(screen_x, screen_y)` — Convert screen coordinates to board coordinates.
+- `detect_curses_support()` — Detect if curses is available.
+
+## console/src/pykrieg_console/debug_log.py
+
+The debug log — opt-in file logging for the console demo, kept out of the install tree.
+Attaches a DEBUG file handler to the pykrieg_console logger and returns its path when asked.
+ConsoleGame turns it on with --debug; without the flag nothing is written anywhere.
+
+- `cache_directory()` — Return the per-user cache directory of the platform (XDG on Linux).
+- `enable_debug_log(directory)` — Attach a DEBUG file handler to the console logger and return the log's path.
+
+## console/src/pykrieg_console/display.py
+
+The board renderer — the 20x25 position as rich Unicode or plain ASCII, terrain and all.
+Draws the grid, highlights the selected square and marks the phase and the units to move.
+ConsoleGame calls it every render; curses_input reuses it inside the curses screen.
+
+- **class DisplayMode** — Display mode enumeration - ALL OR NOTHING approach.
+- **class BoardDisplay** — Board display renderer supporting multiple visualization modes.
+  - `render(board, stdscr)` — Render the complete board display.
+  - `_render_curses(board, stdscr, y_offset)` — Render board directly to curses window.
+  - `_render_curses_row(board, stdscr, row, y_offset)` — Render a single row in curses mode.
+  - `_render_curses_cell_highlight(stdscr, x, y, unit, highlight_type, board)` — Render cell with highlight background.
+  - `_get_column_headers_text()` — Get column headers as plain text.
+  - `_render_column_headers_curses(board, stdscr, y_offset)` — Render column headers with alternating colors to avoid visual overlap.
+  - `_get_unit_glyph(unit, online)` — Get the visual glyph for a unit based on type and online status.
+  - `_get_terrain_glyph_curses(terrain)` — Get the terrain glyph for curses mode.
+  - `_get_terrain_glyph_compat(terrain)` — Get the terrain glyph for compatibility mode.
+  - `init_colors(stdscr)` — Initialize curses color pairs.
+  - `_get_terrain_color(board, row, col, terrain)` — Get the color pair for terrain rendering.
+  - `_get_unit_char(unit)` — Get character for unit (unicode in curses mode, ASCII in compat mode).
+  - `_render_compatibility(board)` — Render board in compatibility mode (ASCII).
+  - `_render_row_compat(board, row)` — Render a single row in compatibility mode.
+  - `_render_cell_compat(board, row, col)` — Render a single cell in compatibility mode.
+  - `_cell_has_bracket(board, row, col)` — Check if cell has a bracket (occupied terrain).
+  - `_calculate_cell_positions(board)` — Calculate screen positions for all board cells.
+  - `screen_to_board(screen_x, screen_y)` — Convert screen coordinates to board coordinates.
+  - `set_highlight(row, col, highlight_type)` — Set highlight for a specific cell.
+  - `clear_highlights()` — Clear all cell highlights.
+- `render_game_state(board, display_mode)` — Render current game state information.
+- `clear_screen()` — Clear terminal screen.
+
+## console/src/pykrieg_console/game.py
+
+The console game — the loop that reads commands, applies them to the Board and renders.
+Routes parsed commands (move, attack, pass, undo, save, ...) to the engine and keeps session state.
+__main__ launches it; parser.py supplies the commands and display.py the pictures.
+
+- **class ConsoleGame** — Console game controller.
+  - `_setup_logging(debug)` — Attach the debug log handler when asked for; nothing is written otherwise.
+  - `run()` — Run the main game loop.
+  - `_display_welcome()` — Display welcome message.
+  - `_render()` — Render current game state.
+  - `_display_retreat_warning()` — Display warning for units that must retreat.
+  - `_render_compat_fallback()` — Render in compatibility mode (ignores current display_mode setting).
+  - `_get_input_curses(prompt)` — Get input using curses.
+  - `_prompt_for_command()` — Prompt user for and execute a command.
+  - `_handle_board_click(row, col)` — Handle a click on the board.
+  - `_confirm(message)` — Get user confirmation.
+  - `_get_input_fallback(prompt)` — Get input using standard input (fallback).
+  - `_process_single_command(command_str)` — Process a single command string.
+  - `_execute_command(command)` — Execute a parsed command.
+  - `_execute_move(command)` — Execute move command.
+  - `_execute_attack(command)` — Execute attack command.
+  - `_get_opponent()` — Get the opponent player.
+  - `_show_battle_confirmation(target_row, target_col, preview)` — Show battle confirmation dialog with highlights.
+  - `_format_battle_confirmation(target_row, target_col, preview)` — Format battle confirmation message.
+  - `_execute_pass(command)` — Execute pass command.
+  - `_execute_end_turn(command)` — Execute end turn command.
+  - `_execute_surrender(command)` — Execute surrender command.
+  - `_execute_save(command)` — Execute save command.
+  - `_execute_load(command)` — Execute load command.
+  - `_execute_phase(command)` — Execute phase command.
+  - `_execute_help()` — Execute help command.
+  - `_execute_mode(command)` — Execute mode command.
+  - `_execute_undo(command)` — Execute undo command.
+  - `_execute_redo(command)` — Execute redo command.
+  - `_execute_set_undo_limit(command)` — Execute set_undo_limit command.
+  - `_load_default_position()` — Build the opening position from the engine's classic terrain and deployment.
+  - `_format_victory_message()` — Format victory message for display.
+  - `_display_victory_message()` — Display victory message in compatibility mode.
+  - `_quit()` — Quit the game.
+- `main()` — Entry point for console game.
+
+## console/src/pykrieg_console/input_buffer.py
+
+The command buffer — commands queued by typing or pasting while the game runs.
+Accepts multi-command paste, keeps a cursor history and hands commands to the parser in order.
+ConsoleGame drains it each tick; curses_input fills it from the keyboard.
+
+- **class CommandBuffer** — Manage queued commands with editing capabilities.
+  - `add_command(command)` — Add a command to the buffer.
+  - `remove_last()` — Remove the last command from the buffer.
+  - `clear()` — Clear all commands from the buffer.
+  - `get_commands()` — Get all commands as a single string.
+  - `is_empty()` — Check if buffer is empty.
+  - `get_count()` — Get number of commands in buffer.
+  - `add_raw_input(input_str)` — Add raw input and check if complete command is ready.
+  - `_parse_multi_command_input(input_str)` — Parse multi-line or multi-command input.
+  - `_is_valid_command_format(cmd)` — Check if command has valid basic format.
+  - `_looks_like_coordinates(cmd)` — Check if command string looks like a shorthand move.
+  - `_looks_like_single_coord(part)` — Check if part looks like a single coordinate.
+  - `get_display()` — Get display string for the buffer.
+- `parse_multi_command_input(input_str)` — Parse multi-line or multi-command input for pasting.
+
+## console/src/pykrieg_console/mouse_handler.py
+
+The mouse adapter — terminal clicks turned into board squares.
+Translates curses mouse events through the display geometry to (row, col) picks.
+ConsoleGame uses it to select units and attack targets in curses mode.
+
+- **class MouseHandler** — Handle mouse input for click-to-coordinate entry.
+  - `_detect_mouse_support()` — Detect if mouse support is available.
+  - `handle_mouse_click(row, col)` — Handle a mouse click on a board square.
+  - `_handle_movement_phase_click(row, col)` — Handle click during movement phase.
+  - `_handle_battle_phase_click(row, col)` — Handle click during battle phase.
+  - `clear_selection()` — Clear current selection.
+  - `get_status_display()` — Get display string showing current mouse status.
+  - `get_buffer_display()` — Get display string showing queued commands.
+- `detect_mouse_support()` — Detect if terminal supports mouse input.
+
+## console/src/pykrieg_console/parser.py
+
+The command parser — console text into Command objects validated against the board.
+Reads coordinates both ways (11F or 5,10), knows every command word and returns typed refusals.
+ConsoleGame executes what it returns; the input buffer feeds it.
+
+- **class CommandType** — Command type enumeration.
+- **class Command** — Parsed command structure.
+- `parse_command(input_str)` — Parse user input into a command.
+- `_parse_move_command(parts)` — Parse move command.
+- `_parse_move_shorthand(parts)` — Parse shorthand move command (e.g., "11F 11G").
+- `_parse_attack_command(parts)` — Parse attack command.
+- `_parse_save_command(parts)` — Parse save command.
+- `_parse_load_command(parts)` — Parse load command.
+- `_parse_mode_command(parts)` — Parse mode command.
+- `_parse_phase_command(parts)` — Parse phase command.
+- `_parse_undo_command(parts)` — Parse undo command.
+- `_parse_redo_command(parts)` — Parse redo command.
+- `_parse_set_undo_limit_command(parts)` — Parse set_undo_limit command.
+- `_parse_coordinates(coord_str)` — Parse coordinate string.
+- `validate_command(board, command)` — Validate command against current game state.
+- `_refusal(lead, reason)` — The message for a refused command: the rule, then what to do about it.
+- `_validate_move(board, command)` — Validate move command.
+- `_validate_attack(board, command)` — Validate attack command.
+- `_validate_pass(board)` — Validate pass command.
+- `_validate_phase(board, command)` — Validate phase command.
+- `_validate_end_turn(board)` — Validate end turn command.
+- `format_move(from_row, from_col, to_row, to_col)` — Format move coordinates for display.
+- `get_help_text()` — Get help text for commands.
+
+## console/src/pykrieg_console/terminal.py
+
+The terminal probe — what the current tty supports, and the best display mode for it.
+Detects Unicode, ANSI color and width without touching the screen.
+ConsoleGame asks once at startup and pins the display mode from the answer.
+
+- `has_unicode_support()` — Check if terminal supports Unicode characters.
+- `has_color_support()` — Check if terminal supports ANSI color codes.
+- `get_terminal_width()` — Get terminal width in characters.
+- `detect_best_mode()` — Auto-detect best display mode at startup.

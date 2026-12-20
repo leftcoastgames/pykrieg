@@ -3,8 +3,8 @@
 Tests command parsing, buffer management, and display.
 """
 
-from pykrieg.console.input_buffer import CommandBuffer, parse_multi_command_input
-from pykrieg.console.parser import CommandType, parse_command
+from pykrieg_console.input_buffer import CommandBuffer, parse_multi_command_input
+from pykrieg_console.parser import CommandType, parse_command
 
 # ============================================================================
 # Input Buffer Edge Cases

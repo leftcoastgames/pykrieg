@@ -2,8 +2,8 @@
 
 
 from pykrieg.board import Board
-from pykrieg.console.display import BoardDisplay, DisplayMode
 from pykrieg.constants import PLAYER_NORTH, PLAYER_SOUTH
+from pykrieg_console.display import BoardDisplay, DisplayMode
 
 
 class TestTerrainGlyphsCurses:

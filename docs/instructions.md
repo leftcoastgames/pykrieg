@@ -28,15 +28,22 @@ memory duty, working agreements. This file adds pykrieg's specifics.
 make check
 ```
 
-One verb, one gate (AGENTS.md §3): pytest (with doctests), ruff, mypy, the
-PROJECT_MAP audit, and the short self-play smoke — the `check` target in
-the `Makefile` runs them in that order. CI
-(`.github/workflows/ci.yml`) runs the same gate on 3.11–3.15.
+One verb, one gate (AGENTS.md §3): the engine suite with doctests, the
+console demo's suite, ruff, mypy, the wheel audit (`scripts/check_packaging.py`
+— no console in the engine wheel, no engine vendored in the console wheel),
+the PROJECT_MAP audit and the short self-play smoke — the `check` target in
+the `Makefile` runs them in that order. CI (`.github/workflows/ci.yml`) runs
+the same gate on 3.11–3.15, plus a demo job that installs both distributions
+and runs `python -m pykrieg_console`.
 
 ## Repo-specific laws
 
 - The engine is pure: deterministic, seedable, no I/O in the core —
   frontends own the I/O.
+- Two distributions, one repo: `pykrieg` (the engine, under `src/`, zero
+  runtime dependencies) and `pykrieg-console` (the terminal demo, under
+  `console/`, depends on the engine). Nothing with a user interface ships in
+  the engine wheel; the demo never writes inside its install tree.
 - Releases: tag `v*` → `release.yml` builds, attaches to a GitHub Release,
   and publishes to PyPI via trusted publishing (the `leftcoastgames` PyPI
   account owns the project; the trusted publisher follows the GitHub repo).
