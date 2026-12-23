@@ -2,6 +2,29 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-23 — phase 3.1: the value types land (3-value-types)
+
+- `pykrieg.squares` is new: `Square` (the canonical square index,
+  row-major over the 500-square board) with `square_name`, `parse_square`,
+  `square_row`/`square_col`, Chebyshev `square_distance`, `square_mirror`
+  and `SQUARES`; `IntoSquare` names what board APIs accept — a Square, a
+  (row, col) tuple or a spreadsheet name — and `coerce_square` is the one
+  coercion path.
+- `pykrieg.moves` is new: `Move`, a frozen, hashable, totally ordered
+  dataclass of from-square and to-square that accepts any IntoSquare form
+  and refuses the null move. `notation()` renders '11F 11G' where the
+  protocol writes '11F11G'; `parse_notation` reads both.
+- Units gain `symbol()`/`from_symbol()` — the FEN letters, case carrying
+  the owner — and become truly immutable: `__slots__`, every assignment
+  raises. The repr turns eval-shape (`Infantry('NORTH')`, was
+  `INFANTRY(NORTH)`); the doctests that printed the old shape (movement
+  ×5, board ×1) updated with it, as did `test_stats_immutability`, which
+  had asserted the instance-shadowing behavior the immutability law retires.
+- Exports: `Square`, `SQUARES`, `IntoSquare`, `square`, `square_name`,
+  `parse_square`, `square_row`, `square_col`, `square_distance`,
+  `square_mirror`, `coerce_square`, `Move` join the curated `__all__`;
+  the map lists 33 modules. Engine line coverage holds at 91%.
+
 ## 2026-12-20 — phase 2: the console demo leaves the engine
 
 - `src/pykrieg/console/**` is now `console/src/pykrieg_console/**`, its own

@@ -36,7 +36,7 @@ def generate_moves(board: Board, from_row: int, from_col: int) -> List[Tuple[int
     Examples:
         >>> board = Board()
         >>> board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
-        INFANTRY(NORTH)
+        Infantry('NORTH')
         >>> moves = generate_moves(board, 5, 10)
         >>> (6, 11) in moves  # a diagonal step is within range 1
         True
@@ -102,7 +102,7 @@ def is_valid_move(board: Board, from_row: int, from_col: int,
     Examples:
         >>> board = Board()
         >>> board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
-        INFANTRY(NORTH)
+        Infantry('NORTH')
         >>> is_valid_move(board, 5, 10, 6, 11, "NORTH")  # diagonal step
         True
         >>> is_valid_move(board, 5, 10, 5, 10, "NORTH")  # same square
@@ -165,7 +165,7 @@ def execute_move(board: Board, from_row: int, from_col: int,
     Examples:
         >>> board = Board()
         >>> board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
-        INFANTRY(NORTH)
+        Infantry('NORTH')
         >>> moved_unit = execute_move(board, 5, 10, 6, 11)
         >>> moved_unit is board.get_unit(6, 11)
         True
@@ -258,13 +258,13 @@ def can_reach_square(board: Board, from_row: int, from_col: int,
     Examples:
         >>> board = Board()
         >>> board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
-        INFANTRY(NORTH)
+        Infantry('NORTH')
         >>> # Path through empty squares
         >>> can_reach_square(board, 5, 10, 6, 11, "NORTH")
         True
         >>> # Path blocked by enemy unit
         >>> board.create_and_place_unit(6, 11, "INFANTRY", "SOUTH")
-        INFANTRY(SOUTH)
+        Infantry('SOUTH')
         >>> can_reach_square(board, 5, 10, 6, 11, "NORTH")
         False
     """
