@@ -171,6 +171,14 @@ class RuleSet:
     def __delattr__(self, name: str) -> None:
         raise AttributeError("RuleSet is immutable")
 
+    def __copy__(self) -> "RuleSet":
+        """Return self — an immutable RuleSet is shared, never duplicated."""
+        return self
+
+    def __deepcopy__(self, memo: Dict[int, object]) -> "RuleSet":
+        """Return self — an immutable RuleSet is shared, never duplicated."""
+        return self
+
     # Access ---------------------------------------------------------------
 
     def get(self, name: str) -> bool:

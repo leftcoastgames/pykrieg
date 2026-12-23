@@ -2,6 +2,54 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-23 — phase 3.2: the python-chess surface lands (3-board-api)
+
+- `Board.push(move)` plays either form: a movement-form `Move` moves a unit
+  (`make_turn_move`), an attack-form `Move` fires at its target
+  (`make_turn_attack`) — the board's phase dispatches, a mismatch raises,
+  rejections raise `IllegalActionError` and consume nothing. `pop()`
+  rewinds the undo history to just before the pushed move (phase changes
+  the push did not make stay undone with it); `peek()` and `move_stack`
+  complete the python-chess trio. Phase transitions and turn ends stay
+  explicit verbs — Debord's turn timing is the player's choice.
+- `legal_moves` yields every action the side to move may play now
+  (movement: unit-and-destination pairs under the turn law; battle: one
+  attack Move per attackable target), `pseudo_legal_moves` the geometry
+  without the turn law; both iterable with `len`, `in` and truthiness
+  (`LegalMoveGenerator` in `pykrieg.moves`). `is_legal`/`is_pseudo_legal`
+  agree with the `*_rejection` family — the rejections stay for the why.
+- The attack form took a decision: an attack names its target square
+  (`Move.attack(target)`, from == to), because the rules fire every unit
+  able to reach it — there is no firer to name. `Move`'s from==to guard
+  retired (same-square moves are refused by the board's movement
+  validation); `notation()` renders the lone square and `parse_notation()`
+  reads it.
+- `Outcome`/`Termination` land in `victory.py` and `board.outcome()` maps
+  the verdict — a network-collapse defeat is `ARSENALS_CAPTURED` when the
+  loser lost both arsenals, `NETWORK_COLLAPSE` for the house rule;
+  `board.result()` scores '1-0'/'0-1'/'1/2-1/2' or '*'. `Status` flags land
+  in `validation.py` and `board.status()` reports position problems
+  (unit on a mountain, arsenal without owner, an owed retreat without its
+  unit) instead of raising.
+- The turn model surfaces as properties: `phase`, `moves_left`,
+  `attacks_left`, `pending_retreats` beside the existing `turn` and
+  `turn_number`. Unit access: `unit_at`, `remove_unit`, `unit_map`
+  (Square-keyed) and `place_unit` grows the (square, unit) form beside the
+  legacy (row, col, unit).
+- `copy()` deep-copies; `transform(mapping)` remaps squares in place and
+  `mirror()` swaps North and South (squares flip, owners and the side to
+  move swap, arsenals travel). Immutable objects now declare
+  `__copy__`/`__deepcopy__` returning themselves — `RuleSet` and `Unit`
+  were un-deep-copyable without it. `__str__` renders the 20x25 grid from
+  the core; rich rendering stays with the frontends.
+- Immutable units meant the doctest reprs again: the six phase-1 sites
+  updated in 3.1 held. New suite `tests/test_board_api.py`; the map lists
+  33 modules; engine line coverage holds.
+- The gate's serialization sanity ceiling moved from 1.0s to 3.0s: the
+  gate runs pytest under coverage tracing, which alone costs ~1s of that
+  budget — the test flaked at 1.015s twice while passing in isolation at
+  0.2-0.3s. The intent (a slowdown detector, not a benchmark) is unchanged.
+
 ## 2026-12-23 — phase 3.1: the value types land (3-value-types)
 
 - `pykrieg.squares` is new: `Square` (the canonical square index,

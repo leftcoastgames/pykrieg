@@ -31,7 +31,8 @@ Rule modules read it; the console, the protocol and the save formats all seriali
   - `get_piece(row, col)` — Get piece at given coordinates.
   - `set_piece(row, col, piece)` — Set piece at given coordinates.
   - `clear_square(row, col)` — Remove piece from square.
-  - `place_unit(row, col, unit)` — Place a Unit object on the board.
+  - `place_unit(row, col, unit)` — Place a unit — place_unit(square, unit) or place_unit(row, col, unit).
+  - `_place_unit_at(row, col, unit)` — Set the board cell once the public forms have resolved their coordinates.
   - `create_and_place_unit(row, col, unit_type, owner)` — Create and place a unit on board in one step.
   - `get_unit(row, col)` — Get Unit object at given coordinates.
   - `get_unit_type(row, col)` — Get unit type string at given coordinates.
@@ -149,6 +150,27 @@ Rule modules read it; the console, the protocol and the save formats all seriali
   - `has_lost_all_arsenals(player)` — Check whether a player has lost every arsenal they had.
   - `destroy_arsenal(row, col)` — Destroy an arsenal at the specified position.
   - `restore_arsenal(row, col, owner)` — Put back an eliminated arsenal, as undo of its capture requires.
+  - `phase` — Return the current phase — 'M' (movement) or 'B' (battle).
+  - `moves_left` — Return how many units the side to move may still move this turn.
+  - `attacks_left` — Return how many attacks the side to move still has this turn.
+  - `pending_retreats` — Return the squares of the units that must retreat before anything else moves.
+  - `move_stack` — Return the moves pushed so far, oldest first.
+  - `legal_moves` — Return every action the side to move may play now.
+  - `pseudo_legal_moves` — Return every action that is sound apart from the turn law.
+  - `is_legal(move)` — Return whether the side to move may play this move now.
+  - `is_pseudo_legal(move)` — Return whether the move is sound for the side to move, turn law aside.
+  - `push(move)` — Play a move now: the movement form moves a unit, the attack form fires.
+  - `pop()` — Unplay the last pushed move and return it.
+  - `peek()` — Return the last pushed move without unplaying it.
+  - `outcome()` — Return how the game ended, or None while it is ongoing.
+  - `result()` — Return the traditional score string — '1-0', '0-1', '1/2-1/2' — or '*' while ongoing.
+  - `status()` — Return the position's validity flags — checking instead of raising.
+  - `unit_at(square)` — Return the unit on a square given in any accepted form, or None.
+  - `remove_unit(square)` — Remove and return the unit on a square given in any accepted form, or None.
+  - `unit_map()` — Return every unit on the board, keyed by its Square.
+  - `copy()` — Return an independent deep copy of the board and its history.
+  - `transform(function)` — Remap every square through function, in place — units, terrain and arsenals travel.
+  - `mirror()` — Swap North and South in place: squares flip across the midline, owners swap.
 - `_is_relay_type(unit_type)` — Check whether a unit type is a communications unit.
 
 ## src/pykrieg/combat.py
@@ -276,6 +298,8 @@ Board.push() consumes moves; parsers build them with Move.parse_notation().
   - `target_square` — Return the square an attack names; meaningful only in the attack form.
   - `notation()` — Render the move; the attack form names its single square, a move renders 'from to'.
   - `parse_notation(text)` — Parse '11F 11G', the protocol's compact '11F11G', or a lone square (the attack form).
+- **class LegalMoveGenerator** — The actions the side to move may play — iterable, sized and membership-testable.
+  - `_generate()` — Compute every action the board's phase and this generator's mode allow.
 
 ## src/pykrieg/pieces.py
 

@@ -187,7 +187,7 @@ def execute_move(board: Board, from_row: int, from_col: int,
 
     # Move unit
     board.clear_square(from_row, from_col)
-    board.place_unit(to_row, to_col, unit)
+    board._place_unit_at(to_row, to_col, unit)
 
     return unit
 

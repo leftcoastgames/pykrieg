@@ -4,18 +4,31 @@ Rule modules read it; the console, the protocol and the save formats all seriali
 """
 
 import warnings
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tuple, cast
 
 from . import constants
+from .moves import LegalMoveGenerator, Move
 from .ruleset import RuleSet
+from .squares import (
+    SQUARES,
+    IntoSquare,
+    Square,
+    coerce_square,
+    square,
+    square_col,
+    square_mirror,
+    square_row,
+)
 from .validation import (
     IllegalActionError,
     RejectionReason,
+    Status,
     describe_rejection,
 )
 
 if TYPE_CHECKING:
     from .undo_redo import UndoRedoManager
+    from .victory import Outcome
 
 
 def _is_relay_type(unit_type: Optional[str]) -> bool:
@@ -82,6 +95,8 @@ class Board:
         self._rows = constants.BOARD_ROWS
         self._cols = constants.BOARD_COLS
         self._undo_redo_manager = UndoRedoManager(max_history=100)  # Undo/redo support
+        # The moves pushed through push(), oldest first (the python-chess stack)
+        self._move_stack: List[Move] = []
         # Use Any to handle both None and Unit objects due to circular imports
         self._board: List[List[Any]] = [[None for _ in range(self._cols)]
                                         for _ in range(self._rows)]
@@ -278,17 +293,31 @@ class Board:
 
     # Unit placement methods
 
-    def place_unit(self, row: int, col: int, unit: object) -> None:
-        """Place a Unit object on the board.
+    def place_unit(self, row: IntoSquare, col: Optional[object] = None,
+                   unit: Optional[object] = None) -> None:
+        """Place a unit — place_unit(square, unit) or place_unit(row, col, unit).
 
         Args:
-            row: Row coordinate (0-19)
-            col: Column coordinate (0-24)
-            unit: Unit object to place
+            row: The square (any accepted form), or the row coordinate (0-19)
+            col: The unit, in the square form; the column coordinate (0-24) in the row form
+            unit: The unit, in the row form
 
         Raises:
             ValueError: If coordinates are invalid
+            TypeError: If the argument forms are mixed
         """
+        if unit is None:
+            if col is None:
+                raise TypeError('place_unit takes (square, unit) or (row, col, unit)')
+            square_value = coerce_square(row)
+            self._place_unit_at(square_row(square_value), square_col(square_value), col)
+            return
+        if not isinstance(row, int) or not isinstance(col, int):
+            raise TypeError('place_unit takes (square, unit) or (row, col, unit)')
+        self._place_unit_at(row, col, unit)
+
+    def _place_unit_at(self, row: int, col: int, unit: object) -> None:
+        """Set the board cell once the public forms have resolved their coordinates."""
         if not self.is_valid_square(row, col):
             raise ValueError(f"Invalid coordinates: ({row}, {col})")
         self._board[row][col] = unit
@@ -312,7 +341,7 @@ class Board:
         """
         from .pieces import create_piece
         unit = create_piece(unit_type, owner)
-        self.place_unit(row, col, unit)
+        self._place_unit_at(row, col, unit)
         return unit
 
     # Unit query methods
@@ -2898,3 +2927,361 @@ class Board:
         self._destroyed_arsenal_owners.pop((row, col), None)
         # A game won by this arsenal is not won any more
         self.check_victory()
+
+    # =====================================================================
+    # 0.4.0 phase 3.2: the python-chess surface
+    # =====================================================================
+
+    @property
+    def phase(self) -> str:
+        """Return the current phase — 'M' (movement) or 'B' (battle)."""
+        return self._current_phase
+
+    @property
+    def moves_left(self) -> int:
+        """Return how many units the side to move may still move this turn."""
+        return constants.MAX_MOVES_PER_TURN - len(self._moved_unit_ids)
+
+    @property
+    def attacks_left(self) -> int:
+        """Return how many attacks the side to move still has this turn."""
+        return constants.MAX_ATTACKS_PER_TURN - self._attacks_this_turn
+
+    @property
+    def pending_retreats(self) -> List[Tuple[int, int]]:
+        """Return the squares of the units that must retreat before anything else moves."""
+        return self.get_pending_retreats()
+
+    @property
+    def move_stack(self) -> List[Move]:
+        """Return the moves pushed so far, oldest first."""
+        return self._move_stack
+
+    @property
+    def legal_moves(self) -> LegalMoveGenerator:
+        """Return every action the side to move may play now.
+
+        In the movement phase that is one Move per unit-and-destination the
+        turn law allows; in the battle phase one attack Move per target the
+        side may fire on.
+        """
+        return LegalMoveGenerator(self)
+
+    @property
+    def pseudo_legal_moves(self) -> LegalMoveGenerator:
+        """Return every action that is sound apart from the turn law.
+
+        Geometry, paths and lines of communication hold; the five-unit limit,
+        the moved-this-turn marks and the retreat-first duty are ignored.
+        """
+        return LegalMoveGenerator(self, pseudo=True)
+
+    def is_legal(self, move: Move) -> bool:
+        """Return whether the side to move may play this move now."""
+        if move.is_attack:
+            reason = self.attack_rejection(
+                square_row(move.target_square), square_col(move.target_square)
+            )
+            return reason is None
+        reason = self.move_rejection(
+            square_row(move.from_square), square_col(move.from_square),
+            square_row(move.to_square), square_col(move.to_square),
+        )
+        return reason is None
+
+    def is_pseudo_legal(self, move: Move) -> bool:
+        """Return whether the move is sound for the side to move, turn law aside."""
+        if move.is_attack:
+            return self.attack_unit_rejection(
+                square_row(move.target_square), square_col(move.target_square), self._turn,
+            ) is None
+        from_row, from_col = square_row(move.from_square), square_col(move.from_square)
+        unit = self.get_unit(from_row, from_col)
+        if unit is None or getattr(unit, 'owner', None) != self._turn:
+            return False
+        to_row, to_col = square_row(move.to_square), square_col(move.to_square)
+        return (to_row, to_col) in self.get_legal_moves(from_row, from_col)
+
+    def push(self, move: Move) -> Any:
+        """Play a move now: the movement form moves a unit, the attack form fires.
+
+        The board's phase decides which: a movement-form Move plays in the
+        movement phase, an attack-form Move in the battle phase; a mismatch
+        raises. A rejected action raises
+        :class:`~pykrieg.validation.IllegalActionError` and consumes nothing.
+        Phase transitions and turn ends stay explicit — call
+        :meth:`switch_to_battle_phase` and :meth:`end_turn` yourself, the way
+        the turn law lets the player time them.
+
+        Args:
+            move: The Move to play, in either form
+
+        Returns:
+            The moved Unit (movement form) or the combat-result dictionary (attack form)
+
+        Raises:
+            IllegalActionError: If the rules reject the action
+        """
+        if move.is_attack:
+            if self._current_phase != constants.PHASE_BATTLE:
+                raise IllegalActionError('attack', RejectionReason.NOT_BATTLE_PHASE)
+            result = self.make_turn_attack(
+                square_row(move.target_square), square_col(move.target_square)
+            )
+            self._move_stack.append(move)
+            return result
+        if self._current_phase != constants.PHASE_MOVEMENT:
+            raise IllegalActionError('move', RejectionReason.NOT_MOVEMENT_PHASE)
+        self.make_turn_move(
+            square_row(move.from_square), square_col(move.from_square),
+            square_row(move.to_square), square_col(move.to_square),
+        )
+        self._move_stack.append(move)
+        return self.get_unit(square_row(move.to_square), square_col(move.to_square))
+
+    def pop(self) -> Move:
+        """Unplay the last pushed move and return it.
+
+        The undo machinery rewinds the action history — across phase changes
+        and turn boundaries where it must — until the pushed move itself is
+        undone. Actions recorded outside push() (passes, turn ends) sit below
+        the move and stay.
+
+        Returns:
+            The Move that was pushed last
+
+        Raises:
+            IndexError: If no move is on the stack
+        """
+        if not self._move_stack:
+            raise IndexError('pop from an empty move stack')
+        move = self._move_stack.pop()
+        from .undo_redo import MoveAction
+        manager = self._undo_redo_manager
+        while manager.can_undo():
+            if isinstance(manager.undo(self), MoveAction):
+                return move
+        raise IndexError('the action history holds no move for that stack entry')
+
+    def peek(self) -> Move:
+        """Return the last pushed move without unplaying it.
+
+        Raises:
+            IndexError: If no move is on the stack
+        """
+        return self._move_stack[-1]
+
+    def outcome(self) -> Optional['Outcome']:
+        """Return how the game ended, or None while it is ongoing.
+
+        A defeat by network collapse is reported as
+        :attr:`Termination.ARSENALS_CAPTURED` when the loser has lost both
+        arsenals, and as :attr:`Termination.NETWORK_COLLAPSE` for the house
+        rule of an army with no unit in communication.
+        """
+        from .victory import Outcome, Termination
+
+        if not self.is_game_over():
+            return None
+        details = self._victory_result or {}
+        winner = cast(Optional[str], details.get('winner'))
+        condition = details.get('victory_condition')
+        termination: Optional[Termination] = None
+        if condition == 'TOTAL_ANNIHILATION':
+            termination = Termination.ANNIHILATION
+        elif condition == 'NETWORK_COLLAPSE':
+            loser = (
+                constants.PLAYER_SOUTH
+                if winner == constants.PLAYER_NORTH
+                else constants.PLAYER_NORTH
+            )
+            if self.has_lost_all_arsenals(loser):
+                termination = Termination.ARSENALS_CAPTURED
+            else:
+                termination = Termination.NETWORK_COLLAPSE
+        elif condition == 'SURRENDER':
+            termination = Termination.SURRENDER
+        return Outcome(termination, winner)
+
+    def result(self) -> str:
+        """Return the traditional score string — '1-0', '0-1', '1/2-1/2' — or '*' while ongoing."""
+        outcome = self.outcome()
+        if outcome is None:
+            return '*'
+        return outcome.result()
+
+    def status(self) -> Status:
+        """Return the position's validity flags — checking instead of raising.
+
+        Flags: a unit standing on a mountain, an arsenal without an owner,
+        a retreat that is owed with no unit on the square to make it.
+        """
+        status = Status.VALID
+        for row, col in self.get_all_units():
+            if self._terrain[row][col] == constants.TERRAIN_MOUNTAIN:
+                status |= Status.UNIT_ON_MOUNTAIN
+        for owner in self._arsenal_owners.values():
+            if owner is None:
+                status |= Status.ARSENAL_WITHOUT_OWNER
+        for row, col in list(self._units_must_retreat) + list(self._pending_retreats):
+            if self.get_unit(row, col) is None:
+                status |= Status.INCONSISTENT_RETREAT
+        return status
+
+    def unit_at(self, square: IntoSquare) -> Optional[object]:
+        """Return the unit on a square given in any accepted form, or None."""
+        square_value = coerce_square(square)
+        return self.get_unit(square_row(square_value), square_col(square_value))
+
+    def remove_unit(self, square: IntoSquare) -> Optional[object]:
+        """Remove and return the unit on a square given in any accepted form, or None."""
+        square_value = coerce_square(square)
+        row, col = square_row(square_value), square_col(square_value)
+        unit = self.get_unit(row, col)
+        self.clear_square(row, col)
+        return unit
+
+    def unit_map(self) -> Dict[Square, object]:
+        """Return every unit on the board, keyed by its Square."""
+        return {
+            square(row, col): unit
+            for (row, col), unit in self.get_all_units().items()
+        }
+
+    def copy(self) -> 'Board':
+        """Return an independent deep copy of the board and its history."""
+        import copy
+        return copy.deepcopy(self)
+
+    def transform(self, function: Callable[[Square], Square]) -> 'Board':
+        """Remap every square through function, in place — units, terrain and arsenals travel.
+
+        Owners travel with their squares and the side to move keeps the move.
+        Retreats that are owed stay owed, remapped to the new squares; the
+        identity-keyed bookkeeping (units already moved, the undo history)
+        resets.
+
+        Args:
+            function: A one-to-one mapping from Square to Square
+
+        Returns:
+            This board, transformed
+
+        Raises:
+            ValueError: If two squares map onto one
+        """
+        mapped = {sq: function(sq) for sq in SQUARES}
+        if len(set(mapped.values())) != len(mapped):
+            raise ValueError('the square mapping must be one-to-one')
+        from .undo_redo import UndoRedoManager
+
+        def remap(pos: Tuple[int, int]) -> Tuple[int, int]:
+            target = mapped[square(pos[0], pos[1])]
+            return (square_row(target), square_col(target))
+
+        new_grid: List[List[Any]] = [[None] * self._cols for _ in range(self._rows)]
+        new_terrain: List[List[Optional[str]]] = [
+            [None] * self._cols for _ in range(self._rows)
+        ]
+        for row in range(self._rows):
+            for col in range(self._cols):
+                new_row, new_col = remap((row, col))
+                new_grid[new_row][new_col] = self._board[row][col]
+                new_terrain[new_row][new_col] = self._terrain[row][col]
+        self._board = new_grid
+        self._terrain = new_terrain
+        self._arsenal_owners = {
+            remap(pos): owner for pos, owner in self._arsenal_owners.items()
+        }
+        self._destroyed_arsenal_owners = {
+            remap(pos): owner
+            for pos, owner in self._destroyed_arsenal_owners.items()
+        }
+        self._pending_retreats = [remap(pos) for pos in self._pending_retreats]
+        self._units_must_retreat = {remap(pos) for pos in self._units_must_retreat}
+        self._moves_made = [
+            (remap((fr, fc)) + remap((tr, tc)))
+            for (fr, fc, tr, tc) in self._moves_made
+        ]
+        self._attack_target = remap(self._attack_target) if self._attack_target else None
+        # Identity-keyed and per-turn bookkeeping cannot survive the remap
+        self._moved_units = set()
+        self._moved_unit_ids = set()
+        self._retreated_unit_ids = set()
+        self._move_stack = []
+        self._undo_redo_manager = UndoRedoManager(max_history=100)
+        self._last_retreat_captures = []
+        self._kfen_metadata = None
+        self._network_dirty = True
+        for cache in (
+            self._active_north, self._active_south, self._relay_online_status,
+            self._proximity_checked, self._adjacency_checked,
+            self._network_coverage_north, self._network_coverage_south,
+            self._ray_coverage_north, self._ray_coverage_south,
+        ):
+            cache.clear()
+        self.check_victory()
+        return self
+
+    def mirror(self) -> 'Board':
+        """Swap North and South in place: squares flip across the midline, owners swap."""
+        from .pieces import Unit
+
+        def swap_owner(owner: str) -> str:
+            """Return the opposing player."""
+            return (
+                constants.PLAYER_SOUTH
+                if owner == constants.PLAYER_NORTH
+                else constants.PLAYER_NORTH
+            )
+
+        self.transform(square_mirror)
+        for pos, owner in list(self._arsenal_owners.items()):
+            self._arsenal_owners[pos] = swap_owner(owner)
+        for pos, owner in list(self._destroyed_arsenal_owners.items()):
+            self._destroyed_arsenal_owners[pos] = swap_owner(owner)
+        for row in range(self._rows):
+            for col in range(self._cols):
+                unit = self._board[row][col]
+                if unit is not None:
+                    self._board[row][col] = Unit.from_symbol(unit.symbol().swapcase())
+        self._turn = swap_owner(self._turn)
+        self.check_victory()
+        return self
+
+    def __str__(self) -> str:
+        """Render the position as 20 plain-text rows, one character per square.
+
+        Units render as their FEN letters (lowercase is South); terrain as
+        '^' mountain, '+' pass, '#' fortress; arsenals as 'A' (North) or
+        'a' (South); empty squares as '.'.
+        """
+        terrain_marks = {
+            constants.TERRAIN_MOUNTAIN: '^',
+            constants.TERRAIN_MOUNTAIN_PASS: '+',
+            constants.TERRAIN_FORTRESS: '#',
+        }
+        lines: List[str] = []
+        for row in range(self._rows):
+            cells: List[str] = []
+            for col in range(self._cols):
+                unit = self._board[row][col]
+                if unit is not None:
+                    cells.append(unit.symbol())
+                elif self._terrain[row][col] is not None:
+                    mark = self._terrain[row][col]
+                    cells.append(terrain_marks.get(mark, '?') if mark else '?')
+                elif (row, col) in self._arsenal_owners:
+                    north_holds = self._arsenal_owners[(row, col)] == constants.PLAYER_NORTH
+                    cells.append('A' if north_holds else 'a')
+                else:
+                    cells.append('.')
+            lines.append(''.join(cells))
+        return '\n'.join(lines)
+
+    def __repr__(self) -> str:
+        """Return a short state line for debugging."""
+        return (
+            f'Board(turn={self._turn!r}, phase={self._current_phase!r}, '
+            f'turn_number={self._turn_number})'
+        )

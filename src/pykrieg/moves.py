@@ -4,8 +4,20 @@ Board.push() consumes moves; parsers build them with Move.parse_notation().
 """
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Iterator, List
 
-from .squares import IntoSquare, Square, coerce_square, parse_square, square_name
+from . import constants
+from .squares import (
+    IntoSquare,
+    Square,
+    coerce_square,
+    parse_square,
+    square,
+    square_name,
+)
+
+if TYPE_CHECKING:
+    from .board import Board
 
 
 @dataclass(frozen=True, order=True)
@@ -87,3 +99,57 @@ class Move:
     def __repr__(self) -> str:
         """Return an eval-shape repr naming both squares."""
         return f"Move('{square_name(self.from_square)}' -> '{square_name(self.to_square)}')"
+
+
+class LegalMoveGenerator:
+    """The actions the side to move may play — iterable, sized and membership-testable.
+
+    :attr:`pykrieg.board.Board.legal_moves` builds the turn-law-filtered form;
+    :attr:`pykrieg.board.Board.pseudo_legal_moves` the geometry-only form.
+    """
+
+    def __init__(self, board: 'Board', pseudo: bool = False) -> None:
+        """Hold the board; the moves generate lazily on first use."""
+        self._board = board
+        self._pseudo = pseudo
+
+    def _generate(self) -> List[Move]:
+        """Compute every action the board's phase and this generator's mode allow."""
+        board = self._board
+        moves: List[Move] = []
+        if board.current_phase == constants.PHASE_MOVEMENT:
+            for from_row, from_col in board.get_units_by_owner(board.turn):
+                for to_row, to_col in board.get_legal_moves(from_row, from_col):
+                    rejected = board.move_rejection(from_row, from_col, to_row, to_col)
+                    if self._pseudo or rejected is None:
+                        moves.append(Move(square(from_row, from_col), square(to_row, to_col)))
+        else:
+            enemy = (
+                constants.PLAYER_SOUTH
+                if board.turn == constants.PLAYER_NORTH
+                else constants.PLAYER_NORTH
+            )
+            for row, col in board.get_units_by_owner(enemy):
+                if self._pseudo or board.attack_rejection(row, col) is None:
+                    moves.append(Move.attack(square(row, col)))
+        return moves
+
+    def __iter__(self) -> Iterator[Move]:
+        """Iterate the moves."""
+        return iter(self._generate())
+
+    def __len__(self) -> int:
+        """Return how many moves are available."""
+        return len(self._generate())
+
+    def __contains__(self, move: object) -> bool:
+        """Return whether move is among the available moves."""
+        return move in self._generate()
+
+    def __bool__(self) -> bool:
+        """Return whether any move is available."""
+        return len(self._generate()) > 0
+
+    def __repr__(self) -> str:
+        """Return the available count for a quick look."""
+        return f'<LegalMoveGenerator ({len(self._generate())} moves)>'
