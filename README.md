@@ -6,6 +6,8 @@
 
 A Pythonic wargame engine for Guy Debord's *Le Jeu de la Guerre* (A Game of War).
 
+Status: shipped · v0.3.0 on PyPI; 0.4.0 in development — the console demo split landed, the engine API overhaul underway.
+
 ## About
 
 Pykrieg is a Python library that implements the complex rules of Guy Debord's strategic tabletop game, providing a clean, extensible API for developers to build custom interfaces, AI opponents, and analysis tools. The project is inspired by the successful **python-chess** library and follows similar design principles.

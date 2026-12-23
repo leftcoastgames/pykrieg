@@ -1,8 +1,6 @@
 # instructions.md — Agent Rules for pykrieg
 
-**mode: build**
-
-class: library
+class: shipped library
 
 gates: tests on, map on, comments on, a11y stub(#3), credits on
 
