@@ -3,7 +3,7 @@ One class per type carrying attack, defence, movement and range; create_piece() 
 Board stores these; combat and movement read the numbers off them.
 """
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Dict, Optional
 
 from . import constants
 
@@ -33,6 +33,14 @@ class Unit:
     def __setattr__(self, name: str, value: object) -> None:
         """Refuse attribute assignment — units are value types, immutable once built."""
         raise AttributeError(f"{type(self).__name__} is immutable; build a new unit instead")
+
+    def __copy__(self) -> "Unit":
+        """Return self — an immutable unit is shared, never duplicated."""
+        return self
+
+    def __deepcopy__(self, memo: Dict[int, "Unit"]) -> "Unit":
+        """Return self — an immutable unit is shared, never duplicated."""
+        return self
 
     @property
     def owner(self) -> str:

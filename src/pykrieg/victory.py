@@ -41,6 +41,41 @@ class VictoryResult:
     details: str
 
 
+class Termination(Enum):
+    """Why a game ended, in the vocabulary a frontend reports."""
+    ARSENALS_CAPTURED = "ARSENALS_CAPTURED"
+    NETWORK_COLLAPSE = "NETWORK_COLLAPSE"
+    ANNIHILATION = "ANNIHILATION"
+    SURRENDER = "SURRENDER"
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """How a game ended: the termination and the winner (None on a draw).
+
+    ``termination`` is None only for the simultaneous-defeat draw, where no
+    single condition tells the story.
+
+    >>> Outcome(Termination.ANNIHILATION, 'SOUTH').result()
+    '0-1'
+    """
+
+    termination: Optional[Termination]
+    winner: Optional[str]
+
+    def result(self) -> str:
+        """Return the traditional score string for the outcome.
+
+        >>> Outcome(None, None).result()
+        '1/2-1/2'
+        """
+        if self.winner == 'NORTH':
+            return '1-0'
+        if self.winner == 'SOUTH':
+            return '0-1'
+        return '1/2-1/2'
+
+
 def check_total_annihilation(board: Board, player: str) -> bool:
     """Check if player has been totally annihilated (no units remaining).
 
