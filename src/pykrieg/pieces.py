@@ -19,13 +19,20 @@ class Unit:
     movement, range) and belongs to a player (NORTH or SOUTH).
     """
 
+    __slots__ = ("_owner",)
+    _owner: str
+
     def __init__(self, owner: str):
-        """Initialize a unit with an owner.
+        """Initialize a unit with an owner; the unit never changes afterwards.
 
         Args:
             owner: The player who owns this unit ('NORTH' or 'SOUTH')
         """
-        self._owner = owner
+        object.__setattr__(self, "_owner", owner)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        """Refuse attribute assignment — units are value types, immutable once built."""
+        raise AttributeError(f"{type(self).__name__} is immutable; build a new unit instead")
 
     @property
     def owner(self) -> str:
@@ -73,9 +80,39 @@ class Unit:
         """
         return self.movement == 0
 
+    def symbol(self) -> str:
+        """Return the unit's FEN letter — uppercase for North, lowercase for South.
+
+        Returns:
+            The single letter the FEN/KFEN formats write for this unit and owner
+        """
+        letter = constants.FEN_SYMBOLS[self.unit_type]
+        return letter.lower() if self._owner == constants.PLAYER_SOUTH else letter
+
+    @classmethod
+    def from_symbol(cls, symbol: str) -> "Unit":
+        """Build the unit a FEN letter names; the letter's case carries the owner.
+
+        Args:
+            symbol: One FEN letter — 'I' is North infantry, 'i' is South infantry
+
+        Returns:
+            The matching Unit instance
+
+        Raises:
+            ValueError: If the symbol is not a unit letter
+        """
+        if not isinstance(symbol, str) or len(symbol) != 1:
+            raise ValueError(f"Invalid unit symbol: {symbol!r}")
+        unit_type = constants.SYMBOL_TO_UNIT.get(symbol.upper())
+        if unit_type is None:
+            raise ValueError(f"Invalid unit symbol: {symbol!r}")
+        owner = constants.PLAYER_SOUTH if symbol.islower() else constants.PLAYER_NORTH
+        return create_piece(unit_type, owner)
+
     def __repr__(self) -> str:
-        """Return string representation of the unit."""
-        return f"{self.unit_type}({self.owner})"
+        """Return an eval-shape repr naming the type and owner."""
+        return f"{type(self).__name__}('{self.owner}')"
 
     def __eq__(self, other: object) -> bool:
         """Check equality based on unit type and owner."""

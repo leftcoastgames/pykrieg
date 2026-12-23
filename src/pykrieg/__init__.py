@@ -15,7 +15,9 @@ from . import (
     kfen,
     layout,
     movement,
+    moves,
     ruleset,
+    squares,
     types,
     validation,
     victory,
@@ -75,6 +77,7 @@ from .movement import (
     get_movement_range,
     is_valid_move,
 )
+from .moves import Move
 from .pieces import (
     Cannon,
     Cavalry,
@@ -87,6 +90,19 @@ from .pieces import (
 )
 from .ruleset import OPTIONS as RULE_OPTIONS
 from .ruleset import RuleOption, RuleSet
+from .squares import (
+    SQUARES,
+    IntoSquare,
+    Square,
+    coerce_square,
+    parse_square,
+    square,
+    square_col,
+    square_distance,
+    square_mirror,
+    square_name,
+    square_row,
+)
 from .turn import (
     TurnState,
     TurnValidationError,
@@ -113,7 +129,9 @@ __all__ = [
     'fen',
     'kfen',
     'layout',
+    'moves',
     'ruleset',
+    'squares',
     'types',
     'movement',
     'turn',
@@ -121,6 +139,18 @@ __all__ = [
     'victory',
     'Board',
     'Fen',
+    'Move',
+    'Square',
+    'SQUARES',
+    'IntoSquare',
+    'square',
+    'square_name',
+    'parse_square',
+    'square_row',
+    'square_col',
+    'square_distance',
+    'square_mirror',
+    'coerce_square',
     'Unit',
     'Infantry',
     'Cavalry',

@@ -2557,7 +2557,7 @@ class Board:
             >>> board = Board()
             >>> board.set_arsenal(5, 10, 'NORTH')
             >>> board.create_and_place_unit(5, 12, 'INFANTRY', 'NORTH')
-            INFANTRY(NORTH)
+            Infantry('NORTH')
             >>> board.enable_networks()
             >>> board.get_adjacency_relay_propagation()  # the optional rule is off
             False

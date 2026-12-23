@@ -264,6 +264,16 @@ board.validate_move layers the turn rules and the network on top of these.
 - `can_move(unit)` — Check if a unit can move.
 - `can_reach_square(board, from_row, from_col, to_row, to_col, player)` — Check if a unit can reach a destination via BFS pathfinding.
 
+## src/pykrieg/moves.py
+
+The Move value type — one board action, a from-square and a to-square.
+Immutable, hashable and totally ordered; notation() renders '11F 11G', the protocol's '11F11G'.
+Board.push() consumes moves; parsers build them with Move.parse_notation().
+
+- **class Move** — One action on the board: a from-square and a to-square, each in any accepted square form.
+  - `notation()` — Render the move as 'from to' spreadsheet names, the API notation.
+  - `parse_notation(text)` — Parse '11F 11G' (or the protocol's compact '11F11G') into a Move.
+
 ## src/pykrieg/pieces.py
 
 The unit types — Infantry, Cavalry, Cannon, Relay, Swift Cannon and Swift Relay, with stats.
@@ -279,6 +289,8 @@ Board stores these; combat and movement read the numbers off them.
   - `range` — Return attack range in squares, or None for structures.
   - `is_combat_unit()` — Check if this is a combat unit (can attack).
   - `is_structure()` — Check if this is a structure (cannot move).
+  - `symbol()` — Return the unit's FEN letter — uppercase for North, lowercase for South.
+  - `from_symbol(symbol)` — Build the unit a FEN letter names; the letter's case carries the owner.
   - `get_effective_attack(board)` — Get effective attack value, considering online/offline status.
   - `get_effective_defense(board)` — Get effective defense value, considering online/offline status.
   - `get_effective_range(board)` — Get effective range value, considering online/offline status.
@@ -408,6 +420,21 @@ Conformance tests run each option under both readings; docs/rules.md section 9 d
   - `dislodged_offline_unit_destroyed` — A dislodged unit that cannot retreat is destroyed (default True).
   - `option_names()` — Return the names of every option, in a stable order.
   - `describe()` — Return a human-readable description of every option and its default.
+
+## src/pykrieg/squares.py
+
+The square — the canonical addressing of the board's 500 squares.
+Module functions convert between square indexes, (row, col) tuples and spreadsheet names ('11F').
+Board APIs accept all three forms (IntoSquare) and coerce at the boundary.
+
+- `square(row, col)` — Build the Square at a (row, col) coordinate.
+- `square_row(square)` — Return the row of a square given in any accepted form.
+- `square_col(square)` — Return the column of a square given in any accepted form.
+- `square_name(square)` — Render a square as its spreadsheet name: column number, then row letter.
+- `parse_square(name)` — Parse a spreadsheet name ('11F') into a Square; the row letter ignores case.
+- `square_distance(a, b)` — Return the Chebyshev distance between two squares — the range fire and movement measure.
+- `square_mirror(square)` — Mirror a square across the midline, swapping North and South territory.
+- `coerce_square(value)` — Coerce any accepted square form — Square, (row, col) tuple or spreadsheet name — to a Square.
 
 ## src/pykrieg/turn.py
 
