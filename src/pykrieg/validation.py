@@ -3,7 +3,7 @@ describe_rejection() turns a reason into the message a player reads; IllegalActi
 The board's *_rejection() methods and the console refusals speak in these terms.
 """
 
-from enum import Enum
+from enum import Enum, IntFlag, auto
 from typing import Dict, Optional
 
 
@@ -86,3 +86,19 @@ class IllegalActionError(ValueError):
         if message is None:
             message = f"Cannot {action}: {describe_rejection(reason)}"
         super().__init__(message)
+
+
+class Status(IntFlag):
+    """Position validity flags; ``board.status()`` reports what is wrong instead of raising.
+
+    A valid position carries no flags (``status == Status.VALID``).
+
+    >>> int(Status.VALID)
+    0
+    """
+
+    VALID = 0
+    UNIT_ON_MOUNTAIN = auto()
+    ARSENAL_WITHOUT_OWNER = auto()
+    INCONSISTENT_RETREAT = auto()
+

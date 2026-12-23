@@ -112,9 +112,11 @@ from .turn import (
     turn_rejection,
     validate_turn_action,
 )
-from .validation import IllegalActionError, RejectionReason, describe_rejection
+from .validation import IllegalActionError, RejectionReason, Status, describe_rejection
 from .victory import (
     GameState,
+    Outcome,
+    Termination,
     VictoryCondition,
     VictoryResult,
     check_network_collapse,
@@ -182,6 +184,7 @@ __all__ = [
     # Typed rejections
     'RejectionReason',
     'IllegalActionError',
+    'Status',
     'describe_rejection',
     'turn_rejection',
     # The classic board
@@ -205,6 +208,8 @@ __all__ = [
     'GameState',
     'VictoryCondition',
     'VictoryResult',
+    'Termination',
+    'Outcome',
     'check_total_annihilation',
     'check_network_collapse',
     'check_victory_conditions',

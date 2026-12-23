@@ -128,13 +128,27 @@ class TestMove:
         assert Move.parse_notation('11F11G') == Move('11F', '11G')
 
     def test_parse_errors(self):
-        for bad in ('11F', '11F 11G 12H', '', 'ZZ 11F'):
+        for bad in ('11F 11G 12H', '', 'ZZ 11F', '11F11G12H'):
             with pytest.raises(ValueError):
                 Move.parse_notation(bad)
 
-    def test_null_move_rejected(self):
-        with pytest.raises(ValueError):
-            Move('11F', '11F')
+    def test_attack_form_constructs(self):
+        # The attack form names one square; a same-square MOVE is refused by
+        # the board's movement validation, not by the value type.
+        attack = Move('11F', '11F')
+        assert attack.is_attack
+        assert attack.target_square == 135
+
+    def test_attack_factory(self):
+        attack = Move.attack('11G')
+        assert attack.is_attack
+        assert attack.target_square == 160
+        assert attack == Move(160, 160)
+        assert attack.notation() == '11G'
+
+    def test_parse_single_name_is_attack(self):
+        assert Move.parse_notation('11G').is_attack
+        assert Move.parse_notation('1A').is_attack
 
     def test_frozen(self):
         move = Move('11F', '11G')
@@ -212,3 +226,42 @@ class TestPackageExports:
         for name in exported:
             assert name in pykrieg.__all__
             assert getattr(pykrieg, name) is not None
+
+
+class TestOutcome:
+    def test_result_scores(self):
+        from pykrieg import Outcome, Termination
+
+        assert Outcome(Termination.ANNIHILATION, 'NORTH').result() == '1-0'
+        assert Outcome(Termination.ARSENALS_CAPTURED, 'SOUTH').result() == '0-1'
+        assert Outcome(None, None).result() == '1/2-1/2'
+
+    def test_frozen(self):
+        import dataclasses
+
+        from pykrieg import Outcome, Termination
+
+        outcome = Outcome(Termination.NETWORK_COLLAPSE, 'NORTH')
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            outcome.winner = 'SOUTH'
+
+    def test_termination_members(self):
+        from pykrieg import Termination
+
+        for name in ('ARSENALS_CAPTURED', 'NETWORK_COLLAPSE', 'ANNIHILATION', 'SURRENDER'):
+            assert Termination[name].value == name
+
+
+class TestStatus:
+    def test_valid_is_zero(self):
+        from pykrieg import Status
+
+        assert int(Status.VALID) == 0
+        assert Status.VALID == 0
+
+    def test_flags_combine(self):
+        from pykrieg import Status
+
+        flags = Status.UNIT_ON_MOUNTAIN | Status.INCONSISTENT_RETREAT
+        assert Status.UNIT_ON_MOUNTAIN in flags
+        assert Status.ARSENAL_WITHOUT_OWNER not in flags

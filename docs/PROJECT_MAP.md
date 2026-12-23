@@ -271,8 +271,11 @@ Immutable, hashable and totally ordered; notation() renders '11F 11G', the proto
 Board.push() consumes moves; parsers build them with Move.parse_notation().
 
 - **class Move** — One action on the board: a from-square and a to-square, each in any accepted square form.
-  - `notation()` — Render the move as 'from to' spreadsheet names, the API notation.
-  - `parse_notation(text)` — Parse '11F 11G' (or the protocol's compact '11F11G') into a Move.
+  - `attack(target)` — Build the attack form — a move that names one square as its target.
+  - `is_attack` — True when this is the attack form — from and to name the same square.
+  - `target_square` — Return the square an attack names; meaningful only in the attack form.
+  - `notation()` — Render the move; the attack form names its single square, a move renders 'from to'.
+  - `parse_notation(text)` — Parse '11F 11G', the protocol's compact '11F11G', or a lone square (the attack form).
 
 ## src/pykrieg/pieces.py
 
@@ -512,6 +515,7 @@ The board's *_rejection() methods and the console refusals speak in these terms.
 
 - **class RejectionReason** — Why an action was rejected.
 - **class IllegalActionError** — Raised by a mutator whose action the rules reject.
+- **class Status** — Position validity flags; ``board.status()`` reports what is wrong instead of raising.
 - `describe_rejection(reason)` — Return a human-readable sentence for a rejection reason.
 
 ## src/pykrieg/victory.py
@@ -523,6 +527,9 @@ Board consults it after each accepted action; console and protocol report its ve
 - **class GameState** — Game state representing win/lose/draw conditions.
 - **class VictoryCondition** — Specific victory condition that was triggered.
 - **class VictoryResult** — Result of victory condition check.
+- **class Termination** — Why a game ended, in the vocabulary a frontend reports.
+- **class Outcome** — How a game ended: the termination and the winner (None on a draw).
+  - `result()` — Return the traditional score string for the outcome.
 - `check_total_annihilation(board, player)` — Check if player has been totally annihilated (no units remaining).
 - `check_network_collapse(board, player)` — Check if player's network has collapsed.
 - `check_victory_conditions(board)` — Check all victory conditions and return game state.
