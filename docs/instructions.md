@@ -29,10 +29,12 @@ make check
 One verb, one gate (AGENTS.md §3): the engine suite with doctests, the
 console demo's suite, ruff, mypy, the wheel audit (`scripts/check_packaging.py`
 — no console in the engine wheel, no engine vendored in the console wheel),
-the PROJECT_MAP audit and the short self-play smoke — the `check` target in
-the `Makefile` runs them in that order. CI (`.github/workflows/ci.yml`) runs
-the same gate on 3.11–3.15, plus a demo job that installs both distributions
-and runs `python -m pykrieg_console`.
+the PROJECT_MAP audit, the API-docs audit (`scripts/gen_api_docs.py --check`
+— docs/api.rst is generated from the curated `__all__`) and the short
+self-play smoke — the `check` target in the `Makefile` runs them in that
+order. CI (`.github/workflows/ci.yml`) runs the same gate on 3.11–3.15, plus
+a demo job that installs both distributions and runs `python -m
+pykrieg_console`.
 
 ## Repo-specific laws
 

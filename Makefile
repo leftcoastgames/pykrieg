@@ -12,6 +12,7 @@ check:
 	python -m mypy src/ console/src/
 	python scripts/check_packaging.py
 	python scripts/projectmap.py --check
+	python scripts/gen_api_docs.py --check
 	python scripts/random_selfplay.py --games 2 --turns 30
 
 map:
