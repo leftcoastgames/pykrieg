@@ -583,3 +583,32 @@ class TestHelpExamples:
         example = command.args["error"].split("Use: ")[1]
 
         assert parse_command(example).command_type is CommandType.MOVE
+
+
+class TestSurrenderCommand:
+    """The surrender command survives parse and validate in any phase."""
+
+    def test_parse_surrender(self):
+        """Surrender parses to the surrender command."""
+        result = parse_command("surrender")
+
+        assert result.command_type is CommandType.SURRENDER
+
+    def test_validate_surrender_in_movement_phase(self):
+        """Surrender validates while moving."""
+        board = Board()
+
+        is_valid, error = validate_command(board, parse_command("surrender"))
+
+        assert is_valid is True
+        assert error is None
+
+    def test_validate_surrender_in_battle_phase(self):
+        """Surrender validates mid-battle too."""
+        board = Board()
+        board.switch_to_battle_phase()
+
+        is_valid, error = validate_command(board, parse_command("surrender"))
+
+        assert is_valid is True
+        assert error is None

@@ -462,6 +462,8 @@ def validate_command(board: Board, command: Command) -> Tuple[bool, Optional[str
         return True, None
     elif command.command_type == CommandType.SET_UNDO_LIMIT:
         return True, None
+    elif command.command_type == CommandType.SURRENDER:
+        return True, None
     else:
         return False, "Invalid command"
 
