@@ -238,6 +238,22 @@ Board round-trips through it; KFEN embeds the same string as its board_info.
 - `_coordinate(board, text, what)` — Parse a spreadsheet coordinate that must lie on the board.
 - `_arsenal_owner(token)` — Return the owner written by an arsenal letter ('A' North, 'a' South).
 
+## src/pykrieg/game.py
+
+The game record — a KFEN document read the way chess.pgn reads a game file.
+Game wraps the document with headers, the mainline of moves and the board of the final position.
+read_game and write_game carry records between boards and files; the document stays one call away.
+
+- **class Game** — A game record over a KFEN document — the headers, the mainline and the final position.
+  - `from_board(board, metadata)` — Record a live board — its position, its history and its rules — as a game.
+  - `document` — Return the wrapped KFEN document.
+  - `headers` — Return the record's metadata — names, dates, players, event and result.
+  - `mainline()` — Iterate the moves that were played, oldest first.
+  - `board()` — Return the board of the game's final position, history and rules included.
+  - `result()` — Return the recorded result — 'ONGOING', 'NORTH_WINS', 'SOUTH_WINS' or 'DRAW'.
+- `read_game(source)` — Read a game record from a path or an open file.
+- `write_game(destination, game)` — Write a game record to a path or an open file.
+
 ## src/pykrieg/kfen.py
 
 The KFEN reader and writer — JSON game records with board, history, options and metadata.

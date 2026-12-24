@@ -2,6 +2,32 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-24 — phase 3.3: the formats and the game record land (3-formats-game)
+
+- The board gains the format methods: `fen()`/`set_fen()`/`from_fen()` and
+  `kfen()`/`set_kfen()`/`from_kfen()`. A FEN names a position — `set_fen`
+  keeps the rule options the table carries and resets the history. A KFEN
+  names a game — `set_kfen` takes the rule options and the history from
+  the document, wholesale.
+- `kfen.py` factors its write and read halves into public string forms:
+  `build_kfen_document(board, metadata)`, `kfen_dumps(document)` and
+  `kfen_loads(text)`; `write_kfen`/`read_kfen` become thin file wrappers
+  over them. The files written are byte-identical (the existing KFEN
+  battery guards it, and the new suite pins file-vs-string agreement).
+- `pykrieg.game` is new: `Game` over a KFEN document — `headers` (the
+  metadata as a plain dict), `mainline()` (the moves that were played,
+  attacks in the attack form), `board()` (the final position via the
+  reconstruction), `result()`, `from_board()` — with `read_game`/
+  `write_game` carrying records between paths and open files, chess.pgn
+  style.
+- The ten `KFEN*` dataclasses leave the top-level namespace, per the
+  roadmap's clean break. Nothing imported them from there — the console
+  and every test already speak to `pykrieg.kfen` directly — so the
+  extraction breaks nothing; they remain importable from `pykrieg.kfen`.
+  The document functions stay top-level until the 3.5 curation.
+- The map lists 34 modules. New suites: `tests/test_formats.py` and
+  `tests/test_game.py`.
+
 ## 2026-12-23 — phase 3.2: the python-chess surface lands (3-board-api)
 
 - `Board.push(move)` plays either form: a movement-form `Move` moves a unit

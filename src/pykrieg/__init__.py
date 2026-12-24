@@ -12,6 +12,7 @@ from . import (
     combat,
     constants,
     fen,
+    game,
     kfen,
     layout,
     movement,
@@ -38,18 +39,9 @@ from .combat import (
 )
 from .fen import Fen
 
-# KFEN exports
+# The game record API
+from .game import Game, read_game, write_game
 from .kfen import (
-    KFENAttack,
-    KFENBoardInfo,
-    KFENDocument,
-    KFENGameState,
-    KFENMetadata,
-    KFENMove,
-    KFENPhaseChange,
-    KFENTurn,
-    KFENTurnEnd,
-    KFENUndoRedo,
     convert_fen_to_kfen,
     export_kfen_to_fen,
     read_kfen,
@@ -129,6 +121,7 @@ __all__ = [
     'combat',
     'constants',
     'fen',
+    'game',
     'kfen',
     'layout',
     'moves',
@@ -141,6 +134,9 @@ __all__ = [
     'victory',
     'Board',
     'Fen',
+    'Game',
+    'read_game',
+    'write_game',
     'Move',
     'Square',
     'SQUARES',
@@ -213,17 +209,7 @@ __all__ = [
     'check_total_annihilation',
     'check_network_collapse',
     'check_victory_conditions',
-    # KFEN exports
-    'KFENMetadata',
-    'KFENBoardInfo',
-    'KFENGameState',
-    'KFENMove',
-    'KFENPhaseChange',
-    'KFENAttack',
-    'KFENTurnEnd',
-    'KFENTurn',
-    'KFENUndoRedo',
-    'KFENDocument',
+    # KFEN document functions
     'write_kfen',
     'read_kfen',
     'validate_history',
