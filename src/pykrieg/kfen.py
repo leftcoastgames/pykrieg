@@ -142,23 +142,16 @@ class KFENDocument:
 # KFEN Serialization (Writer)
 # =====================================================================
 
-def write_kfen(board: 'Board', filename: str, metadata: Optional[KFENMetadata] = None) -> None:
-    """Write board state and turn history to KFEN file.
+def build_kfen_document(board: 'Board', metadata: Optional[KFENMetadata] = None) -> KFENDocument:
+    """Build the KFEN document for a board's position and history.
 
     Args:
         board: The Board object to serialize
-        filename: Path to output KFEN file
-        metadata: Optional metadata for the game record
+        metadata: Optional metadata for the game record; its save date
+            refreshes and its result follows the board's state
 
-    Example:
-        >>> import os, tempfile
-        >>> from pykrieg import Board
-        >>> board = Board()
-        >>> metadata = KFENMetadata(game_name="Tournament Final")
-        >>> folder = tempfile.mkdtemp()
-        >>> write_kfen(board, os.path.join(folder, "game_123.kfen"), metadata)
-        >>> os.path.exists(os.path.join(folder, "game_123.kfen"))
-        True
+    Returns:
+        KFENDocument object
     """
     from . import fen
 
@@ -213,7 +206,7 @@ def write_kfen(board: 'Board', filename: str, metadata: Optional[KFENMetadata] =
     )
 
     # Create document
-    document = KFENDocument(
+    return KFENDocument(
         kfen_version="1.0",
         metadata=metadata,
         board_info=board_info,
@@ -223,16 +216,28 @@ def write_kfen(board: 'Board', filename: str, metadata: Optional[KFENMetadata] =
         rules=board.ruleset.to_dict()
     )
 
-    # Serialize to JSON with pretty formatting
-    json_data = _document_to_dict(document)
 
-    # Note: FEN string is written as a single line (JSON doesn't allow
-    # raw newlines in strings). For readability, users can use
-    # a JSON pretty-printer, but the FEN itself must be one line.
+def write_kfen(board: 'Board', filename: str, metadata: Optional[KFENMetadata] = None) -> None:
+    """Write board state and turn history to KFEN file.
 
-    # Write to file
+    Args:
+        board: The Board object to serialize
+        filename: Path to output KFEN file
+        metadata: Optional metadata for the game record
+
+    Example:
+        >>> import os, tempfile
+        >>> from pykrieg import Board
+        >>> board = Board()
+        >>> metadata = KFENMetadata(game_name="Tournament Final")
+        >>> folder = tempfile.mkdtemp()
+        >>> write_kfen(board, os.path.join(folder, "game_123.kfen"), metadata)
+        >>> os.path.exists(os.path.join(folder, "game_123.kfen"))
+        True
+    """
+    document = build_kfen_document(board, metadata)
     with open(filename, 'w') as f:
-        json.dump(json_data, f, indent=2)
+        f.write(kfen_dumps(document))
 
 
 def _extract_turn_history(board: 'Board') -> List[KFENTurn]:
@@ -491,6 +496,33 @@ def read_kfen(filename: str) -> KFENDocument:
         json_data = json.load(f)
 
     return _dict_to_document(json_data)
+
+
+def kfen_dumps(document: KFENDocument) -> str:
+    """Serialize a KFEN document to its JSON text.
+
+    Args:
+        document: The KFENDocument to serialize
+
+    Returns:
+        The JSON text of the document
+    """
+    return json.dumps(_document_to_dict(document), indent=2)
+
+
+def kfen_loads(text: str) -> KFENDocument:
+    """Parse the JSON text of a KFEN document.
+
+    Args:
+        text: The JSON text of a KFEN document
+
+    Returns:
+        KFENDocument object
+
+    Raises:
+        ValueError: If the text is not a valid KFEN document
+    """
+    return _dict_to_document(json.loads(text))
 
 
 def _dict_to_document(data: Dict[str, Any]) -> KFENDocument:

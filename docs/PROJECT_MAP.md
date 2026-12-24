@@ -171,6 +171,13 @@ Rule modules read it; the console, the protocol and the save formats all seriali
   - `copy()` — Return an independent deep copy of the board and its history.
   - `transform(function)` — Remap every square through function, in place — units, terrain and arsenals travel.
   - `mirror()` — Swap North and South in place: squares flip across the midline, owners swap.
+  - `fen()` — Return the FEN string of the position and its turn state.
+  - `set_fen(fen_string)` — Replace the board's state with the position a FEN string describes.
+  - `from_fen(fen_string, ruleset)` — Build a board from a FEN string.
+  - `kfen()` — Return the KFEN document of the position and its history, as JSON text.
+  - `set_kfen(kfen_text)` — Replace the board's state with the game a KFEN document describes.
+  - `from_kfen(kfen_text)` — Build a board from the JSON text of a KFEN document.
+  - `_adopt(other)` — Take over another board's state wholesale; its objects are shareable.
 - `_is_relay_type(unit_type)` — Check whether a unit type is a communications unit.
 
 ## src/pykrieg/combat.py
@@ -248,10 +255,13 @@ Console save/load and the self-play round-trip check both run through it.
 - **class KFENUndoRedo** — Undo/redo state for KFEN.
 - **class KFENDocument** — Complete KFEN document.
 - `_default_timestamp()` — Generate default timestamp for KFEN metadata.
+- `build_kfen_document(board, metadata)` — Build the KFEN document for a board's position and history.
 - `write_kfen(board, filename, metadata)` — Write board state and turn history to KFEN file.
 - `_extract_turn_history(board)` — Extract turn history from board's undo/redo manager.
 - `_document_to_dict(document)` — Convert KFENDocument to dictionary for JSON serialization.
 - `read_kfen(filename)` — Read KFEN file and return KFENDocument.
+- `kfen_dumps(document)` — Serialize a KFEN document to its JSON text.
+- `kfen_loads(text)` — Parse the JSON text of a KFEN document.
 - `_dict_to_document(data)` — Convert dictionary to KFENDocument.
 - `_validate_game_state(document)` — Validate game state fields in KFEN document.
 - `validate_history(document)` — Validate turn history in KFEN document.
