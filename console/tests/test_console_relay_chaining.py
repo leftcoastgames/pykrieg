@@ -5,7 +5,7 @@ import tempfile
 
 from pykrieg.board import Board
 from pykrieg.constants import PLAYER_NORTH, UNIT_INFANTRY, UNIT_RELAY
-from pykrieg.fen import Fen
+from pykrieg.fen import board_to_fen, fen_to_board
 from pykrieg_console.game import ConsoleGame
 
 
@@ -23,7 +23,7 @@ def test_console_game_relay_chaining_via_fen():
     board.create_and_place_unit(5, 20, UNIT_INFANTRY, PLAYER_NORTH)
 
     # Convert to FEN
-    fen_string = Fen.board_to_fen(board)
+    fen_string = board_to_fen(board)
 
     # Write to temporary file
     with tempfile.NamedTemporaryFile(mode='w', suffix='.fen', delete=False) as f:
@@ -31,8 +31,8 @@ def test_console_game_relay_chaining_via_fen():
         temp_fen_path = f.name
 
     try:
-        # Load FEN using Fen.fen_to_board (what ConsoleGame does)
-        loaded_board = Fen.fen_to_board(fen_string)
+        # Load FEN using fen_to_board (what ConsoleGame does)
+        loaded_board = fen_to_board(fen_string)
 
         # Enable networks (what ConsoleGame._load_default_position does)
         loaded_board.enable_networks()

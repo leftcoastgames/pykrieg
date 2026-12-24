@@ -521,7 +521,7 @@ class TestKFENFileIO(unittest.TestCase):
         # Create a FEN file
         board = BoardClass()
         board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
-        fen_string = Fen.board_to_fen(board)
+        fen_string = board_to_fen(board)
 
         fen_file = os.path.join(self.temp_dir, "test.fen")
         with open(fen_file, 'w') as f:
@@ -553,7 +553,7 @@ class TestKFENFileIO(unittest.TestCase):
 
         # Verify FEN file exists and can be loaded
         self.assertTrue(os.path.exists(fen_file))
-        loaded_board = Fen.fen_to_board(fen_string=open(fen_file).read())
+        loaded_board = fen_to_board(fen_string=open(fen_file).read())
         self.assertIsNotNone(loaded_board)
 
     def test_invalid_kfen_file(self):

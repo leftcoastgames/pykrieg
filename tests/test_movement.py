@@ -1,7 +1,5 @@
 """Test suite for movement system (patch 0.1.2)."""
 
-import warnings
-
 import pytest
 
 from pykrieg import Board, create_piece
@@ -633,55 +631,6 @@ class TestAllUnitTypesParametrized:
 
         moves = generate_moves(board, 10, 12)
         assert len(moves) == 24  # Cavalry always has 24 moves from center
-
-
-class TestDeprecatedMethods:
-    """Test deprecated methods still work but warn."""
-
-    def test_get_piece_deprecation_warning(self):
-        """Test get_piece shows deprecation warning."""
-        board = Board()
-        board.create_and_place_unit(10, 12, "INFANTRY", "NORTH")
-
-        with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter("always")
-            board.get_piece(10, 12)
-
-            # Should have raised DeprecationWarning
-            assert len(w) == 1
-            assert issubclass(w[0].category, DeprecationWarning)
-            assert "get_piece() is deprecated" in str(w[0].message)
-
-    def test_set_piece_deprecation_warning(self):
-        """Test set_piece shows deprecation warning."""
-        board = Board()
-
-        unit = create_piece("INFANTRY", "NORTH")
-
-        with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter("always")
-            board.set_piece(10, 12, unit)
-
-            # Should have raised DeprecationWarning
-            assert len(w) == 1
-            assert issubclass(w[0].category, DeprecationWarning)
-            assert "set_piece() is deprecated" in str(w[0].message)
-
-    def test_deprecated_methods_still_functional(self):
-        """Test deprecated methods still work correctly."""
-        board = Board()
-
-        from pykrieg.pieces import Infantry
-        unit = Infantry("NORTH")
-
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # Suppress warnings
-
-            board.set_piece(10, 12, unit)
-            retrieved = board.get_piece(10, 12)
-
-            assert retrieved == unit
-            assert retrieved.unit_type == "INFANTRY"
 
 
 class TestRegression:

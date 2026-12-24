@@ -14,7 +14,7 @@ class TestFenSerialization:
     def test_empty_board_to_fen(self):
         """Test converting empty board to FEN."""
         board = Board()
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
 
         # Should have 20 rows of 25 underscores each
         parts = fen.split('/')
@@ -28,25 +28,25 @@ class TestFenSerialization:
     def test_empty_board_fen_roundtrip(self):
         """Test empty board FEN roundtrip."""
         board1 = Board()
-        fen = Fen.board_to_fen(board1)
-        board2 = Fen.fen_to_board(fen)
+        fen = board_to_fen(board1)
+        board2 = fen_to_board(fen)
 
         # Verify boards are identical
         assert board1.turn == board2.turn
         for row in range(board1.rows):
             for col in range(board1.cols):
-                assert board1.get_piece(row, col) == board2.get_piece(row, col)
+                assert board1.get_unit(row, col) == board2.get_unit(row, col)
 
     def test_board_with_pieces_to_fen(self):
         """Test converting board with pieces to FEN."""
         board = Board()
 
         # Add some pieces
-        board.set_piece(0, 0, {'type': 'INFANTRY', 'owner': 'NORTH'})
-        board.set_piece(5, 10, {'type': 'CAVALRY', 'owner': 'NORTH'})
-        board.set_piece(15, 20, {'type': 'INFANTRY', 'owner': 'SOUTH'})
+        board.create_and_place_unit(0, 0, 'INFANTRY', 'NORTH')
+        board.create_and_place_unit(5, 10, 'CAVALRY', 'NORTH')
+        board.create_and_place_unit(15, 20, 'INFANTRY', 'SOUTH')
 
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
 
         # Verify FEN contains correct symbols
         assert 'I' in fen  # North infantry (uppercase)
@@ -70,18 +70,18 @@ class TestFenSerialization:
         ]
 
         for row, col, piece_type, owner in pieces:
-            board1.set_piece(row, col, {'type': piece_type, 'owner': owner})
+            board1.place_unit(row, col, {'type': piece_type, 'owner': owner})
 
         # Add arsenals as terrain
         board1.set_arsenal(6, 15, 'NORTH')
         board1.set_arsenal(13, 9, 'SOUTH')
 
-        fen = Fen.board_to_fen(board1)
-        board2 = Fen.fen_to_board(fen)
+        fen = board_to_fen(board1)
+        board2 = fen_to_board(fen)
 
         # Verify all pieces preserved
         for row, col, piece_type, owner in pieces:
-            piece = board2.get_piece(row, col)
+            piece = board2.get_unit(row, col)
             assert piece is not None
             assert piece.unit_type == piece_type
             assert piece.owner == owner
@@ -90,30 +90,30 @@ class TestFenSerialization:
         """Test turn information in FEN."""
         # North's turn
         board1 = Board()
-        fen1 = Fen.board_to_fen(board1)
+        fen1 = board_to_fen(board1)
         assert '/N/' in fen1
 
         # South's turn
         board2 = Board()
         board2._turn = 'SOUTH'
-        fen2 = Fen.board_to_fen(board2)
+        fen2 = board_to_fen(board2)
         assert '/S/' in fen2
 
         # Verify turn preserved
-        board3 = Fen.fen_to_board(fen2)
+        board3 = fen_to_board(fen2)
         assert board3.turn == 'SOUTH'
 
     def test_invalid_fen_wrong_parts(self):
         """Test invalid FEN strings with wrong number of parts."""
         with pytest.raises(ValueError):
-            Fen.fen_to_board("abc/def")
+            fen_to_board("abc/def")
 
     def test_invalid_fen_bad_turn(self):
         """Test invalid FEN with bad turn character."""
         # Create valid FEN but with bad turn
         empty_rows = '/'.join(['_' * 25] * 20)
         with pytest.raises(ValueError):
-            Fen.fen_to_board(f"{empty_rows}/X/M/[]")
+            fen_to_board(f"{empty_rows}/X/M/[]")
 
     def test_invalid_fen_wrong_row_length(self):
         """Test invalid FEN with wrong row length."""
@@ -121,7 +121,7 @@ class TestFenSerialization:
         rows = ['_' * 24 if i == 0 else '_' * 25 for i in range(20)]
         short_fen = '/'.join(rows) + "/N/M/[]"
         with pytest.raises(ValueError):
-            Fen.fen_to_board(short_fen)
+            fen_to_board(short_fen)
 
     def test_invalid_fen_bad_piece_symbol(self):
         """Test invalid FEN with bad piece symbol."""
@@ -130,15 +130,15 @@ class TestFenSerialization:
         rows[5] = 'Z' + '_' * 24  # Z is not a valid piece symbol
         bad_fen = '/'.join(rows) + "/N/M/[]"
         with pytest.raises(ValueError):
-            Fen.fen_to_board(bad_fen)
+            fen_to_board(bad_fen)
 
     def test_fen_non_string_input(self):
         """Test FEN with non-string input."""
         with pytest.raises(TypeError):
-            Fen.fen_to_board(123)
+            fen_to_board(123)
 
         with pytest.raises(TypeError):
-            Fen.fen_to_board(None)
+            fen_to_board(None)
 
     def test_fen_all_piece_types(self):
         """Test FEN handles all piece types."""
@@ -150,32 +150,32 @@ class TestFenSerialization:
 
         col = 0
         for piece_type in pieces_north:
-            board1.set_piece(0, col, {'type': piece_type, 'owner': 'NORTH'})
+            board1.place_unit(0, col, {'type': piece_type, 'owner': 'NORTH'})
             col += 1
 
         col = 0
         for piece_type in pieces_south:
-            board1.set_piece(19, col, {'type': piece_type, 'owner': 'SOUTH'})
+            board1.place_unit(19, col, {'type': piece_type, 'owner': 'SOUTH'})
             col += 1
 
         # Add arsenals as terrain
         board1.set_arsenal(0, 6, 'NORTH')
         board1.set_arsenal(19, 6, 'SOUTH')
 
-        fen = Fen.board_to_fen(board1)
-        board2 = Fen.fen_to_board(fen)
+        fen = board_to_fen(board1)
+        board2 = fen_to_board(fen)
 
         # Verify all pieces preserved
         col = 0
         for piece_type in pieces_north:
-            piece = board2.get_piece(0, col)
+            piece = board2.get_unit(0, col)
             assert piece.unit_type == piece_type
             assert piece.owner == 'NORTH'
             col += 1
 
         col = 0
         for piece_type in pieces_south:
-            piece = board2.get_piece(19, col)
+            piece = board2.get_unit(19, col)
             assert piece.unit_type == piece_type
             assert piece.owner == 'SOUTH'
             col += 1
@@ -199,19 +199,19 @@ class TestFenSerialization:
         ]
 
         for row, col, piece_type, owner in positions:
-            board1.set_piece(row, col, {'type': piece_type, 'owner': owner})
+            board1.place_unit(row, col, {'type': piece_type, 'owner': owner})
 
         # Do multiple roundtrips
-        board2 = Fen.fen_to_board(Fen.board_to_fen(board1))
-        board3 = Fen.fen_to_board(Fen.board_to_fen(board2))
-        board4 = Fen.fen_to_board(Fen.board_to_fen(board3))
+        board2 = fen_to_board(board_to_fen(board1))
+        board3 = fen_to_board(board_to_fen(board2))
+        board4 = fen_to_board(board_to_fen(board3))
 
         # Verify all boards are identical
         for row, col, piece_type, owner in positions:
-            board1.get_piece(row, col)
-            piece2 = board2.get_piece(row, col)
-            piece3 = board3.get_piece(row, col)
-            piece4 = board4.get_piece(row, col)
+            board1.get_unit(row, col)
+            piece2 = board2.get_unit(row, col)
+            piece3 = board3.get_unit(row, col)
+            piece4 = board4.get_unit(row, col)
 
             # After FEN roundtrip, all pieces should be Unit objects
             assert piece2.unit_type == piece_type
@@ -222,7 +222,7 @@ class TestFenSerialization:
     def test_fen_phase_and_actions(self):
         """Test FEN includes phase and actions fields."""
         board = Board()
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
 
         parts = fen.split('/')
         # parts[20] is turn, parts[21] is phase ('M'), parts[22] is actions ('[]')
@@ -235,19 +235,21 @@ class TestFenSerialization:
 
     def test_fen_piece_symbols(self):
         """Test piece symbol mapping is correct."""
-        assert Fen.PIECE_SYMBOLS['INFANTRY'] == 'I'
-        assert Fen.PIECE_SYMBOLS['CAVALRY'] == 'C'
-        assert Fen.PIECE_SYMBOLS['CANNON'] == 'K'
-        assert Fen.PIECE_SYMBOLS['RELAY'] == 'R'
-        assert Fen.PIECE_SYMBOLS['SWIFT_CANNON'] == 'W'
-        assert Fen.PIECE_SYMBOLS['SWIFT_RELAY'] == 'X'
+        from pykrieg.constants import FEN_SYMBOLS, SYMBOL_TO_UNIT
 
-        assert Fen.SYMBOL_TO_PIECE['I'] == 'INFANTRY'
-        assert Fen.SYMBOL_TO_PIECE['C'] == 'CAVALRY'
-        assert Fen.SYMBOL_TO_PIECE['K'] == 'CANNON'
-        assert Fen.SYMBOL_TO_PIECE['R'] == 'RELAY'
-        assert Fen.SYMBOL_TO_PIECE['W'] == 'SWIFT_CANNON'
-        assert Fen.SYMBOL_TO_PIECE['X'] == 'SWIFT_RELAY'
+        assert FEN_SYMBOLS['INFANTRY'] == 'I'
+        assert FEN_SYMBOLS['CAVALRY'] == 'C'
+        assert FEN_SYMBOLS['CANNON'] == 'K'
+        assert FEN_SYMBOLS['RELAY'] == 'R'
+        assert FEN_SYMBOLS['SWIFT_CANNON'] == 'W'
+        assert FEN_SYMBOLS['SWIFT_RELAY'] == 'X'
+
+        assert SYMBOL_TO_UNIT['I'] == 'INFANTRY'
+        assert SYMBOL_TO_UNIT['C'] == 'CAVALRY'
+        assert SYMBOL_TO_UNIT['K'] == 'CANNON'
+        assert SYMBOL_TO_UNIT['R'] == 'RELAY'
+        assert SYMBOL_TO_UNIT['W'] == 'SWIFT_CANNON'
+        assert SYMBOL_TO_UNIT['X'] == 'SWIFT_RELAY'
 
     def test_fen_extra_delimiters(self):
         """Test FEN with too many delimiters raises error."""
@@ -256,7 +258,7 @@ class TestFenSerialization:
         # Add extra delimiter after board data
         extra_delim_fen = '/'.join(rows) + "/N/M/[]/extra"
         with pytest.raises(ValueError):
-            Fen.fen_to_board(extra_delim_fen)
+            fen_to_board(extra_delim_fen)
 
     def test_fen_missing_delimiters(self):
         """Test FEN with too few delimiters raises error."""
@@ -264,35 +266,35 @@ class TestFenSerialization:
         rows = ['_' * 25] * 19  # Only 19 rows instead of 20
         missing_delim_fen = '/'.join(rows) + "/N/M"
         with pytest.raises(ValueError):
-            Fen.fen_to_board(missing_delim_fen)
+            fen_to_board(missing_delim_fen)
 
     def test_fen_whitespace_handling(self):
         """Test FEN with leading/trailing whitespace."""
         board = Board()
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
 
         # FEN with leading/trailing whitespace should still work after stripping
-        board2 = Fen.fen_to_board(fen.strip())
+        board2 = fen_to_board(fen.strip())
         assert board2.turn == board.turn
 
         # FEN with extra whitespace in the string should fail
         # (because split will create extra parts or invalid row data)
         with pytest.raises(ValueError):
-            Fen.fen_to_board("  " + fen + "  ")
+            fen_to_board("  " + fen + "  ")
 
     def test_fen_lowercase_and_uppercase_pieces(self):
         """Test FEN correctly handles both uppercase (North) and lowercase (South) pieces."""
         board1 = Board()
 
         # Add North pieces (uppercase in FEN)
-        board1.set_piece(0, 0, {'type': 'INFANTRY', 'owner': 'NORTH'})
-        board1.set_piece(0, 1, {'type': 'CAVALRY', 'owner': 'NORTH'})
+        board1.create_and_place_unit(0, 0, 'INFANTRY', 'NORTH')
+        board1.create_and_place_unit(0, 1, 'CAVALRY', 'NORTH')
 
         # Add South pieces (lowercase in FEN)
-        board1.set_piece(19, 0, {'type': 'INFANTRY', 'owner': 'SOUTH'})
-        board1.set_piece(19, 1, {'type': 'CAVALRY', 'owner': 'SOUTH'})
+        board1.create_and_place_unit(19, 0, 'INFANTRY', 'SOUTH')
+        board1.create_and_place_unit(19, 1, 'CAVALRY', 'SOUTH')
 
-        fen = Fen.board_to_fen(board1)
+        fen = board_to_fen(board1)
 
         # Verify uppercase and lowercase in FEN
         assert 'I' in fen  # North infantry
@@ -301,11 +303,11 @@ class TestFenSerialization:
         assert 'c' in fen  # South cavalry
 
         # Deserialize and verify
-        board2 = Fen.fen_to_board(fen)
-        piece_00 = board2.get_piece(0, 0)
-        piece_01 = board2.get_piece(0, 1)
-        piece_190 = board2.get_piece(19, 0)
-        piece_191 = board2.get_piece(19, 1)
+        board2 = fen_to_board(fen)
+        piece_00 = board2.get_unit(0, 0)
+        piece_01 = board2.get_unit(0, 1)
+        piece_190 = board2.get_unit(19, 0)
+        piece_191 = board2.get_unit(19, 1)
 
         assert piece_00.unit_type == 'INFANTRY'
         assert piece_00.owner == 'NORTH'
@@ -319,7 +321,7 @@ class TestFenSerialization:
     def test_fen_all_squares_empty(self):
         """Test FEN with all squares empty."""
         board = Board()
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
 
         # Count underscores
         underscore_count = fen.count('_')
@@ -335,17 +337,17 @@ class TestFenSerialization:
 
         # Add a dict-style piece (common pattern for backward compatibility)
         dict_piece = {'type': 'INFANTRY', 'owner': 'NORTH'}
-        board.set_piece(0, 0, dict_piece)
+        board.place_unit(0, 0, dict_piece)
 
         # Should serialize successfully
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
 
         # Verify it appears in FEN
         assert 'I' in fen  # Infantry symbol
 
         # Verify roundtrip works
-        board2 = Fen.fen_to_board(fen)
-        retrieved = board2.get_piece(0, 0)
+        board2 = fen_to_board(fen)
+        retrieved = board2.get_unit(0, 0)
         assert retrieved.unit_type == 'INFANTRY'
         assert retrieved.owner == 'NORTH'
 
@@ -359,8 +361,8 @@ class TestFenSerialization:
                 self.name = "invalid"
 
         invalid_piece = InvalidPiece()
-        board.set_piece(0, 0, invalid_piece)
+        board.place_unit(0, 0, invalid_piece)
 
         # Should raise ValueError when trying to serialize
         with pytest.raises(ValueError, match="Piece has no unit_type attribute"):
-            Fen.board_to_fen(board)
+            board_to_fen(board)

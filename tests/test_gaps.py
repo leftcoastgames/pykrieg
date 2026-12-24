@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from pykrieg import Board
+from pykrieg import Board, create_piece
 from pykrieg.fen import board_to_fen, fen_to_board
 
 
@@ -26,22 +26,22 @@ class TestStressTests:
             for col in range(board1.cols):
                 owner = 'NORTH' if row < board1.territory_boundary else 'SOUTH'
                 piece_type = unit_types[(row + col) % len(unit_types)]
-                board1.set_piece(row, col, {'type': piece_type, 'owner': owner})
+                board1.place_unit(row, col, {'type': piece_type, 'owner': owner})
                 piece_count += 1
 
         assert piece_count == 500, f"Expected 500 pieces, got {piece_count}"
 
         # Serialize
-        fen = Fen.board_to_fen(board1)
+        fen = board_to_fen(board1)
 
         # Deserialize
-        board2 = Fen.fen_to_board(fen)
+        board2 = fen_to_board(fen)
 
         # Verify all pieces match (board1 has dicts, board2 has Unit objects)
         for row in range(board1.rows):
             for col in range(board1.cols):
-                piece1 = board1.get_piece(row, col)
-                piece2 = board2.get_piece(row, col)
+                piece1 = board1.get_unit(row, col)
+                piece2 = board2.get_unit(row, col)
                 # Compare by type and owner since piece1 is dict and piece2 is Unit
                 if isinstance(piece1, dict):
                     assert piece2.unit_type == piece1['type'], f"Mismatch at ({row}, {col})"
@@ -52,13 +52,13 @@ class TestStressTests:
     def test_multiple_rapid_serializations(self):
         """Test 100 rapid serialization/deserialization cycles."""
         board = Board()
-        board.set_piece(5, 10, {'type': 'CAVALRY', 'owner': 'NORTH'})
+        board.create_and_place_unit(5, 10, 'CAVALRY', 'NORTH')
 
         # Perform 100 roundtrips
         for _i in range(100):
-            fen = Fen.board_to_fen(board)
-            board = Fen.fen_to_board(fen)
-            piece = board.get_piece(5, 10)
+            fen = board_to_fen(board)
+            board = fen_to_board(fen)
+            piece = board.get_unit(5, 10)
             assert piece.unit_type == 'CAVALRY'
             assert piece.owner == 'NORTH'
 
@@ -86,18 +86,18 @@ class TestStressTests:
             for col in range(board.cols):
                 owner = 'NORTH' if row < board.territory_boundary else 'SOUTH'
                 piece_type = unit_types[(row * board.cols + col) % len(unit_types)]
-                board.set_piece(row, col, {'type': piece_type, 'owner': owner})
+                board.place_unit(row, col, {'type': piece_type, 'owner': owner})
 
         # Serialize and deserialize
-        fen = Fen.board_to_fen(board)
-        board2 = Fen.fen_to_board(fen)
+        fen = board_to_fen(board)
+        board2 = fen_to_board(fen)
 
         # Verify pattern preserved
         for row in range(board.rows):
             for col in range(board.cols):
                 expected_type = unit_types[(row * board.cols + col) % len(unit_types)]
                 expected_owner = 'NORTH' if row < board.territory_boundary else 'SOUTH'
-                piece = board2.get_piece(row, col)
+                piece = board2.get_unit(row, col)
                 assert piece.unit_type == expected_type
                 assert piece.owner == expected_owner
 
@@ -105,52 +105,26 @@ class TestStressTests:
 class TestComprehensiveErrorPaths:
     """Comprehensive error path testing for all public methods."""
 
-    def test_get_piece_all_invalid_coordinates(self):
-        """Test get_piece with all types of invalid coordinates."""
+    def test_place_unit_all_invalid_coordinates(self):
+        """Test place_unit with all types of invalid coordinates."""
         board = Board()
+        unit = create_piece('INFANTRY', 'NORTH')
 
         # Boundary values
         with pytest.raises(ValueError):
-            board.get_piece(-1, 0)
+            board.place_unit(-1, 0, unit)
         with pytest.raises(ValueError):
-            board.get_piece(20, 0)
+            board.place_unit(20, 0, unit)
         with pytest.raises(ValueError):
-            board.get_piece(0, -1)
+            board.place_unit(0, -1, unit)
         with pytest.raises(ValueError):
-            board.get_piece(0, 25)
+            board.place_unit(0, 25, unit)
 
         # Far out of bounds
         with pytest.raises(ValueError):
-            board.get_piece(-100, -100)
+            board.place_unit(-100, -100, unit)
         with pytest.raises(ValueError):
-            board.get_piece(1000, 1000)
-
-        # Mixed valid/invalid
-        with pytest.raises(ValueError):
-            board.get_piece(5, 25)  # Valid row, invalid col
-        with pytest.raises(ValueError):
-            board.get_piece(20, 5)  # Invalid row, valid col
-
-    def test_set_piece_all_invalid_coordinates(self):
-        """Test set_piece with all types of invalid coordinates."""
-        board = Board()
-        piece = {'type': 'INFANTRY', 'owner': 'NORTH'}
-
-        # Boundary values
-        with pytest.raises(ValueError):
-            board.set_piece(-1, 0, piece)
-        with pytest.raises(ValueError):
-            board.set_piece(20, 0, piece)
-        with pytest.raises(ValueError):
-            board.set_piece(0, -1, piece)
-        with pytest.raises(ValueError):
-            board.set_piece(0, 25, piece)
-
-        # Far out of bounds
-        with pytest.raises(ValueError):
-            board.set_piece(-100, -100, piece)
-        with pytest.raises(ValueError):
-            board.set_piece(1000, 1000, piece)
+            board.place_unit(1000, 1000, unit)
 
     def test_clear_square_all_invalid_coordinates(self):
         """Test clear_square with all types of invalid coordinates."""
@@ -214,99 +188,23 @@ class TestComprehensiveErrorPaths:
         with pytest.raises(ValueError):
             board.is_south_territory(0, 25)
 
-    def test_non_dict_piece_values(self):
-        """Test board methods with non-dict piece values."""
-        board = Board()
-
-        # set_piece should accept non-dict (0.1.0 doesn't validate)
-        board.set_piece(5, 10, "string_piece")
-        assert board.get_piece(5, 10) == "string_piece"
-
-        board.set_piece(5, 11, 123)
-        assert board.get_piece(5, 11) == 123
-
-        board.set_piece(5, 12, None)
-        assert board.get_piece(5, 12) is None
-
-        board.set_piece(5, 13, ["list", "piece"])
-        assert board.get_piece(5, 13) == ["list", "piece"]
-
-
-class TestPieceStructureValidation:
-    """Tests for piece structure validation (or lack thereof in 0.1.0)."""
-
-    def test_invalid_piece_types_accepted(self):
-        """Test that invalid piece types are accepted (0.1.0 design decision).
-
-        Note: Piece validation is deferred to 0.1.2 when unit class system
-        is implemented. For 0.1.0, any dict with 'type' and 'owner' keys
-        is accepted without validation.
-        """
-        board = Board()
-
-        # Invalid piece types should be accepted
-        invalid_types = ['DRAGON', 'UNICORN', 'WIZARD', 'KNIGHT', 'BISHOP']
-        for invalid_type in invalid_types:
-            board.set_piece(5, 10, {'type': invalid_type, 'owner': 'NORTH'})
-            piece = board.get_piece(5, 10)
-            # get_piece returns the stored dict for invalid types
-            if isinstance(piece, dict):
-                assert piece['type'] == invalid_type, f"Invalid type {invalid_type} should be accepted"
-            else:
-                assert piece.unit_type == invalid_type, f"Invalid type {invalid_type} should be accepted"
-
-    def test_invalid_owners_accepted(self):
-        """Test that invalid owners are accepted (0.1.0 design decision)."""
-        board = Board()
-
-        # Invalid owners should be accepted
-        invalid_owners = ['EAST', 'WEST', 'NEUTRAL', '195620352A', '195620352B']
-        for invalid_owner in invalid_owners:
-            board.set_piece(5, 10, {'type': 'INFANTRY', 'owner': invalid_owner})
-            piece = board.get_piece(5, 10)
-            # get_piece returns the stored dict for invalid owners
-            if isinstance(piece, dict):
-                assert piece['owner'] == invalid_owner, f"Invalid owner {invalid_owner} should be accepted"
-            else:
-                assert piece.owner == invalid_owner, f"Invalid owner {invalid_owner} should be accepted"
-
-    def test_piece_with_extra_keys_accepted(self):
-        """Test that pieces with extra keys are accepted."""
-        board = Board()
-
-        # Piece with extra attributes should be accepted
-        piece_with_extra = {
-            'type': 'INFANTRY',
-            'owner': 'NORTH',
-            'extra_field': 'value',
-            'another_field': 123,
-            'nested': {'deep': 'value'}
-        }
-
-        board.set_piece(5, 10, piece_with_extra)
-        retrieved = board.get_piece(5, 10)
-        assert retrieved == piece_with_extra
-
     def test_fen_roundtrip_with_invalid_pieces(self):
-        """Test FEN roundtrip fails with invalid piece types.
+        """Test placement refuses invalid piece types before any FEN write.
 
-        Note: FEN will fail during deserialization if piece type
-        is not in SYMBOL_TO_PIECE mapping. This is expected behavior.
+        The clean break makes units real: an unknown unit type is refused
+        at placement, so it can never reach the FEN writer.
         """
         board = Board()
 
         # Valid piece type works fine
-        board.set_piece(0, 0, {'type': 'INFANTRY', 'owner': 'NORTH'})
-        fen = Fen.board_to_fen(board)
-        board2 = Fen.fen_to_board(fen)
-        assert board2.get_piece(0, 0).unit_type == 'INFANTRY'
+        board.create_and_place_unit(0, 0, 'INFANTRY', 'NORTH')
+        fen = board_to_fen(board)
+        board2 = fen_to_board(fen)
+        assert board2.get_unit(0, 0).unit_type == 'INFANTRY'
 
-        # Invalid piece type causes FEN to fail
-        board.set_piece(0, 1, {'type': 'DRAGON', 'owner': 'NORTH'})
-
-        # This should raise KeyError because 'DRAGON' is not in PIECE_SYMBOLS
-        with pytest.raises(KeyError, match="DRAGON"):
-            Fen.board_to_fen(board)
+        # Invalid piece type is refused at placement
+        with pytest.raises(ValueError):
+            board.create_and_place_unit(0, 1, 'DRAGON', 'NORTH')
 
 
 class TestKFENSpecCompliance:
@@ -315,7 +213,7 @@ class TestKFENSpecCompliance:
     def test_fen_structure_23_parts(self):
         """Test FEN has exactly 25 parts (20 rows + 5 metadata with turn state)."""
         board = Board()
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
         parts = fen.split('/')
 
         assert len(parts) == 25, f"Expected 25 parts, got {len(parts)}"
@@ -339,18 +237,18 @@ class TestKFENSpecCompliance:
 
         # North's turn
         board._turn = 'NORTH'
-        fen_n = Fen.board_to_fen(board)
+        fen_n = board_to_fen(board)
         assert '/N/' in fen_n
 
         # South's turn
         board._turn = 'SOUTH'
-        fen_s = Fen.board_to_fen(board)
+        fen_s = board_to_fen(board)
         assert '/S/' in fen_s
 
     def test_fen_phase_field(self):
         """Test FEN phase field is 'M' (Movement) for 0.1.0."""
         board = Board()
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
         parts = fen.split('/')
 
         # Phase is at index 21 (0-indexed)
@@ -359,7 +257,7 @@ class TestKFENSpecCompliance:
     def test_fen_actions_field(self):
         """Test FEN actions field is '[]' for 0.1.0."""
         board = Board()
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
         parts = fen.split('/')
 
         # Actions is at index 22 (0-indexed)
@@ -375,10 +273,10 @@ class TestKFENSpecCompliance:
         col = 0
         for unit_type in constants.ALL_UNIT_TYPES:
             symbol = constants.FEN_SYMBOLS[unit_type]
-            board.set_piece(0, col, {'type': unit_type, 'owner': 'NORTH'})
+            board.place_unit(0, col, {'type': unit_type, 'owner': 'NORTH'})
 
             # Get FEN and verify symbol
-            fen = Fen.board_to_fen(board)
+            fen = board_to_fen(board)
             assert symbol in fen, f"Symbol {symbol} for {unit_type} not in FEN"
 
             col += 1
@@ -388,7 +286,7 @@ class TestKFENSpecCompliance:
     def test_fen_empty_square_symbol(self):
         """Test FEN uses '_' for empty squares."""
         board = Board()
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
 
         # Count underscores in board data
         parts = fen.split('/')
@@ -412,11 +310,11 @@ class TestPerformanceSanityChecks:
             for col in range(board.cols):
                 owner = 'NORTH' if row < board.territory_boundary else 'SOUTH'
                 piece_type = unit_types[(row + col) % len(unit_types)]
-                board.set_piece(row, col, {'type': piece_type, 'owner': owner})
+                board.place_unit(row, col, {'type': piece_type, 'owner': owner})
 
         # Measure serialization time
         start = time.time()
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
         serialize_time = time.time() - start
 
         # Should complete in <1 second
@@ -424,7 +322,7 @@ class TestPerformanceSanityChecks:
 
         # Measure deserialization time
         start = time.time()
-        Fen.fen_to_board(fen)
+        fen_to_board(fen)
         deserialize_time = time.time() - start
 
         # Should complete in <1 second
@@ -451,12 +349,12 @@ class TestPerformanceSanityChecks:
     def test_100_serialization_roundtrips_performance(self):
         """Test 100 serialization roundtrips complete in <3 seconds."""
         board = Board()
-        board.set_piece(5, 10, {'type': 'CAVALRY', 'owner': 'NORTH'})
+        board.create_and_place_unit(5, 10, 'CAVALRY', 'NORTH')
 
         start = time.time()
         for _ in range(100):
-            fen = Fen.board_to_fen(board)
-            board = Fen.fen_to_board(fen)
+            fen = board_to_fen(board)
+            board = fen_to_board(fen)
         total_time = time.time() - start
 
         # A sanity ceiling, not a benchmark: the gate runs under coverage
@@ -473,13 +371,13 @@ class TestPerformanceSanityChecks:
         for i in range(100):
             row = i // 25
             col = i % 25
-            board.get_piece(row, col)
+            board.get_unit(row, col)
 
         # 100 set operations
         for i in range(100):
             row = i // 25
             col = i % 25
-            board.set_piece(row, col, {'type': 'INFANTRY', 'owner': 'NORTH'})
+            board.create_and_place_unit(row, col, 'INFANTRY', 'NORTH')
 
         # 100 clear operations
         for i in range(100):
@@ -518,15 +416,12 @@ class TestDocumentationBuildVerification:
         assert pykrieg.constants.__doc__ is not None, "constants module missing docstring"
 
         assert Board.__doc__ is not None, "Board class missing docstring"
-        assert Fen.__doc__ is not None, "Fen class missing docstring"
 
     def test_public_apis_have_docstrings(self):
         """Test all public Board and Fen methods have docstrings."""
         # Board methods
         assert Board.__init__.__doc__ is not None, "Board.__init__ missing docstring"
         assert Board.is_valid_square.__doc__ is not None, "is_valid_square missing docstring"
-        assert Board.get_piece.__doc__ is not None, "get_piece missing docstring"
-        assert Board.set_piece.__doc__ is not None, "set_piece missing docstring"
         assert Board.clear_square.__doc__ is not None, "clear_square missing docstring"
         assert Board.get_territory.__doc__ is not None, "get_territory missing docstring"
 
@@ -537,5 +432,5 @@ class TestDocumentationBuildVerification:
         assert Board.index_to_tuple.__doc__ is not None, "index_to_tuple missing docstring"
 
         # Fen methods
-        assert Fen.board_to_fen.__doc__ is not None, "board_to_fen missing docstring"
-        assert Fen.fen_to_board.__doc__ is not None, "fen_to_board missing docstring"
+        assert board_to_fen.__doc__ is not None, "board_to_fen missing docstring"
+        assert fen_to_board.__doc__ is not None, "fen_to_board missing docstring"

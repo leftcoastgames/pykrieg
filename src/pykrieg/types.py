@@ -5,7 +5,6 @@ Signatures and mypy read these; constants.py holds the values they name.
 
 from typing import List, Optional, Tuple
 
-
 # Type aliases for common coordinate and board representations
 Coordinate = Tuple[int, int]
 CoordinateString = str

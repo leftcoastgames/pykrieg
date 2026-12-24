@@ -2,6 +2,43 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-24 — phase 3.5: the clean break lands (3-clean-break)
+
+- **Removed:** `Board.get_piece`/`Board.set_piece` (deprecated 0.1.2, "removed
+  in 0.4.0" — the warnings said so themselves). Nothing in the engine, the
+  console or the game record called them; five test files and one console
+  test migrated to `get_unit`/`place_unit`/`create_and_place_unit`.
+- **Removed:** the dict-shaped pieces — `types.Piece` (a TypedDict with no
+  importers) and the 0.1.0-era tests that cemented accepting dicts, strings
+  and integers as pieces (`TestPieceStructureValidation`, `test_non_dict_piece_values`
+  in test_gaps.py). Units are real; `place_unit` stores a Unit, full stop.
+- **Removed:** the `Fen` static class. Its two methods are module functions
+  now — `pykrieg.fen.board_to_fen(board, include_turn_state=True)` and
+  `pykrieg.fen.fen_to_board(string, ruleset=None)` — with `board.fen()`/
+  `set_fen()`/`from_fen()` as the primary surface. The console's FEN
+  save/load migrated (`board.fen()` / `Board.from_fen`), as did ten test
+  files. The class's format essay already lives in docs/kfen-specification.md.
+- **`__all__` curated to the engine vocabulary:** the fifteen package names,
+  the board vocabulary (`Board`, `Move`, `LegalMoveGenerator`, the Square
+  family), the units and `create_piece`, `RuleSet`, the classic-board data
+  and constructors, the refusals (`RejectionReason`, `IllegalActionError`,
+  `Status`, `describe_rejection`), the end-of-game pair (`Outcome`,
+  `Termination`) and the game record (`Game`, `read_game`, `write_game`).
+  Out of `__all__` but still importable from their modules: the movement,
+  combat, turn and victory function layers, `GameState`/`VictoryCondition`/
+  `VictoryResult` (superseded by `Outcome`), the KFEN document functions,
+  `CombatOutcome`, `RuleOption` and `RULE_OPTIONS`. Deliberate re-exports
+  are marked with the redundant-alias form, per ruff.
+- `RULE_OPTIONS` also left the top-level namespace (the curated-out legacy
+  spelling; `pykrieg.ruleset.OPTIONS` remains).
+- Migration tooling note: the ~250-site test migration ran as a scripted
+  pass, per the owner's scope clarification for the no-heredocs rule
+  (standards#89) — repeated similar edits are the scripted case. The manual
+  tail that followed: the doc-assertion tests, the dict-acceptance tests and
+  the deprecation-warning tests above.
+- New suite `tests/test_clean_break.py` pins the retired names retired and
+  the curated `__all__` exact.
+
 ## 2026-12-24 — phase 3.4: the typed protocol lands (3-protocol)
 
 - `pykrieg.protocol` speaks in typed objects now: fourteen frozen command

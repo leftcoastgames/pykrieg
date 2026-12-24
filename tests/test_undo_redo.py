@@ -974,7 +974,7 @@ class TestSaveLoadClearsHistory:
         import os
         import tempfile
 
-        from pykrieg.fen import Fen
+        from pykrieg.fen import board_to_fen
 
         board = Board()
         # Make some moves
@@ -987,7 +987,7 @@ class TestSaveLoadClearsHistory:
         # Save to file
         with tempfile.NamedTemporaryFile(mode='w', suffix='.fen', delete=False) as f:
             save_file = f.name
-            fen = Fen.board_to_fen(board)
+            fen = board_to_fen(board)
             f.write(fen)
 
         # Clear history manually (simulating what game.py does)
@@ -1005,7 +1005,7 @@ class TestSaveLoadClearsHistory:
         import os
         import tempfile
 
-        from pykrieg.fen import Fen
+        from pykrieg.fen import board_to_fen, fen_to_board
 
         board = Board()
         # Make some moves on board
@@ -1018,14 +1018,14 @@ class TestSaveLoadClearsHistory:
         # Save to file
         with tempfile.NamedTemporaryFile(mode='w', suffix='.fen', delete=False) as f:
             save_file = f.name
-            fen = Fen.board_to_fen(board)
+            fen = board_to_fen(board)
             f.write(fen)
 
         # Load from file
         with open(save_file) as f:
             loaded_fen = f.read()
 
-        new_board = Fen.fen_to_board(loaded_fen)
+        new_board = fen_to_board(loaded_fen)
 
         # Clear history manually (simulating what game.py does)
         new_board._undo_redo_manager.clear()

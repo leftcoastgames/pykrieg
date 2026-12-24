@@ -15,8 +15,8 @@ import pytest
 
 import pykrieg_console
 from pykrieg import create_default_game
-from pykrieg.fen import board_to_fen, fen_to_board
 from pykrieg.constants import PLAYER_NORTH, PLAYER_SOUTH
+from pykrieg.fen import board_to_fen
 from pykrieg_console.debug_log import LOGGER_NAME, cache_directory, enable_debug_log
 from pykrieg_console.game import ConsoleGame
 
@@ -89,7 +89,7 @@ class TestOpeningPosition:
         game = ConsoleGame(display_mode="compatibility")
 
         expected = create_default_game()
-        assert Fen.board_to_fen(game.board) == Fen.board_to_fen(expected)
+        assert board_to_fen(game.board) == board_to_fen(expected)
         assert game.board.ruleset == expected.ruleset
         assert game.board.turn == PLAYER_NORTH and game.board.turn_number == 1
         # Networks are on (the engine's default leaves them off): the classic
