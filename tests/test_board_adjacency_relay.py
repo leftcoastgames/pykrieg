@@ -7,10 +7,11 @@ from pykrieg.board import Board
 class TestAdjacencyRelayPropagation:
     """Tests for enabling/disabling Step 4 (adjacency-based relay propagation)."""
 
-    def test_default_value_is_true(self):
-        """Test that default value enables Step 4."""
+    def test_default_value_is_false(self):
+        """The adjacency-relay rule is a named variant, off by default."""
         board = Board()
-        assert board.get_adjacency_relay_propagation() is True
+        assert board.get_adjacency_relay_propagation() is False
+        assert Board(enable_adjacency_relay_propagation=True).get_adjacency_relay_propagation() is True
 
     def test_constructor_sets_true_by_default(self):
         """Test constructor sets True when not specified."""

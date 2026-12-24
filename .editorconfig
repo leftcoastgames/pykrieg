@@ -6,14 +6,41 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+[*.{yml,yaml,md,json,toml}]
+indent_style = space
+indent_size = 2
+
 [*.py]
 indent_style = space
 indent_size = 4
 
-[*.{md,yml,yaml,toml,cfg,ini,rst}]
+[*.{ts,js}]
 indent_style = space
 indent_size = 2
+
+[*.gd]
+indent_style = tab
+indent_size = 4
+
+[*.rs]
+indent_style = space
+indent_size = 4
 
 [*.sh]
 indent_style = tab
 indent_size = 4
+
+[Makefile]
+indent_style = tab
+
+[*.{ts,js,mjs,cjs,mts,cts}]
+indent_style = space
+indent_size = 2
+
+[*.html]
+indent_style = space
+indent_size = 2
+
+[*.css]
+indent_style = space
+indent_size = 2

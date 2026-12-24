@@ -4,7 +4,8 @@ Success criteria tests for Pykrieg 0.1.0.
 These tests verify the acceptance criteria defined in the implementation plan.
 """
 
-from pykrieg import Board, Fen
+from pykrieg import Board
+from pykrieg.fen import board_to_fen, fen_to_board
 
 
 def test_board_can_be_created_and_loaded():
@@ -31,7 +32,7 @@ def test_board_can_be_created_and_loaded():
             board1.create_and_place_unit(row, col, piece_type, owner)
 
     # Save to FEN
-    fen = Fen.board_to_fen(board1)
+    fen = board_to_fen(board1)
 
     # Verify FEN structure
     parts = fen.split('/')
@@ -39,7 +40,7 @@ def test_board_can_be_created_and_loaded():
     assert '/N/' in fen or '/S/' in fen  # Has turn info
 
     # Load from FEN
-    board2 = Fen.fen_to_board(fen)
+    board2 = fen_to_board(fen)
 
     # Verify all positions match
     for row, col, piece_type, owner in test_positions:
@@ -105,15 +106,15 @@ def test_all_core_data_structures_implemented():
     assert board.is_valid_square(0, 25) is False
 
     # Test FEN serialization
-    fen = Fen.board_to_fen(board)
-    board2 = Fen.fen_to_board(fen)
+    fen = board_to_fen(board)
+    board2 = fen_to_board(fen)
     assert board2.turn == board.turn
 
     # Test FEN with units
     board.create_and_place_unit(0, 0, 'CAVALRY', 'NORTH')
     board.create_and_place_unit(19, 24, 'CANNON', 'SOUTH')
-    fen = Fen.board_to_fen(board)
-    board3 = Fen.fen_to_board(fen)
+    fen = board_to_fen(board)
+    board3 = fen_to_board(fen)
 
     assert board3.get_unit(0, 0).unit_type == 'CAVALRY'
     assert board3.get_unit(19, 24).unit_type == 'CANNON'
@@ -153,9 +154,8 @@ def test_documentation_framework_functional():
     assert Board.tuple_to_index.__doc__ is not None, "tuple_to_index missing docstring"
     assert Board.index_to_tuple.__doc__ is not None, "index_to_tuple missing docstring"
 
-    assert Fen.__doc__ is not None, "Fen class missing docstring"
-    assert Fen.board_to_fen.__doc__ is not None, "board_to_fen missing docstring"
-    assert Fen.fen_to_board.__doc__ is not None, "fen_to_board missing docstring"
+    assert board_to_fen.__doc__ is not None, "board_to_fen missing docstring"
+    assert fen_to_board.__doc__ is not None, "fen_to_board missing docstring"
 
     # Verify module-level docstrings
     import pykrieg
@@ -243,7 +243,7 @@ def test_acceptance_criteria_fen_format():
     board1.create_and_place_unit(10, 12, 'CANNON', 'NORTH')
 
     # Serialize
-    fen = Fen.board_to_fen(board1)
+    fen = board_to_fen(board1)
 
     # Verify FEN contains expected symbols
     assert 'I' in fen, "Should contain North Infantry"
@@ -251,7 +251,7 @@ def test_acceptance_criteria_fen_format():
     assert 'K' in fen, "Should contain North Cannon"
 
     # Deserialize
-    board2 = Fen.fen_to_board(fen)
+    board2 = fen_to_board(fen)
 
     # Verify all units match (compare unit attributes)
     unit0 = board2.get_unit(0, 0)
@@ -293,8 +293,8 @@ def test_acceptance_criteria_all_unit_types():
     board.set_arsenal(19, 6, 'SOUTH')
 
     # Serialize and deserialize
-    fen = Fen.board_to_fen(board)
-    board2 = Fen.fen_to_board(fen)
+    fen = board_to_fen(board)
+    board2 = fen_to_board(fen)
 
     # Verify all unit types preserved
     for i, unit_type in enumerate(unit_types):

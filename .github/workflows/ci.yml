@@ -1,35 +1,50 @@
 name: CI
 
-# The release-branch gate (0.4.0's gate adds the projectmap + self-play steps).
+# The gate (modeled on the old gates.yml — hard gates, no continue-on-error).
+# Two distributions live in this repo: pykrieg (the engine) and the console
+# demo in console/. The check job runs make check over both; the demo job
+# installs them the way a user does and proves python -m pykrieg_console runs.
 
 on:
   push:
-    branches: [main]
+    branches: [main, "0.4.0"]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   check:
-    # the job reports as check (3.11)/check (3.12) — the required status-check context "check" matches the job name
-    runs-on: ubuntu-latest
+    name: check
+    runs-on: [self-hosted, linux, x64]
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - run: pip install -e ".[dev]" ruff mypy
-      - name: Tests
-        run: python -m pytest tests/ -p no:cacheprovider
-      # NOTE (release branch): --doctest-modules strictness arrives with the
-      # 0.4.0 branch — main's 0.3-era sources carry 12 failing doctests under
-      # it. The 1060-test suite above is this branch's gate.
-      - name: Lint and types
+      - run: pip install -e ".[dev]" -e ./console ruff mypy
+      - name: The gate (make check)
+        run: make check
+
+  demo:
+    name: demo (the console distribution)
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # The engine from source, the demo built from console/ as a wheel: the
+      # installed package is what runs, not the source tree.
+      - run: pip install -e . && pip install "./console[dev]"
+      - name: The entry points answer
         run: |
-          ruff check .
-          python -m mypy src/
+          python -m pykrieg_console --help
+          pykrieg-console --help
+      - name: The console test suite
+        run: cd console && python -m pytest -p no:cacheprovider --no-cov
 
   secrets:
     uses: leftcoastgames/standards/.github/workflows/secrets-scan.yml@main
