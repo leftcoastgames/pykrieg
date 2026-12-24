@@ -3285,3 +3285,89 @@ class Board:
             f'Board(turn={self._turn!r}, phase={self._current_phase!r}, '
             f'turn_number={self._turn_number})'
         )
+
+    # =====================================================================
+    # 0.4.0 phase 3.3: the format methods
+    # =====================================================================
+
+    def fen(self) -> str:
+        """Return the FEN string of the position and its turn state."""
+        from .fen import Fen
+        return Fen.board_to_fen(self)
+
+    def set_fen(self, fen_string: str) -> None:
+        """Replace the board's state with the position a FEN string describes.
+
+        The rule options the board already carries stay — a FEN string cannot
+        carry them. The move stack and the undo history reset: a FEN names a
+        position, not a game.
+
+        Args:
+            fen_string: The FEN string (the 25-part form; the older shorter
+                forms :meth:`Fen.fen_to_board` accepts are accepted here too)
+
+        Raises:
+            ValueError: If the string is not a FEN this board can take
+        """
+        parsed = self.from_fen(fen_string, ruleset=self._ruleset)
+        self._adopt(parsed)
+
+    @classmethod
+    def from_fen(cls, fen_string: str, ruleset: Optional[RuleSet] = None) -> 'Board':
+        """Build a board from a FEN string.
+
+        Args:
+            fen_string: The FEN string
+            ruleset: The rule options to play under; None takes the defaults
+
+        Returns:
+            A new Board
+
+        Raises:
+            ValueError: If the string is not a FEN this board can take
+        """
+        from .fen import Fen
+        return Fen.fen_to_board(fen_string, ruleset=ruleset)
+
+    def kfen(self) -> str:
+        """Return the KFEN document of the position and its history, as JSON text."""
+        from .kfen import build_kfen_document, kfen_dumps
+        return kfen_dumps(build_kfen_document(self))
+
+    def set_kfen(self, kfen_text: str) -> None:
+        """Replace the board's state with the game a KFEN document describes.
+
+        The document carries the rule options, so they travel with it, and
+        its history becomes the board's own — a KFEN names a game, not just
+        a position.
+
+        Args:
+            kfen_text: The JSON text of a KFEN document
+
+        Raises:
+            ValueError: If the text is not a KFEN document this board can take
+        """
+        parsed = self.from_kfen(kfen_text)
+        self._adopt(parsed)
+
+    @classmethod
+    def from_kfen(cls, kfen_text: str) -> 'Board':
+        """Build a board from the JSON text of a KFEN document.
+
+        Args:
+            kfen_text: The JSON text of a KFEN document
+
+        Returns:
+            A new Board, with the document's rules and history
+
+        Raises:
+            ValueError: If the text is not a KFEN document this board can take
+        """
+        from .kfen import kfen_loads, reconstruct_board_from_history
+        document = kfen_loads(kfen_text)
+        return reconstruct_board_from_history(document)
+
+    def _adopt(self, other: 'Board') -> None:
+        """Take over another board's state wholesale; its objects are shareable."""
+        self.__dict__.clear()
+        self.__dict__.update(other.__dict__)

@@ -171,6 +171,13 @@ Rule modules read it; the console, the protocol and the save formats all seriali
   - `copy()` — Return an independent deep copy of the board and its history.
   - `transform(function)` — Remap every square through function, in place — units, terrain and arsenals travel.
   - `mirror()` — Swap North and South in place: squares flip across the midline, owners swap.
+  - `fen()` — Return the FEN string of the position and its turn state.
+  - `set_fen(fen_string)` — Replace the board's state with the position a FEN string describes.
+  - `from_fen(fen_string, ruleset)` — Build a board from a FEN string.
+  - `kfen()` — Return the KFEN document of the position and its history, as JSON text.
+  - `set_kfen(kfen_text)` — Replace the board's state with the game a KFEN document describes.
+  - `from_kfen(kfen_text)` — Build a board from the JSON text of a KFEN document.
+  - `_adopt(other)` — Take over another board's state wholesale; its objects are shareable.
 - `_is_relay_type(unit_type)` — Check whether a unit type is a communications unit.
 
 ## src/pykrieg/combat.py
@@ -231,6 +238,22 @@ Board round-trips through it; KFEN embeds the same string as its board_info.
 - `_coordinate(board, text, what)` — Parse a spreadsheet coordinate that must lie on the board.
 - `_arsenal_owner(token)` — Return the owner written by an arsenal letter ('A' North, 'a' South).
 
+## src/pykrieg/game.py
+
+The game record — a KFEN document read the way chess.pgn reads a game file.
+Game wraps the document with headers, the mainline of moves and the board of the final position.
+read_game and write_game carry records between boards and files; the document stays one call away.
+
+- **class Game** — A game record over a KFEN document — the headers, the mainline and the final position.
+  - `from_board(board, metadata)` — Record a live board — its position, its history and its rules — as a game.
+  - `document` — Return the wrapped KFEN document.
+  - `headers` — Return the record's metadata — names, dates, players, event and result.
+  - `mainline()` — Iterate the moves that were played, oldest first.
+  - `board()` — Return the board of the game's final position, history and rules included.
+  - `result()` — Return the recorded result — 'ONGOING', 'NORTH_WINS', 'SOUTH_WINS' or 'DRAW'.
+- `read_game(source)` — Read a game record from a path or an open file.
+- `write_game(destination, game)` — Write a game record to a path or an open file.
+
 ## src/pykrieg/kfen.py
 
 The KFEN reader and writer — JSON game records with board, history, options and metadata.
@@ -248,10 +271,13 @@ Console save/load and the self-play round-trip check both run through it.
 - **class KFENUndoRedo** — Undo/redo state for KFEN.
 - **class KFENDocument** — Complete KFEN document.
 - `_default_timestamp()` — Generate default timestamp for KFEN metadata.
+- `build_kfen_document(board, metadata)` — Build the KFEN document for a board's position and history.
 - `write_kfen(board, filename, metadata)` — Write board state and turn history to KFEN file.
 - `_extract_turn_history(board)` — Extract turn history from board's undo/redo manager.
 - `_document_to_dict(document)` — Convert KFENDocument to dictionary for JSON serialization.
 - `read_kfen(filename)` — Read KFEN file and return KFENDocument.
+- `kfen_dumps(document)` — Serialize a KFEN document to its JSON text.
+- `kfen_loads(text)` — Parse the JSON text of a KFEN document.
 - `_dict_to_document(data)` — Convert dictionary to KFENDocument.
 - `_validate_game_state(document)` — Validate game state fields in KFEN document.
 - `validate_history(document)` — Validate turn history in KFEN document.
