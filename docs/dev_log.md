@@ -2,6 +2,28 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-24 — the version closes
+
+- `main` merged in (`1e581a3`): the flat-tree law wins on `AGENTS.md`/
+  `.clinerules`; every other conflicted file resolves to this branch's
+  layer — the curated API surface, the two-distribution packaging, the
+  full gate and the docs set.
+- `gen_api_docs.py` classifies type aliases by `inspect.isroutine`, not
+  `callable()` — typing aliases answer `callable()` on ≤3.13 and not on
+  3.14+ (`IntoSquare` flipped), so the matrix legs disagreed on
+  `docs/api.rst`. Regenerated: one directive changed (autofunction →
+  data, its correct form for an alias), and the output is byte-identical
+  on 3.13/3.14/3.15.
+- The branch lands on `main` as a merge commit, not a rebase: a
+  42-commit series with internal merge commits cannot replay across the
+  diverged standards layer, and the PR's CI runs on the merge tree —
+  protection judges exactly what lands. The rebase law stays for
+  feature PRs; the deviation is recorded here.
+- The tag `v0.4.0` cuts at merge; `release.yml` builds both wheels,
+  creates the GitHub Release and publishes to PyPI via trusted
+  publishing. The version then closes #2; #7 rode the branch
+  (`class: shipped` landed with c8db4ae).
+
 ## 2026-12-24 — phase 3.6/3.7: the docs land (3-docs)
 
 - `docs/api.rst` is generated now: `scripts/gen_api_docs.py` emits one
