@@ -5,7 +5,7 @@ Tests for FEN (Forsyth-Edwards Notation) serialization and deserialization.
 import pytest
 
 from pykrieg.board import Board
-from pykrieg.fen import Fen
+from pykrieg.fen import board_to_fen, fen_to_board
 
 
 class TestFenSerialization:

@@ -8,7 +8,6 @@ import os
 from typing import Optional, Tuple
 
 from pykrieg.board import Board
-from pykrieg.fen import Fen
 from pykrieg.layout import create_default_game
 
 from .debug_log import enable_debug_log
@@ -1101,7 +1100,7 @@ class ConsoleGame:
                 message = f"Game saved to {filename} (KFEN format)"
             else:
                 # Save as traditional FEN
-                fen = Fen.board_to_fen(self.board)
+                fen = self.board.fen()
 
                 with open(filename, 'w') as f:
                     f.write(fen)
@@ -1201,7 +1200,7 @@ class ConsoleGame:
                 with open(filename) as f:
                     fen = f.read()
 
-                self.board = Fen.fen_to_board(fen)
+                self.board = Board.from_fen(fen)
                 message = f"Game loaded from {filename} (FEN format)"
 
             # After loading, enable networks

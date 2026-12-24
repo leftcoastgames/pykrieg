@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 from pykrieg.board import Board as BoardClass
-from pykrieg.fen import Fen
+from pykrieg.fen import board_to_fen, fen_to_board
 from pykrieg.kfen import (
     KFENDocument,
     KFENMetadata,

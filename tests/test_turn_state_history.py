@@ -17,7 +17,7 @@ from pykrieg.constants import (
     UNIT_CAVALRY,
     UNIT_INFANTRY,
 )
-from pykrieg.fen import Fen
+from pykrieg.fen import board_to_fen, fen_to_board
 from pykrieg.kfen import read_kfen, reconstruct_board_from_history, write_kfen
 from pykrieg.ruleset import RuleSet
 from pykrieg.undo_redo import (

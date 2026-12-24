@@ -20,6 +20,7 @@ from . import (
     ruleset,
     squares,
     types,
+    turn,
     validation,
     victory,
 )
@@ -37,7 +38,6 @@ from .combat import (
     is_adjacent,
     resolve_combat,
 )
-from .fen import Fen
 
 # The game record API
 from .game import Game, read_game, write_game
@@ -69,7 +69,7 @@ from .movement import (
     get_movement_range,
     is_valid_move,
 )
-from .moves import Move
+from .moves import LegalMoveGenerator, Move
 from .pieces import (
     Cannon,
     Cavalry,
@@ -117,27 +117,10 @@ from .victory import (
 )
 
 __all__ = [
-    'board',
-    'combat',
-    'constants',
-    'fen',
-    'game',
-    'kfen',
-    'layout',
-    'moves',
-    'ruleset',
-    'squares',
-    'types',
-    'movement',
-    'turn',
-    'validation',
-    'victory',
+    # The board and its vocabulary
     'Board',
-    'Fen',
-    'Game',
-    'read_game',
-    'write_game',
     'Move',
+    'LegalMoveGenerator',
     'Square',
     'SQUARES',
     'IntoSquare',
@@ -149,6 +132,7 @@ __all__ = [
     'square_distance',
     'square_mirror',
     'coerce_square',
+    # Units
     'Unit',
     'Infantry',
     'Cavalry',
@@ -157,33 +141,10 @@ __all__ = [
     'SwiftCannon',
     'SwiftRelay',
     'create_piece',
-    'generate_moves',
-    'is_valid_move',
-    'execute_move',
-    'get_movement_range',
-    'can_move',
-    'CombatOutcome',
-    'calculate_attack_power',
-    'calculate_defense_power',
-    'calculate_combat',
-    'resolve_combat',
-    'execute_capture',
-    'can_attack',
-    'get_directions',
-    'get_line_units',
-    'is_adjacent',
-    'get_unit_terrain_bonus',
-    # Rule options
+    # Rules and the classic board
     'RuleSet',
-    'RuleOption',
-    'RULE_OPTIONS',
-    # Typed rejections
-    'RejectionReason',
-    'IllegalActionError',
-    'Status',
-    'describe_rejection',
-    'turn_rejection',
-    # The classic board
+    'create_classic_board',
+    'create_default_game',
     'CLASSIC_TERRAIN',
     'CLASSIC_ARSENALS',
     'CLASSIC_FORTRESSES',
@@ -191,29 +152,16 @@ __all__ = [
     'CLASSIC_MOUNTAINS',
     'DEFAULT_DEPLOYMENT',
     'classic_terrain_map',
-    'apply_classic_terrain',
-    'apply_default_deployment',
-    'create_classic_board',
-    'create_default_game',
-    'TurnState',
-    'TurnValidationError',
-    'get_turn_state',
-    'validate_turn_action',
-    'can_end_turn',
-    'get_turn_summary',
-    'GameState',
-    'VictoryCondition',
-    'VictoryResult',
-    'Termination',
+    # The turn law and its refusals
+    'RejectionReason',
+    'IllegalActionError',
+    'Status',
+    'describe_rejection',
+    # The game's end
     'Outcome',
-    'check_total_annihilation',
-    'check_network_collapse',
-    'check_victory_conditions',
-    # KFEN document functions
-    'write_kfen',
-    'read_kfen',
-    'validate_history',
-    'reconstruct_board_from_history',
-    'convert_fen_to_kfen',
-    'export_kfen_to_fen',
+    'Termination',
+    # The game record
+    'Game',
+    'read_game',
+    'write_game',
 ]

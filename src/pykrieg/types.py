@@ -3,24 +3,7 @@ Aliases only; no runtime behaviour of its own.
 Signatures and mypy read these; constants.py holds the values they name.
 """
 
-from typing import TYPE_CHECKING, List, Optional, Tuple, TypedDict
-
-if TYPE_CHECKING:
-    pass
-
-
-class Piece(TypedDict, total=False):
-    """Represents a piece on the board (for backward compatibility).
-
-    This is kept for backward compatibility with existing code.
-    New code should use Unit objects directly.
-
-    Attributes:
-        type: The unit type (e.g., 'INFANTRY', 'CAVALRY')
-        owner: The player who owns the piece ('NORTH' or 'SOUTH')
-    """
-    type: str
-    owner: str
+from typing import List, Optional, Tuple
 
 
 # Type aliases for common coordinate and board representations
@@ -33,4 +16,4 @@ Territory = str  # 'NORTH' or 'SOUTH'
 
 UnitType = str  # 'INFANTRY', 'CAVALRY', 'CANNON', 'ARSENAL', 'RELAY', 'SWIFT_CANNON', 'SWIFT_RELAY'
 
-BoardData = List[List[Optional[Piece]]]
+BoardData = List[List[Optional[object]]]

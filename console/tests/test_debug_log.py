@@ -14,7 +14,8 @@ from typing import Iterator, List
 import pytest
 
 import pykrieg_console
-from pykrieg import Fen, create_default_game
+from pykrieg import create_default_game
+from pykrieg.fen import board_to_fen, fen_to_board
 from pykrieg.constants import PLAYER_NORTH, PLAYER_SOUTH
 from pykrieg_console.debug_log import LOGGER_NAME, cache_directory, enable_debug_log
 from pykrieg_console.game import ConsoleGame

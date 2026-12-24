@@ -4,7 +4,8 @@ Success criteria tests for Pykrieg 0.1.0.
 These tests verify the acceptance criteria defined in the implementation plan.
 """
 
-from pykrieg import Board, Fen
+from pykrieg import Board
+from pykrieg.fen import board_to_fen, fen_to_board
 
 
 def test_board_can_be_created_and_loaded():

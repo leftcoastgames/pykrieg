@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from pykrieg import Board, Fen
+from pykrieg import Board
+from pykrieg.fen import board_to_fen, fen_to_board
 
 
 class TestStressTests:

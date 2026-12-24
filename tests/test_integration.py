@@ -2,7 +2,8 @@
 Integration tests for Pykrieg - testing complete workflows and scenarios.
 """
 
-from pykrieg import Board, Fen
+from pykrieg import Board
+from pykrieg.fen import board_to_fen, fen_to_board
 
 
 def test_full_board_serialization():
