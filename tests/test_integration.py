@@ -2,7 +2,8 @@
 Integration tests for Pykrieg - testing complete workflows and scenarios.
 """
 
-from pykrieg import Board, Fen
+from pykrieg import Board
+from pykrieg.fen import board_to_fen, fen_to_board
 
 
 def test_full_board_serialization():
@@ -20,10 +21,10 @@ def test_full_board_serialization():
             board1.create_and_place_unit(row, col, unit_type, owner)
 
     # Serialize
-    fen = Fen.board_to_fen(board1)
+    fen = board_to_fen(board1)
 
     # Deserialize
-    board2 = Fen.fen_to_board(fen)
+    board2 = fen_to_board(fen)
 
     # Verify all pieces match (compare unit_type and owner)
     for row in range(board1.rows):
@@ -73,8 +74,8 @@ def test_complex_scenario_with_turns():
     board1._turn = 'SOUTH'
 
     # Serialize and deserialize
-    fen = Fen.board_to_fen(board1)
-    board2 = Fen.fen_to_board(fen)
+    fen = board_to_fen(board1)
+    board2 = fen_to_board(fen)
 
     # Verify all pieces
     for row, col, piece_type, owner in pieces:
@@ -110,8 +111,8 @@ def test_territory_distribution():
         board.create_and_place_unit(row, col, 'INFANTRY', 'SOUTH')
 
     # Serialize and verify
-    fen = Fen.board_to_fen(board)
-    board2 = Fen.fen_to_board(fen)
+    fen = board_to_fen(board)
+    board2 = fen_to_board(fen)
 
     # Count pieces by owner
     north_count = 0
@@ -141,10 +142,10 @@ def test_multiple_serialization_roundtrips():
     board1.set_arsenal(15, 15, 'SOUTH')
 
     # Perform multiple roundtrips
-    board2 = Fen.fen_to_board(Fen.board_to_fen(board1))
-    board3 = Fen.fen_to_board(Fen.board_to_fen(board2))
-    board4 = Fen.fen_to_board(Fen.board_to_fen(board3))
-    board5 = Fen.fen_to_board(Fen.board_to_fen(board4))
+    board2 = fen_to_board(board_to_fen(board1))
+    board3 = fen_to_board(board_to_fen(board2))
+    board4 = fen_to_board(board_to_fen(board3))
+    board5 = fen_to_board(board_to_fen(board4))
 
     # Verify units
     assert board5.get_unit(0, 0).unit_type == 'INFANTRY'
@@ -164,14 +165,14 @@ def test_empty_board_operations():
             assert board.get_unit(row, col) is None
 
     # Serialize empty board
-    fen = Fen.board_to_fen(board)
+    fen = board_to_fen(board)
 
     # Should be all underscores
     assert 'I' not in fen  # No infantry
     assert 'i' not in fen  # No south infantry
 
     # Deserialize and verify
-    board2 = Fen.fen_to_board(fen)
+    board2 = fen_to_board(fen)
     for row in range(board2.rows):
         for col in range(board2.cols):
             assert board2.get_unit(row, col) is None
@@ -182,8 +183,8 @@ def test_board_with_single_piece():
     board1 = Board()
     board1.create_and_place_unit(10, 12, 'CAVALRY', 'SOUTH')
 
-    fen = Fen.board_to_fen(board1)
-    board2 = Fen.fen_to_board(fen)
+    fen = board_to_fen(board1)
+    board2 = fen_to_board(fen)
 
     # Verify single piece
     unit = board2.get_unit(10, 12)
@@ -231,18 +232,18 @@ def test_turn_integration():
     board1 = Board()
     board1._turn = 'SOUTH'
 
-    fen = Fen.board_to_fen(board1)
+    fen = board_to_fen(board1)
     assert '/S/' in fen
 
-    board2 = Fen.fen_to_board(fen)
+    board2 = fen_to_board(fen)
     assert board2.turn == 'SOUTH'
 
     # Change turn and re-serialize
     board2._turn = 'NORTH'
-    fen2 = Fen.board_to_fen(board2)
+    fen2 = board_to_fen(board2)
     assert '/N/' in fen2
 
-    board3 = Fen.fen_to_board(fen2)
+    board3 = fen_to_board(fen2)
     assert board3.turn == 'NORTH'
 
 
@@ -264,10 +265,10 @@ def test_all_unit_types_integration():
     board1.set_arsenal(19, 6, 'SOUTH')
 
     # Serialize
-    fen = Fen.board_to_fen(board1)
+    fen = board_to_fen(board1)
 
     # Deserialize
-    board2 = Fen.fen_to_board(fen)
+    board2 = fen_to_board(fen)
 
     # Verify all unit types
     col = 0

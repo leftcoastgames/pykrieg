@@ -667,7 +667,7 @@ class TestConsoleGameIntegration:
                 with patch('builtins.input', return_value=''):
                     game2._execute_load(load_command)
             except AttributeError:
-                # Expected - FEN loader uses deprecated set_piece() which returns dicts
+                # Expected - FEN loader uses deprecated place_unit() which returns dicts
                 # The test verifies save/load workflow works even with this limitation
                 pass
 

@@ -97,14 +97,14 @@ class TestPendingRetreats:
     def test_document_serialization_with_retreats(self):
         """Test full document serialization with pending retreats."""
         # Create document with pending retreats
-        from pykrieg.fen import Fen
+        from pykrieg.fen import board_to_fen
         from pykrieg.kfen import KFENBoardInfo, KFENMetadata
 
         board = Board()
         board.create_and_place_unit(2, 5, 'INFANTRY', 'NORTH')
         board.add_pending_retreat(2, 5)
 
-        fen_string = Fen.board_to_fen(board, include_turn_state=False)
+        fen_string = board_to_fen(board, include_turn_state=False)
 
         document = KFENDocument(
             metadata=KFENMetadata(game_name="Test"),

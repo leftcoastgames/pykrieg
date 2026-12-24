@@ -170,7 +170,7 @@ def build_kfen_document(board: 'Board', metadata: Optional[KFENMetadata] = None)
 
     # Extract board info (without redundant turn state - that's in game_state)
     # FEN is written as a single line (JSON doesn't allow raw newlines in strings)
-    fen_string = fen.Fen.board_to_fen(board, include_turn_state=False)
+    fen_string = fen.board_to_fen(board, include_turn_state=False)
 
     board_info = KFENBoardInfo(
         rows=board.rows,
@@ -839,7 +839,7 @@ def reconstruct_board_from_history(document: KFENDocument,
 
     # Load board from FEN
     from . import fen
-    board = fen.Fen.fen_to_board(document.board_info.fen, ruleset=ruleset)
+    board = fen.fen_to_board(document.board_info.fen, ruleset=ruleset)
 
     # Set game state
     board._turn = document.game_state.current_player
@@ -1066,10 +1066,11 @@ def convert_fen_to_kfen(fen_file: str, kfen_file: str,
 
     Example:
         >>> import os, tempfile
-        >>> from pykrieg import Board, Fen
+        >>> from pykrieg import Board
+        >>> from pykrieg.fen import board_to_fen
         >>> folder = tempfile.mkdtemp()
         >>> fen_file = os.path.join(folder, "old_save.fen")
-        >>> written = open(fen_file, "w").write(Fen.board_to_fen(Board()))
+        >>> written = open(fen_file, "w").write(board_to_fen(Board()))
         >>> convert_fen_to_kfen(fen_file, os.path.join(folder, "new_save.kfen"))
         >>> os.path.exists(os.path.join(folder, "new_save.kfen"))
         True
@@ -1081,7 +1082,7 @@ def convert_fen_to_kfen(fen_file: str, kfen_file: str,
         fen_string = f.read().strip()
 
     # Load board from FEN
-    board = fen.Fen.fen_to_board(fen_string)
+    board = fen.fen_to_board(fen_string)
 
     # Set created_date from file modification time if not provided
     if metadata is None:
@@ -1121,7 +1122,7 @@ def export_kfen_to_fen(kfen_file: str, fen_file: str) -> None:
     board = reconstruct_board_from_history(document)
 
     # Generate complete FEN with turn state
-    fen_string = fen.Fen.board_to_fen(board, include_turn_state=True)
+    fen_string = fen.board_to_fen(board, include_turn_state=True)
 
     # Write FEN file
     with open(fen_file, 'w') as f:

@@ -3,10 +3,10 @@ Owns coordinate checks, unit placement, move and attack validation, turn state a
 Rule modules read it; the console, the protocol and the save formats all serialize it.
 """
 
-import warnings
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tuple, cast
 
 from . import constants
+from .fen import board_to_fen, fen_to_board
 from .moves import LegalMoveGenerator, Move
 from .ruleset import RuleSet
 from .squares import (
@@ -251,38 +251,6 @@ class Board:
     def is_valid_square(self, row: int, col: int) -> bool:
         """Check if coordinates are within board bounds."""
         return (0 <= row < self._rows) and (0 <= col < self._cols)
-
-    def get_piece(self, row: int, col: int) -> Optional[object]:
-        """Get piece at given coordinates.
-
-        .. deprecated:: 0.1.2
-            Use :meth:`get_unit` instead. Will be removed in version 0.4.0.
-        """
-        warnings.warn(
-            "get_piece() is deprecated and will be removed in version 0.4.0. "
-            "Use get_unit() instead.",
-            DeprecationWarning,
-            stacklevel=2
-        )
-        if not self.is_valid_square(row, col):
-            raise ValueError(f"Invalid coordinates: ({row}, {col})")
-        return self._board[row][col]  # type: ignore[no-any-return]
-
-    def set_piece(self, row: int, col: int, piece: object) -> None:
-        """Set piece at given coordinates.
-
-        .. deprecated:: 0.1.2
-            Use :meth:`place_unit` instead. Will be removed in version 0.4.0.
-        """
-        warnings.warn(
-            "set_piece() is deprecated and will be removed in version 0.4.0. "
-            "Use place_unit() instead.",
-            DeprecationWarning,
-            stacklevel=2
-        )
-        if not self.is_valid_square(row, col):
-            raise ValueError(f"Invalid coordinates: ({row}, {col})")
-        self._board[row][col] = piece
 
     def clear_square(self, row: int, col: int) -> None:
         """Remove piece from square."""
@@ -3292,8 +3260,7 @@ class Board:
 
     def fen(self) -> str:
         """Return the FEN string of the position and its turn state."""
-        from .fen import Fen
-        return Fen.board_to_fen(self)
+        return board_to_fen(self)
 
     def set_fen(self, fen_string: str) -> None:
         """Replace the board's state with the position a FEN string describes.
@@ -3304,7 +3271,8 @@ class Board:
 
         Args:
             fen_string: The FEN string (the 25-part form; the older shorter
-                forms :meth:`Fen.fen_to_board` accepts are accepted here too)
+                forms :func:`pykrieg.fen.fen_to_board` accepts are accepted
+                here too)
 
         Raises:
             ValueError: If the string is not a FEN this board can take
@@ -3326,8 +3294,7 @@ class Board:
         Raises:
             ValueError: If the string is not a FEN this board can take
         """
-        from .fen import Fen
-        return Fen.fen_to_board(fen_string, ruleset=ruleset)
+        return fen_to_board(fen_string, ruleset=ruleset)
 
     def kfen(self) -> str:
         """Return the KFEN document of the position and its history, as JSON text."""

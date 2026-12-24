@@ -17,7 +17,7 @@ from pykrieg.constants import (
     UNIT_CAVALRY,
     UNIT_INFANTRY,
 )
-from pykrieg.fen import Fen
+from pykrieg.fen import board_to_fen, fen_to_board
 from pykrieg.kfen import read_kfen, reconstruct_board_from_history, write_kfen
 from pykrieg.ruleset import RuleSet
 from pykrieg.undo_redo import (
@@ -550,9 +550,9 @@ class TestOwedRetreats:
         refuses_everything_but_the_retreat(load(path))
 
     def test_fen_keeps_the_obligation(self):
-        text = Fen.board_to_fen(south_owes_a_retreat())
+        text = board_to_fen(south_owes_a_retreat())
         assert text.endswith("/S/M/[]/2/[7,6]")
-        refuses_everything_but_the_retreat(Fen.fen_to_board(text))
+        refuses_everything_but_the_retreat(fen_to_board(text))
 
     def test_both_lists_survive_a_kfen_round_trip(self, tmp_path):
         board = south_owes_a_retreat()
@@ -696,9 +696,9 @@ class TestDislodgedUnits:
     def test_fen_refuses_rather_than_lose_it(self):
         """The plain FEN has no field for it, so it does not write the game."""
         with pytest.raises(ValueError, match="cannot record; save the game as KFEN"):
-            Fen.board_to_fen(south_has_a_dislodged_unit())
+            board_to_fen(south_has_a_dislodged_unit())
         # The board alone, as KFEN embeds it, has nothing to lose
-        assert "I" in Fen.board_to_fen(south_has_a_dislodged_unit(), include_turn_state=False)
+        assert "I" in board_to_fen(south_has_a_dislodged_unit(), include_turn_state=False)
 
 
 class TestUnitsPutBack:
@@ -792,5 +792,5 @@ class TestRetreatMoveMark:
         # The plain format has no mark for it and says so; the board alone,
         # as KFEN embeds it, is unaffected
         with pytest.raises(ValueError, match="retreated this turn.*save the game as KFEN"):
-            Fen.board_to_fen(board)
-        assert "I" in Fen.board_to_fen(board, include_turn_state=False)
+            board_to_fen(board)
+        assert "I" in board_to_fen(board, include_turn_state=False)

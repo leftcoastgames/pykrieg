@@ -28,8 +28,6 @@ Rule modules read it; the console, the protocol and the save formats all seriali
   - `turn_side()` — Return current turn side (NORTH/SOUTH).
   - `territory_boundary` — Return row number that separates territories.
   - `is_valid_square(row, col)` — Check if coordinates are within board bounds.
-  - `get_piece(row, col)` — Get piece at given coordinates.
-  - `set_piece(row, col, piece)` — Set piece at given coordinates.
   - `clear_square(row, col)` — Remove piece from square.
   - `place_unit(row, col, unit)` — Place a unit — place_unit(square, unit) or place_unit(row, col, unit).
   - `_place_unit_at(row, col, unit)` — Set the board cell once the public forms have resolved their coordinates.
@@ -229,13 +227,12 @@ The FEN writer and reader — a strict single-line serialization of position, te
 Malformed input raises ValueError; the writer refuses a unit standing on a mountain.
 Board round-trips through it; KFEN embeds the same string as its board_info.
 
-- **class Fen** — FEN (Forsyth-Edwards Notation) for Pykrieg board serialization.
-  - `board_to_fen(board, include_turn_state)` — Convert a board to its FEN string (0.2.1 with terrain).
-  - `fen_to_board(fen_string, ruleset)` — Convert a FEN string to a board (0.2.1 with terrain).
 - `_piece_symbol(piece)` — Return the FEN letter of a piece, lowercase for South.
 - `_row_squares(row, row_data)` — Split one FEN row into one token per square.
 - `_place_from_symbol(board, row, col, symbol)` — Create the unit written as ``symbol`` (either case) on a square.
 - `_coordinate(board, text, what)` — Parse a spreadsheet coordinate that must lie on the board.
+- `board_to_fen(board, include_turn_state)` — Convert a board to its FEN string (0.2.1 with terrain).
+- `fen_to_board(fen_string, ruleset)` — Convert a FEN string to a board (0.2.1 with terrain).
 - `_arsenal_owner(token)` — Return the owner written by an arsenal letter ('A' North, 'a' South).
 
 ## src/pykrieg/game.py
@@ -562,7 +559,6 @@ The shared type aliases — players, unit types and phases used across signature
 Aliases only; no runtime behaviour of its own.
 Signatures and mypy read these; constants.py holds the values they name.
 
-- **class Piece** — Represents a piece on the board (for backward compatibility).
 
 ## src/pykrieg/undo_redo.py
 
