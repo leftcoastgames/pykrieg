@@ -88,7 +88,8 @@ def _directive_for(name: str) -> str:
         return f'.. data:: pykrieg.{name}'
     if inspect.isclass(obj):
         return f'.. autoclass:: pykrieg.{name}'
-    if callable(obj):
+    # isroutine, not callable — typing aliases flip callable() across versions (IntoSquare at 3.14)
+    if inspect.isroutine(obj):
         return f'.. autofunction:: pykrieg.{name}'
     return f'.. data:: pykrieg.{name}'
 

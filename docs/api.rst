@@ -48,7 +48,7 @@ Squares — the canonical board addresses
 
 .. data:: pykrieg.SQUARES
 
-.. autofunction:: pykrieg.IntoSquare
+.. data:: pykrieg.IntoSquare
 
 .. autofunction:: pykrieg.square
 
