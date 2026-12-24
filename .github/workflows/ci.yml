@@ -9,7 +9,7 @@ on:
 
 jobs:
   check:
-    name: check (pytest, ruff, mypy)
+    # the job reports as check (3.11)/check (3.12) — the required status-check context "check" matches the job name
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
