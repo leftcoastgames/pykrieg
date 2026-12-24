@@ -323,6 +323,7 @@ Board.push() consumes moves; parsers build them with Move.parse_notation().
   - `is_attack` — True when this is the attack form — from and to name the same square.
   - `target_square` — Return the square an attack names; meaningful only in the attack form.
   - `notation()` — Render the move; the attack form names its single square, a move renders 'from to'.
+  - `compact()` — Render the move in the protocol's compact square form — no spaces.
   - `parse_notation(text)` — Parse '11F 11G', the protocol's compact '11F11G', or a lone square (the attack form).
 - **class LegalMoveGenerator** — The actions the side to move may play — iterable, sized and membership-testable.
   - `_generate()` — Compute every action the board's phase and this generator's mode allow.
@@ -363,25 +364,65 @@ Re-exports the parser, the response generator, the engine base class, the record
 Frontends speak it per docs/protocol-specification.md; the engine tests exercise it end to end.
 
 
+## src/pykrieg/protocol/commands.py
+
+The typed commands — one frozen dataclass per protocol command, wire-faithful both ways.
+ProtocolParser produces them; engines dispatch on their types; render() gives the wire line back.
+The wire text is the specification's: compact squares, lower-case keywords, this order.
+
+- **class Uci** — The 'uci' command — initialize UCI mode and ask for identification.
+  - `render()` — Render the command as its wire line.
+- **class Debug** — The 'debug' command — switch the engine's verbose mode on or off.
+  - `render()` — Render the command as its wire line.
+- **class IsReady** — The 'isready' command — synchronize with the engine.
+  - `render()` — Render the command as its wire line.
+- **class SetOption** — The 'setoption' command — change an engine option's value.
+  - `render()` — Render the command as its wire line.
+- **class UciNewGame** — The 'ucinewgame' command — start a new game and clear the engine's caches.
+  - `render()` — Render the command as its wire line.
+- **class Position** — The 'position' command — set the board the engine thinks about.
+  - `render()` — Render the command as its wire line.
+- **class Go** — The 'go' command — start searching for the best move.
+  - `render()` — Render the command as its wire line.
+- **class Stop** — The 'stop' command — interrupt the search as soon as possible.
+  - `render()` — Render the command as its wire line.
+- **class Quit** — The 'quit' command — the engine cleans up and exits.
+  - `render()` — Render the command as its wire line.
+- **class Status** — The 'status' command — ask for the turn, the phase and the turn number.
+  - `render()` — Render the command as its wire line.
+- **class Network** — The 'network' command — ask for the online and offline unit counts.
+  - `render()` — Render the command as its wire line.
+- **class Victory** — The 'victory' command — ask whether the game is over, and for whom.
+  - `render()` — Render the command as its wire line.
+- **class Phase** — The 'phase' command — ask for the phase, or set the phase of the turn.
+  - `render()` — Render the command as its wire line.
+- **class Retreats** — The 'retreats' command — ask for the squares that must retreat first.
+  - `render()` — Render the command as its wire line.
+
 ## src/pykrieg/protocol/engine.py
 
 The engine base class — the abstract UCIEngine every pykrieg engine implements.
-Declares the command handlers and holds options, debug state and the info callback.
-ResponseGenerator renders what the handlers return; the engine tests fake one for integration runs.
+Declares the typed handlers for all fourteen commands and dispatches parsed commands to them.
+handle() turns a parsed command into the replies the wire carries; subclasses supply the play.
 
 - **class UCIEngine** — Base class for UCI-compatible engines.
   - `get_name()` — Return engine name.
   - `get_author()` — Return engine author.
   - `uci()` — Initialize UCI mode.
-  - `_debug(message)` — Log debug message.
+  - `_debug(message)` — Log a debug message when the verbose mode is on.
   - `isready()` — Check if engine is ready.
-  - `setoption(name, value)` — Set engine option.
-  - `ucinewgame()` — Start a new game.
-  - `position(position_type, value, moves)` — Set board position.
-  - `_apply_move(move)` — Apply a move to the board.
-  - `go(params)` — Start search and return best move.
-  - `stop()` — Stop current search.
-  - `send_info(info)` — Send info via callback if set.
+  - `setoption(option)` — Set an engine option from its command.
+  - `ucinewgame()` — Start a new game; subclasses override for game-specific initialization.
+  - `position(position)` — Set the board position from a position command.
+  - `go(params)` — Start the search and return the best action, or None when none exists.
+  - `stop()` — Stop the current search.
+  - `send_info(info)` — Send an info line via the callback when one is set.
+  - `status()` — Answer the 'status' query with the turn, the phase and the turn number.
+  - `network()` — Answer the 'network' query with the online and offline unit counts.
+  - `victory()` — Answer the 'victory' query with whether the game is over, and for whom.
+  - `phase(phase)` — Answer the 'phase' query, or set the phase of the turn per the command.
+  - `retreats()` — Answer the 'retreats' query with the squares that must retreat first.
+  - `handle(command)` — Dispatch a parsed command to its handler; return the replies the wire carries.
   - `_initialize_options()` — Initialize default engine options.
   - `cleanup()` — Cleanup resources.
 
@@ -401,13 +442,12 @@ Parser and engine raise them; frontends catch ProtocolError as the umbrella.
 
 ## src/pykrieg/protocol/parser.py
 
-The command parser — protocol text lines into ParsedCommand objects with typed parameters.
+The command parser — protocol text lines into the typed command objects.
 Knows all fourteen commands; unknown words raise UnknownCommandError, malformed ones ParseError.
-UCIEngine dispatches what it parses; docs/protocol-specification.md defines the grammar.
+Engines dispatch on the command types; docs/protocol-specification.md defines the grammar.
 
-- **class ParsedCommand** — Parsed command with its parameters.
-- **class ProtocolParser** — Parse UCI-like protocol commands.
-  - `parse(command_string)` — Parse a command string into a structured command.
+- **class ProtocolParser** — Parse UCI-like protocol commands into the typed command objects.
+  - `parse(command_string)` — Parse a command string into one of the typed command objects.
   - `_parse_uci(args)` — Parse 'uci' command (no arguments).
   - `_parse_debug(args)` — Parse 'debug [on|off]' command.
   - `_parse_isready(args)` — Parse 'isready' command (no arguments).
@@ -423,25 +463,36 @@ UCIEngine dispatches what it parses; docs/protocol-specification.md defines the 
   - `_parse_phase(args)` — Parse 'phase [movement|battle]' command.
   - `_parse_retreats(args)` — Parse 'retreats' command (no arguments).
 
-## src/pykrieg/protocol/response.py
+## src/pykrieg/protocol/responses.py
 
-The response generator — the engine's half of the conversation, rendered from handler results.
-Produces the option, readyok and info replies, plus the status, network and victory answers.
-UCIEngine owns one; frontends parse its lines per the specification's session examples.
+The typed responses — one frozen dataclass per wire reply, rendering to the specification's text.
+The engine's half of the conversation speaks in these; render() gives the exact wire line back.
+Frontends read the lines per the specification's session examples; a client helper arrives in 0.5.
 
-- **class ResponseGenerator** — Generate UCI protocol responses.
-  - `uci_identification()` — Generate UCI identification response.
-  - `ready_ok()` — Generate ready response.
-  - `best_move(move, ponder_move)` — Generate bestmove response.
-  - `info(info_params)` — Generate info response.
-  - `option(option)` — Generate option definition response.
-  - `_format_option_value(value)` — Format option value for response.
-  - `status(turn, phase, turn_number)` — Generate game status response.
-  - `network(north_online, north_offline, south_online, south_offline)` — Generate network status response.
-  - `victory(winner, condition)` — Generate victory status response.
-  - `phase(current_phase)` — Generate phase response.
-  - `retreats(retreat_positions)` — Generate retreats response.
-  - `error(message)` — Generate error response.
+- **class IdResponse** — The 'id' reply — one line of engine identification.
+  - `render()` — Render the reply as its wire line.
+- **class OptionResponse** — The 'option' reply — one engine option's declaration.
+  - `render()` — Render the reply as its wire line.
+- **class UciOkResponse** — The 'uciok' reply — the engine is in UCI mode, options listed.
+  - `render()` — Render the reply as its wire line.
+- **class ReadyOkResponse** — The 'readyok' reply — the engine is ready.
+  - `render()` — Render the reply as its wire line.
+- **class BestMoveResponse** — The 'bestmove' reply — the action the engine chose, or none.
+  - `render()` — Render the reply as its wire line.
+- **class InfoResponse** — The 'info' reply — one line of search progress.
+  - `render()` — Render the reply as its wire line.
+- **class StatusResponse** — The 'status' reply — the turn, the phase and the turn number.
+  - `render()` — Render the reply as its wire line.
+- **class NetworkResponse** — The 'network' reply — the online and offline unit counts per side.
+  - `render()` — Render the reply as its wire line.
+- **class VictoryResponse** — The 'victory' reply — whether the game is over, and for whom.
+  - `render()` — Render the reply as its wire line.
+- **class PhaseResponse** — The 'phase' reply — the phase of the turn.
+  - `render()` — Render the reply as its wire line.
+- **class RetreatsResponse** — The 'retreats' reply — the squares that must retreat first.
+  - `render()` — Render the reply as its wire line.
+- **class ErrorResponse** — The 'error' reply — the engine refused something or failed to understand it.
+  - `render()` — Render the reply as its wire line.
 
 ## src/pykrieg/protocol/uci.py
 
