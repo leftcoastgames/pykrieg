@@ -8,11 +8,12 @@ series are complete and their acceptance criteria hold.
 ## Now
 
 - [x] migrate to the tracker: the skeleton joins this phase table (rides 0.4.0, no issue)
-- [ ] close the 0.4.0 series — phase 2 (the console demo split) + phase 3 (the engine API) (#2)
+- [x] close the 0.4.0 series — phase 2 (the console demo split) + phase 3 (the engine API) (#2)
 
 ## Next
 
-<!-- carved when 0.4.0 closes -->
+- the release bookkeeping: the v0.3.0 tag reconstruction (#5), the README
+  hero law and the docs site (#6), the comment-law audit (#8)
 
 ## Later
 
@@ -26,7 +27,7 @@ series are complete and their acceptance criteria hold.
 | 1 — Rules overhaul | The engine agrees with Debord's rules; five named rule options; a 39-row rules matrix, one test per row; undo/redo and KFEN made whole | **done** |
 | — Comment conventions (sub-phase) | One house docstring style for `src/`, enforced by a linter that generates the tracked project map | **done** |
 | 2 — Separate the console demo | `pykrieg` becomes a pure engine package; the console demo moves to its own distribution | **done** |
-| 3 — Engine API to python-chess level | The API surface, documentation and packaging of an engine other frontends build on | todo |
+| 3 — Engine API to python-chess level | The API surface, documentation and packaging of an engine other frontends build on | **done** |
 
 ## The goal of 0.4.0
 
