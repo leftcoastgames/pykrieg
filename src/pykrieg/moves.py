@@ -72,6 +72,22 @@ class Move:
             return square_name(self.to_square)
         return f"{square_name(self.from_square)} {square_name(self.to_square)}"
 
+    def compact(self) -> str:
+        """Render the move in the protocol's compact square form — no spaces.
+
+        The attack form repeats its target square, so it round-trips through
+        :meth:`parse_notation`.
+
+        >>> Move((5, 10), (6, 10)).compact()
+        '11F11G'
+        >>> Move.attack('11G').compact()
+        '11G11G'
+        """
+        if self.is_attack:
+            name = square_name(self.to_square)
+            return f'{name}{name}'
+        return f'{square_name(self.from_square)}{square_name(self.to_square)}'
+
     @classmethod
     def parse_notation(cls, text: str) -> "Move":
         """Parse '11F 11G', the protocol's compact '11F11G', or a lone square (the attack form).

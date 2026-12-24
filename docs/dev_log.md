@@ -2,6 +2,33 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-24 — phase 3.4: the typed protocol lands (3-protocol)
+
+- `pykrieg.protocol` speaks in typed objects now: fourteen frozen command
+  dataclasses (`Uci`, `Debug`, `SetOption`, `Position`, `Go`, `Status`...)
+  in `protocol/commands.py`, each rendering exactly the wire line the
+  specification writes, and `ProtocolParser.parse()` returning them
+  instead of `ParsedCommand` with its `Dict[str, Any]` payload.
+- The replies mirror it: `protocol/responses.py` replaces the string-
+  returning `ResponseGenerator` with typed responses — `IdResponse`,
+  `OptionResponse`, `BestMoveResponse` (carrying Move objects, rendering
+  the compact square form, the attack repeating its target),
+  `InfoResponse`, `StatusResponse`, `NetworkResponse`, `VictoryResponse`,
+  `PhaseResponse`, `RetreatsResponse`, `ErrorResponse`. The wire text is
+  the specification's, unchanged; a 22-command parse/render round-trip
+  battery pins it.
+- `UCIEngine` dispatches: `handle(command)` returns the replies to render.
+  Handlers are typed end to end — `position(position: Position)` with
+  Move objects, `go(params) -> Optional[Move]` — and the board-less ABC
+  declares the five pykrieg queries (`status`, `network`, `victory`,
+  `phase`, `retreats`) for subclasses with a board to answer.
+- Gone with the plumbing: `ParsedCommand` and the legacy `_apply_move`,
+  which read the compact move form backwards (letter-for-row) against the
+  specification; `Move.parse_notation` is the one reader now, and it
+  reads it right. `Move.compact()` renders the wire form.
+- The chess.engine-style client helper stays out per the owner's call —
+  0.5, alongside response parsing (the frontend direction).
+
 ## 2026-12-24 — phase 3.3: the formats and the game record land (3-formats-game)
 
 - The board gains the format methods: `fen()`/`set_fen()`/`from_fen()` and
