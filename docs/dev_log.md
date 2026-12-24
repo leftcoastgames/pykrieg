@@ -2,6 +2,35 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-24 — phase 3.6/3.7: the docs land (3-docs)
+
+- `docs/api.rst` is generated now: `scripts/gen_api_docs.py` emits one
+  section per module from the curated `pykrieg.__all__` — autoclass for
+  classes, autofunction for functions, data for the type aliases — and the
+  gate audits it (`gen_api_docs.py --check`), the way it audits the
+  project map. The hand-written api.rst died with it, including a phantom
+  `pykrieg.pieces.Arsenal` class that has not existed since 0.2.1.
+- Read the Docs installs the package (`.readthedocs.yaml` gains the
+  `pip install .` step), so autodoc documents the real distribution.
+- `docs/usage.md` is rewritten wholesale as the python-chess-style tour of
+  the actual API — squares, the turn law, push/pop, attacks, outcome and
+  status, formats, the game record, the protocol, undo/redo, rule options.
+  Every example in it runs: the tour was verified as one continuous
+  doctest session (44 examples, zero failures), and the tour itself caught
+  the law teaching the writer — a battle phase cannot end without an
+  attack or a pass.
+- `docs/index.rst` is regenerated: the 0.4.0 feature set, a quickstart
+  using the real API, and a toctree that brings the markdown canon onto
+  the site (usage, rules, KFEN and protocol specifications) through
+  `myst-parser` — the site was GitHub-only fragments before. The memory
+  bank is excluded from the site build.
+- `docs/kfen-specification.md`'s three `Fen.` examples refreshed to the
+  module functions and board methods (the debt booked in 3.5).
+- Coverage: the engine stands at 91% lines against the 90% bar of 3.7
+  (measured under the gate's coverage tracing). A gate flake was also
+  fixed here: the serialization sanity ceiling moved from 1.0s to 3.0s —
+  see the 3.2 entry.
+
 ## 2026-12-24 — phase 3.5: the clean break lands (3-clean-break)
 
 - **Removed:** `Board.get_piece`/`Board.set_piece` (deprecated 0.1.2, "removed

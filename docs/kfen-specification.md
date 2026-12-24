@@ -91,7 +91,8 @@ row 1: _______Ikrwx_____________
 ### 2.3 Examples
 
 Each tail below is the part of the string after the board data, written by
-`Fen.board_to_fen(board)` and read back with `Fen.fen_to_board(string)`.
+`board.fen()` (the writer is `pykrieg.fen.board_to_fen`) and read back with
+`Board.from_fen(string)` (the reader is `pykrieg.fen.fen_to_board`).
 
 | Position | Tail |
 | --- | --- |
@@ -118,7 +119,7 @@ parts) loads as North's turn 1 in the movement phase.
 ### 3.1 Top-level keys
 
 ```python
->>> from pykrieg import Board, Fen
+>>> from pykrieg import Board
 >>> from pykrieg.kfen import write_kfen, read_kfen, reconstruct_board_from_history
 >>> import os, tempfile
 >>> board = Board()
@@ -126,7 +127,7 @@ parts) loads as North's turn 1 in the movement phase.
 >>> write_kfen(board, os.path.join(folder, "my_game.kfen"))   # position, history and rules
 >>> document = read_kfen(os.path.join(folder, "my_game.kfen"))
 >>> loaded = reconstruct_board_from_history(document)
->>> Fen.board_to_fen(loaded).rsplit("/", 5)[-5:]     # turn state of the loaded board
+>>> loaded.fen().rsplit("/", 5)[-5:]     # turn state of the loaded board
 ['N', 'M', '[]', '1', '[]']
 ```
 
