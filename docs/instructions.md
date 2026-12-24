@@ -1,6 +1,8 @@
 # instructions.md — Agent Rules for pykrieg
 
-**mode: build**
+class: shipped library
+
+gates: tests on, map stub(#2), comments on, a11y stub(#3), credits on
 
 The universal law lives in `AGENTS.md` (the shared standards file this repo
 symlinks): boot order, comment law, the gate, the deploy ritual, secret law,
