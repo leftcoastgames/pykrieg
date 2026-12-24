@@ -30,6 +30,13 @@ Append-only. Dated entries: what changed and why — evidence, not law.
   (measured under the gate's coverage tracing). A gate flake was also
   fixed here: the serialization sanity ceiling moved from 1.0s to 3.0s —
   see the 3.2 entry.
+- The scripted e2e pass over the console caught the `surrender` command
+  dead: parsed and dispatched, but `validate_command` had no SURRENDER
+  branch, so every surrender answered "Invalid command". Fixed with the
+  missing branch and three regression tests in the console's parser
+  suite (`5a6093e`). The pass also proved the cold start (`play.sh`
+  bootstrapping both distributions from a fresh clone) and both release
+  wheels playing a game from a clean venv.
 
 ## 2026-12-24 — phase 3.5: the clean break lands (3-clean-break)
 
