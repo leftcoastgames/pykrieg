@@ -1,75 +1,56 @@
 # Pykrieg
 
+A Pythonic wargame engine for Guy Debord's *Le Jeu de la Guerre* (A Game of War). Install: `pip install pykrieg`.
+
 [![PyPI Version](https://img.shields.io/pypi/v/pykrieg?style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/pykrieg/)
-[![Documentation](https://img.shields.io/badge/docs-RTD-blue?style=for-the-badge&logo=readthedocs&logoColor=white)](https://pykrieg.readthedocs.io/)
+[![Documentation Status](https://readthedocs.org/projects/pykrieg/badge/?version=latest)](https://pykrieg.readthedocs.io/)
 [![License](https://img.shields.io/badge/License-GPL%20v3-blue?style=for-the-badge)](LICENSE)
 
-A Pythonic wargame engine for Guy Debord's *Le Jeu de la Guerre* (A Game of War).
+Status: shipped · PyPI 0.3.0, the Debord wargame engine
 
-Status: shipped · PyPI 0.3.0 — the Debord wargame engine
+## CI/CD
 
-## About
+<!-- Put the exact commands to CI/CD the repo here. -->
 
-Pykrieg is a Python library that implements the complex rules of Guy Debord's strategic tabletop game, providing a clean, extensible API for developers to build custom interfaces, AI opponents, and analysis tools. The project is inspired by the successful **python-chess** library and follows similar design principles.
+    python -m pytest tests/ -p no:cacheprovider
+    ruff check .
+    python -m mypy src/
 
-## Installation
+## Usage
 
-```bash
-pip install pykrieg
-```
+For the console interface with mouse support:
 
-For console interface with mouse support:
+    pip install pykrieg[console]
 
-```bash
-pip install pykrieg[console]
-```
+Quick start: `python -m pykrieg.console`, then play using simple
+commands: `move 5,10 6,10` (move a unit), `attack 5,12` (attack a
+target), `pass` (skip the attack phase), `end` (end turn), `help` (all
+commands).
 
-## Features
+Python API:
 
-- **Complete Game Engine**: Full implementation of Debord's strategic game rules
-- **Format Support**: KFEN format for saving/sharing games
-- **Console Interface**: Interactive terminal-based gameplay
-- **Protocol Support**: UCI-like protocol for engine-frontend communication (v0.3.0)
+    from pykrieg import Board
 
-## Quick Start
+    # Create a board
+    board = Board()
 
-### Console Interface (Casual Players)
+    # Add units
+    board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
 
-Launch the interactive console game:
+    # Move a unit
+    board.make_turn_move(5, 10, 6, 10)
 
-```bash
-python -m pykrieg.console
-```
+    # Attack
+    board.switch_to_battle_phase()
+    result = board.make_turn_attack(1, 12)
 
-Play using simple commands:
-- `move 5,10 6,10` - Move a unit
-- `attack 5,12` - Attack a target
-- `pass` - Skip attack phase
-- `end` - End turn
-- `help` - Show all commands
+    # End turn
+    board.end_turn()
 
-### Python API (Developers)
+## Credits
 
-```python
-from pykrieg import Board
+<!-- the pen lands here -->
 
-# Create a board
-board = Board()
+## Licenses
 
-# Add units
-board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
-
-# Move a unit
-board.make_turn_move(5, 10, 6, 10)
-
-# Attack
-board.switch_to_battle_phase()
-result = board.make_turn_attack(1, 12)
-
-# End turn
-board.end_turn()
-```
-
-## License
-
-This project is licensed under the GNU General Public License v3.0 - see [LICENSE](LICENSE) for details.
+All code is GPL-3.0-or-later.  All creative work made by LCG is CC-BY-SA-4.0.

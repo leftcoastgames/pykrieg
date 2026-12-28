@@ -83,3 +83,4 @@ memory-bank/
 *.log
 *.bak
 pykrieg_save.kfen
+uv.lock
