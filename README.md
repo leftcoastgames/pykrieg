@@ -49,7 +49,11 @@ Python API:
 
 ## Credits
 
-<!-- the pen lands here -->
+Third-party assets keep their own license (documented in LICENSE.ASSETS).
+
+AI tooling: [GLM](https://z.ai) by z-ai: code and tooling assistance throughout.
+
+Special thanks to Guy Debord: Le Jeu de la Guerre (1977), the game pykrieg re-creates as a field of maneuver.
 
 ## Licenses
 
