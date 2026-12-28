@@ -41,6 +41,9 @@ dev = [
     "hypothesis>=6.0.0",
     "build>=1.0.0",
 ]
+console = [
+    "windows-curses>=2.0.0; sys_platform == 'win32'",
+]
 
 [tool.setuptools]
 package-dir = {"" = "src"}

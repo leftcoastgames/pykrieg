@@ -90,3 +90,4 @@ nohup.out
 *.pyc
 .venv/
 .ruff_cache/
+uv.lock

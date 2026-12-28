@@ -1,12 +1,20 @@
 # Pykrieg
 
 [![PyPI Version](https://img.shields.io/pypi/v/pykrieg?style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/pykrieg/)
-[![Documentation](https://img.shields.io/badge/docs-RTD-blue?style=for-the-badge&logo=readthedocs&logoColor=white)](https://pykrieg.readthedocs.io/)
+[![Documentation Status](https://readthedocs.org/projects/pykrieg/badge/?version=latest)](https://pykrieg.readthedocs.io/)
 [![License](https://img.shields.io/badge/License-GPL%20v3-blue?style=for-the-badge)](LICENSE)
 
 A Pythonic wargame engine for Guy Debord's *Le Jeu de la Guerre* (A Game of War).
 
 Status: shipped · v0.3.0 on PyPI; 0.4.0 in development — the console demo split landed, the engine API overhaul underway.
+
+## CI/CD
+
+<!-- Put the exact commands to CI/CD the repo here. -->
+
+    python -m pytest tests/ -p no:cacheprovider
+    ruff check .
+    python -m mypy src/
 
 ## About
 
@@ -45,6 +53,9 @@ Install the demo — it depends on the engine — and launch it:
 pip install pykrieg-console
 python -m pykrieg_console
 ```
+
+On Windows, mouse support rides `windows-curses`, which the console
+distribution declares for itself — nothing extra to install.
 
 From a source checkout, `bash console/play.sh` installs both distributions and launches the demo.
 
@@ -117,24 +128,18 @@ python scripts/random_selfplay.py
 python scripts/projectmap.py --check
 ```
 
-## Donations
-
-If you like the project and want to support future development, consider donating!
-
-[![Donate with PayPal](https://img.shields.io/badge/PayPal-Donate-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=V444RPNWZTNXQ)
-
 ## Credits
 
 Pykrieg is built by Corey Dunaway (corey@dunaway.io) — an engine for
 Guy Debord's *Le Jeu de la Guerre*. The fleet conventions live in the
 [standards repo](https://github.com/leftcoastgames/standards).
 
-## License
+Third-party assets keep their own license (documented in LICENSE.ASSETS).
 
-This project is licensed under the GNU General Public License v3.0 - see [LICENSE](LICENSE) for details.
+AI tooling: [GLM](https://z.ai) by z-ai: code and tooling assistance throughout.
 
-The GPL v3 license ensures that:
-- The software remains free for all users
-- Commercial use is permitted, including selling the software or offering it as a service
-- Derivative works must be shared under the same license (copyleft)
-- Users have the freedom to study, modify, and distribute the software
+Special thanks to Guy Debord: Le Jeu de la Guerre (1977), the game pykrieg re-creates as a field of maneuver.
+
+## Licenses
+
+All code is GPL-3.0-or-later.  All creative work made by LCG is CC-BY-SA-4.0.

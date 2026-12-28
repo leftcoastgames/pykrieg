@@ -649,7 +649,7 @@ def get_help_text() -> str:
         "  ph m                 Switch to movement phase (abbreviated)",
         "",
         "Game Management:",
-        "  surrender             Surrender to game (concede defeat)",
+        "  surrender             Surrender game (concede defeat)",
         "  save [filename]      Save game to KFEN file (.kfen)",
         "                        (default: pykrieg_save.kfen)",
         "  load [filename]      Load game from KFEN or FEN file",
