@@ -41,7 +41,7 @@ dev = [
     "hypothesis>=6.0.0",
 ]
 console = [
-    "windows-curses>=2.0.0",
+    "windows-curses>=2.0.0; sys_platform == 'win32'",
 ]
 
 [tool.setuptools]
