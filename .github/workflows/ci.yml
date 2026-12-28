@@ -14,7 +14,7 @@ on:
 jobs:
   check:
     name: check
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'self-hosted' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -30,7 +30,7 @@ jobs:
 
   demo:
     name: demo (the console distribution)
-    runs-on: [self-hosted, linux, x64]
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'self-hosted' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
