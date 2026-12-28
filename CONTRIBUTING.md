@@ -1,152 +1,52 @@
-# Contributing to Pykrieg
+# Contributing — the Left Coast Games fleet guide
 
-Thank you for your interest in contributing to Pykrieg! This document provides guidelines and instructions for contributing to the project.
+Every LCG repository carries this guide verbatim. The universal agent
+conventions live in
+[`AGENTS.md`](https://github.com/leftcoastgames/standards/blob/main/AGENTS.md);
+a repo's own specifics live in its `docs/instructions.md`.
 
-## Code of Conduct
+## Before you write code
 
-By participating in this project, you agree to maintain a respectful and inclusive environment. Be constructive, welcoming, and respectful in all interactions.
+1. **Read the bank**: `docs/instructions.md` (the mode, the canon docs,
+   the check verb), then `docs/current_plan.md` (this turn), then the
+   canon docs it names.
+2. **Branch, never main.** Work is done on a feature branch (AGENTS.md §9):
+   bare `X.Y.Z` for a version branch, kebab-case for an experiment.
+   Self-contained agents branch per change and push there; IDE agents
+   ask before committing and pushing (§7).
 
-## Getting Started
+## How to work
 
-### Development Setup
+- **Conventional commits** (AGENTS.md §7): `feat`, `fix`, `docs`, `ci`,
+  `standards`, `tools`, `assets`, `style`, `refactor`, `test`, `chore`,
+  `perf`, `revert` — optionally scoped, `fix(deploy):`. One concern per
+  commit, subject kept short and human-readable.
+- **Small, scoped diffs.** One concern per change; nothing merges
+  without the human's go.
+- **Dependencies ride carets by default**, and anything not downloaded
+  by an end user alongside the package is a devDependency (§7).
+  Dependabot watches every ecosystem it covers.
+- **Licensing is law**: code GPL-3.0-or-later, self-made assets
+  CC-BY-SA-4.0, third-party assets keep their own license (documented
+  in `LICENSE.ASSETS` / attribution files). Never relicense
+  third-party work.
+- **No secrets, ever** (§5): no keys in code, no tokens in scripts, no
+  `.env` committed.
+- **Docstrings are the documentation** (§2): code comments have a house
+  style, audited fleet-wide by `standards/tools/comment_lint.py`.
 
-1. Fork the repository on GitHub
-2. Clone your fork locally:
-   ```bash
-   git clone https://github.com/your-username/pykrieg.git
-   cd pykrieg
-   ```
+## Pull requests
 
-3. Create a virtual environment:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
+1. Branch from `main`; keep the diff scoped to one concern.
+2. `check` green locally before you push.
+3. Run the repo's CI/CD, if it's green you're good.
+4. Describe what changed and why; link the ruling or plan item when one
+   exists.
 
-4. Install the package in development mode:
-   ```bash
-   pip install -e ".[dev]"
-   ```
+## Code of conduct
 
-5. Install pre-commit hooks (optional but recommended):
-   ```bash
-   pre-commit install
-   ```
+Be constructive, welcoming, and respectful in all interactions.
 
-## Development Workflow
+## Questions
 
-### Branch Strategy
-
-- `main`: Stable production code
-- Create feature branches from `main`: `feature/your-feature-name`
-- Use descriptive branch names
-
-### Making Changes
-
-1. Create a new branch for your feature or bugfix
-2. Make your changes following the coding standards below
-3. Write tests for your changes
-4. Ensure all tests pass: `pytest`
-5. Run linting: `ruff check .` and `mypy src/`
-6. Format code: `black .` and `isort .`
-7. Commit your changes with a clear message
-8. Push to your fork
-9. Submit a pull request
-
-### Commit Messages
-
-Follow conventional commits format:
-- `feat: add new unit type system`
-- `fix: resolve combat calculation bug`
-- `docs: update API documentation`
-- `test: add integration tests for movement`
-- `refactor: simplify board representation`
-
-## Coding Standards
-
-### Python Code Style
-
-- Follow PEP 8 guidelines
-- Use Black for formatting (line length: 100)
-- Use isort for import sorting
-- Use type hints for all function signatures
-- Include docstrings for all public functions and classes
-- Use descriptive variable names
-
-### Testing
-
-- Maintain minimum 85% code coverage (90%+ for core game logic)
-- Write unit tests for individual components
-- Write integration tests for component interactions
-- Use pytest markers to categorize tests:
-  - `@pytest.mark.unit`: Unit tests
-  - `@pytest.mark.integration`: Integration tests
-  - `@pytest.mark.slow`: Slow tests
-
-### Documentation
-
-- Update README.md if user-facing changes
-- Add/update docstrings for modified code
-- Include examples in docstrings
-- Update inline comments for complex logic
-
-## Pull Request Process
-
-### Before Submitting
-
-- Ensure your code passes all tests
-- Update documentation as needed
-- Add tests for new functionality
-- Run pre-commit hooks locally
-
-### Pull Request Template
-
-When submitting a PR, include:
-
-1. **Description**: What changes were made and why
-2. **Type of change**: Bug fix, new feature, breaking change, documentation
-3. **Testing**: How the changes were tested
-4. **Screenshots**: If UI changes, include screenshots
-5. **Related Issues**: Reference any related issues
-
-### Review Process
-
-- Maintainers will review your PR
-- Address feedback from reviewers
-- Once approved, your PR will be merged
-- Thank you for your contribution!
-
-## Development Phases
-
-This project follows a phased approach (see `docs/prompt`). When contributing, consider which phase your changes align with:
-
-- **Phase 1**: Foundation and Core Infrastructure
-- **Phase 2**: Core Game Mechanics
-- **Phase 3**: Advanced Mechanics
-- **Phase 4**: Integration and Polish
-- **Phase 5**: Community and Ecosystem
-
-## Reporting Issues
-
-When reporting bugs or requesting features:
-
-1. Search existing issues first
-2. Use appropriate issue templates
-3. Provide clear, reproducible bug reports
-4. Include environment information (Python version, OS)
-5. Add relevant code examples or screenshots
-
-## Questions and Support
-
-- Open a GitHub issue for bugs or feature requests
-- Use GitHub Discussions for questions
-- Check existing documentation before asking
-
-## Recognition
-
-Contributors will be acknowledged in:
-- README.md contributors section
-- Release notes
-- Project documentation
-
-Thank you for helping make Pykrieg better!
+Open an issue at `github.com/leftcoastgames/<repo>`.
