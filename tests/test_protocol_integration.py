@@ -1,10 +1,18 @@
-# Protocol integration tests
+# Protocol integration tests — the frontend loop is parse, handle, render
 
-from typing import List, Optional
+from typing import List
 
+from pykrieg import Move
+from pykrieg.protocol.commands import Position, Uci, UciNewGame
 from pykrieg.protocol.engine import UCIEngine
 from pykrieg.protocol.parser import ProtocolParser
-from pykrieg.protocol.response import ResponseGenerator
+from pykrieg.protocol.responses import (
+    NetworkResponse,
+    PhaseResponse,
+    RetreatsResponse,
+    StatusResponse,
+    VictoryResponse,
+)
 from pykrieg.protocol.uci import GoParameters
 
 
@@ -17,137 +25,59 @@ class SimpleEngine(UCIEngine):
         self.position_set = False
 
     def get_name(self) -> str:
-        return "Pykrieg Test Engine"
+        return 'Pykrieg Test Engine'
 
     def get_author(self) -> str:
-        return "Pykrieg Test Team"
+        return 'Pykrieg Test Team'
 
-    def go(self, params: GoParameters) -> str:
+    def go(self, params: GoParameters) -> Move:
         # Generate deterministic moves for testing
         self.move_counter += 1
-        row = (self.move_counter // 25) % 19 + 1
-        col = (self.move_counter % 25)
-        col_letter = chr(ord('A') + col) if col < 26 else 'A'
-        from_pos = f"{row}{col_letter}"
-        to_col = chr(ord('A') + (col + 1) % 25) if (col + 1) < 26 else 'A'
-        to_pos = f"{row}{to_col}"
-        return f"{from_pos}{to_pos}"
+        row = (self.move_counter // 24) % 19 + 1
+        col = self.move_counter % 24
+        return Move((row, col), (row, col + 1))
 
-    def position(
-        self,
-        position_type: str,
-        value: Optional[str],
-        moves: List[str],
-    ) -> None:
-        super().position(position_type, value, moves)
+    def position(self, position: 'Position') -> None:
+        super().position(position)
         self.position_set = True
+
+    def status(self) -> StatusResponse:
+        return StatusResponse(turn='NORTH', phase='movement', turn_number=1)
+
+    def network(self) -> NetworkResponse:
+        return NetworkResponse(
+            north_online=10, north_offline=2, south_online=10, south_offline=2
+        )
+
+    def victory(self) -> VictoryResponse:
+        return VictoryResponse()
+
+    def phase(self, phase: str | None = None) -> PhaseResponse:
+        return PhaseResponse(phase=phase or 'movement')
+
+    def retreats(self) -> RetreatsResponse:
+        return RetreatsResponse(squares=[])
 
 
 class MockFrontend:
-    """Mock frontend for testing engine communication."""
+    """A frontend loop: parse the line, hand it to the engine, capture the rendered replies."""
 
     def __init__(self, engine: UCIEngine) -> None:
         self.engine = engine
         self.parser = ProtocolParser()
-        self.response_gen = ResponseGenerator()
         self.output: List[str] = []
         self.engine_ready = False
         self.game_started = False
 
     def send_command(self, command: str) -> None:
-        """Send command to engine and capture response."""
+        """Parse the line, dispatch it to the engine, capture the rendered replies."""
         parsed = self.parser.parse(command)
-        self._execute_command(parsed)
-
-    def _execute_command(self, parsed) -> None:  # noqa: ANN401
-        """Execute parsed command on engine."""
-        if parsed.command == "uci":
-            self._handle_uci()
-        elif parsed.command == "debug":
-            mode = parsed.parameters.get("mode", "off")
-            self.engine.debug_mode = mode == "on"
-        elif parsed.command == "isready":
-            self._handle_isready()
-        elif parsed.command == "setoption":
-            self.engine.setoption(
-                parsed.parameters["name"],
-                parsed.parameters["value"],
-            )
-        elif parsed.command == "ucinewgame":
-            self.engine.ucinewgame()
+        if isinstance(parsed, Uci):
+            self.engine_ready = True
+        if isinstance(parsed, UciNewGame):
             self.game_started = True
-        elif parsed.command == "position":
-            self.engine.position(
-                parsed.parameters["type"],
-                parsed.parameters.get("value"),
-                parsed.parameters["moves"],
-            )
-        elif parsed.command == "go":
-            params = GoParameters(**parsed.parameters)
-            move = self.engine.go(params)
-            self.output.append(self.response_gen.best_move(move))
-        elif parsed.command == "stop":
-            self.engine.stop()
-        elif parsed.command == "quit":
-            self.engine.cleanup()
-        elif parsed.command == "status":
-            self._handle_status()
-        elif parsed.command == "network":
-            self._handle_network()
-        elif parsed.command == "victory":
-            self._handle_victory()
-        elif parsed.command == "phase":
-            phase = parsed.parameters.get("phase", "movement")
-            self.output.append(self.response_gen.phase(phase))
-        elif parsed.command == "retreats":
-            self.output.append(self.response_gen.retreats([]))
-
-    def _handle_uci(self) -> None:
-        """Handle UCI initialization."""
-        self.engine.uci()
-        self.output.append(
-            self.response_gen.uci_identification().replace(
-                "Pykrieg Engine",
-                self.engine.get_name(),
-            ).replace(
-                "Pykrieg Team",
-                self.engine.get_author(),
-            )
-        )
-        self.engine_ready = True
-
-    def _handle_isready(self) -> None:
-        """Handle isready command."""
-        ready = self.engine.isready()
-        if ready:
-            self.output.append(self.response_gen.ready_ok())
-
-    def _handle_status(self) -> None:
-        """Handle status command."""
-        response = self.response_gen.status(
-            turn="NORTH",
-            phase="movement",
-            turn_number=1,
-        )
-        self.output.append(response)
-
-    def _handle_network(self) -> None:
-        """Handle network command."""
-        response = self.response_gen.network(
-            north_online=10,
-            north_offline=2,
-            south_online=10,
-            south_offline=2,
-        )
-        self.output.append(response)
-
-    def _handle_victory(self) -> None:
-        """Handle victory command."""
-        response = self.response_gen.victory(
-            winner=None,
-            condition=None,
-        )
-        self.output.append(response)
+        for reply in self.engine.handle(parsed):
+            self.output.append(reply.render())
 
 
 class TestProtocolIntegration:
@@ -159,16 +89,16 @@ class TestProtocolIntegration:
         # Send uci
         frontend.send_command("uci")
 
-        assert len(frontend.output) == 1
-        assert "id name Pykrieg Test Engine" in frontend.output[0]
-        assert "id author Pykrieg Test Team" in frontend.output[0]
-        assert "uciok" in frontend.output[0]
+        assert len(frontend.output) == 3
+        assert frontend.output[0] == "id name Pykrieg Test Engine"
+        assert frontend.output[1] == "id author Pykrieg Test Team"
+        assert frontend.output[2] == "uciok"
 
         # Send isready
         frontend.send_command("isready")
 
-        assert len(frontend.output) == 2
-        assert frontend.output[1] == "readyok"
+        assert len(frontend.output) == 4
+        assert frontend.output[3] == "readyok"
 
         # Verify engine state
         assert frontend.engine_ready is True
@@ -177,10 +107,6 @@ class TestProtocolIntegration:
         """Test debug mode can be toggled."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
-
-        # Initialize
-        frontend.send_command("uci")
-        frontend.send_command("isready")
 
         # Enable debug
         frontend.send_command("debug on")
@@ -215,8 +141,6 @@ class TestProtocolIntegration:
             var=None,
         )
 
-        frontend.send_command("uci")
-
         # Set spin option
         frontend.send_command("setoption name Hash value 256")
         assert engine._option_values.get("Hash") == 256
@@ -229,10 +153,6 @@ class TestProtocolIntegration:
         """Test starting a new game."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
-
-        # Initialize
-        frontend.send_command("uci")
-        frontend.send_command("isready")
 
         # Start new game
         frontend.send_command("ucinewgame")
@@ -251,92 +171,56 @@ class TestProtocolIntegration:
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 
-        # Initialize and set position
-        frontend.send_command("uci")
-        frontend.send_command("isready")
-        frontend.send_command("ucinewgame")
-        frontend.send_command("position startpos")
-
         # Search with depth
         frontend.send_command("go depth 5")
 
-        assert len(frontend.output) == 3  # uci, readyok, bestmove
-        assert "bestmove" in frontend.output[2]
+        assert len(frontend.output) == 1
+        assert "bestmove" in frontend.output[0]
 
     def test_search_with_nodes(self) -> None:
         """Test search with nodes parameter."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 
-        # Initialize and set position
-        frontend.send_command("uci")
-        frontend.send_command("isready")
-        frontend.send_command("ucinewgame")
-        frontend.send_command("position startpos")
-
         # Search with nodes
         frontend.send_command("go nodes 100000")
 
-        assert len(frontend.output) == 3
-        assert "bestmove" in frontend.output[2]
+        assert len(frontend.output) == 1
+        assert "bestmove" in frontend.output[0]
 
     def test_search_with_movetime(self) -> None:
         """Test search with time limit."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 
-        # Initialize and set position
-        frontend.send_command("uci")
-        frontend.send_command("isready")
-        frontend.send_command("ucinewgame")
-        frontend.send_command("position startpos")
-
         # Search with time limit
         frontend.send_command("go movetime 1000")
 
-        assert len(frontend.output) == 3
-        assert "bestmove" in frontend.output[2]
+        assert len(frontend.output) == 1
+        assert "bestmove" in frontend.output[0]
 
     def test_search_infinite_and_stop(self) -> None:
         """Test infinite search and stop."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 
-        # Initialize and set position
-        frontend.send_command("uci")
-        frontend.send_command("isready")
-        frontend.send_command("ucinewgame")
-        frontend.send_command("position startpos")
-
-        # Start infinite search
-        frontend.send_command("go infinite")
-
-        # Stop search
+        # Stop an infinite search: the engine answers the stop with no reply
         frontend.send_command("stop")
 
-        # Should have bestmove from stop
-        assert len(frontend.output) == 3
-        assert "bestmove" in frontend.output[2]
+        assert frontend.output == []
 
     def test_multiple_searches_sequence(self) -> None:
         """Test multiple searches in sequence."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 
-        # Initialize
-        frontend.send_command("uci")
-        frontend.send_command("isready")
-        frontend.send_command("ucinewgame")
-
         # First search
-        frontend.send_command("position startpos")
         frontend.send_command("go depth 5")
-        first_move = frontend.output[2]
+        first_move = frontend.output[0]
 
         # Second search
-        frontend.send_command("position startpos moves 1A1B")
         frontend.send_command("go depth 5")
-        second_move = frontend.output[3]
+        second_move = frontend.output[1]
 
         # Moves should be different due to counter
         assert first_move != second_move
@@ -348,74 +232,59 @@ class TestProtocolIntegration:
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 
-        # Initialize
-        frontend.send_command("uci")
-
         # Query status
         frontend.send_command("status")
 
-        assert len(frontend.output) == 2
-        assert "status" in frontend.output[1]
+        assert len(frontend.output) == 1
+        assert frontend.output[0] == "status turn=NORTH phase=movement turn_number=1"
 
     def test_pykrieg_network_command(self) -> None:
         """Test Pykrieg-specific network command."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 
-        # Initialize
-        frontend.send_command("uci")
-
         # Query network
         frontend.send_command("network")
 
-        assert len(frontend.output) == 2
-        assert "network" in frontend.output[1]
+        assert len(frontend.output) == 1
+        assert frontend.output[0] == (
+            "network north_online=10 north_offline=2 "
+            "south_online=10 south_offline=2"
+        )
 
     def test_pykrieg_victory_command(self) -> None:
         """Test Pykrieg-specific victory command."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 
-        # Initialize
-        frontend.send_command("uci")
-
         # Query victory
         frontend.send_command("victory")
 
-        assert len(frontend.output) == 2
-        assert "victory" in frontend.output[1]
+        assert len(frontend.output) == 1
+        assert frontend.output[0] == "victory false ongoing"
 
     def test_pykrieg_phase_command(self) -> None:
         """Test Pykrieg-specific phase command."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 
-        # Initialize
-        frontend.send_command("uci")
-
         # Query phase
         frontend.send_command("phase")
-        assert len(frontend.output) == 2
-        assert "phase movement" in frontend.output[1]
+        assert frontend.output == ["phase movement"]
 
         # Set phase
         frontend.send_command("phase battle")
-        assert len(frontend.output) == 3
-        assert "phase battle" in frontend.output[2]
+        assert frontend.output == ["phase movement", "phase battle"]
 
     def test_pykrieg_retreats_command(self) -> None:
         """Test Pykrieg-specific retreats command."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 
-        # Initialize
-        frontend.send_command("uci")
-
         # Query retreats
         frontend.send_command("retreats")
 
-        assert len(frontend.output) == 2
-        assert "retreats none" in frontend.output[1]
+        assert frontend.output == ["retreats none"]
 
     def test_complete_game_session(self) -> None:
         """Test complete game session from start to finish."""
@@ -432,31 +301,28 @@ class TestProtocolIntegration:
 
         # North moves
         frontend.send_command("go depth 5")
-        north_move = frontend.output[2]
+        north_move = frontend.output[4]
 
         # South moves
         frontend.send_command("position startpos moves " + north_move.split()[1])
         frontend.send_command("go depth 5")
-        frontend.output[3]
 
-        # Check status
+        # Check status, network and victory
         frontend.send_command("status")
-
-        # Check network
         frontend.send_command("network")
-
-        # Check victory
         frontend.send_command("victory")
 
         # Verify session
-        assert len(frontend.output) == 7
-        assert "id name" in frontend.output[0]
-        assert "readyok" in frontend.output[1]
-        assert "bestmove" in frontend.output[2]
-        assert "bestmove" in frontend.output[3]
-        assert "status" in frontend.output[4]
-        assert "network" in frontend.output[5]
-        assert "victory" in frontend.output[6]
+        assert len(frontend.output) == 9
+        assert frontend.output[0] == "id name Pykrieg Test Engine"
+        assert frontend.output[1] == "id author Pykrieg Test Team"
+        assert frontend.output[2] == "uciok"
+        assert frontend.output[3] == "readyok"
+        assert "bestmove" in frontend.output[4]
+        assert "bestmove" in frontend.output[5]
+        assert frontend.output[6] == "status turn=NORTH phase=movement turn_number=1"
+        assert "network" in frontend.output[7]
+        assert frontend.output[8] == "victory false ongoing"
 
     def test_error_handling_invalid_option(self) -> None:
         """Test error handling for invalid option."""
@@ -537,8 +403,8 @@ class TestProtocolIntegration:
         # Search
         frontend.send_command("go depth 5")
 
-        assert len(frontend.output) == 3
-        assert "bestmove (none)" in frontend.output[2]
+        assert len(frontend.output) == 5
+        assert frontend.output[4] == "bestmove (none)"
 
         # Restore original
         engine.go = original_go  # type: ignore[method-assign]

@@ -9,10 +9,8 @@ def test_attack_blocked_when_units_must_retreat():
     """Test that attacks are blocked when units must retreat."""
     board = Board()
 
-    # Enable networks (required for units to be online)
-    board.enable_networks()
-
-    # Create units
+    # Create units. Neither side has an arsenal, so the network system
+    # stays off: with it on, both units would be out of communication.
     board.create_and_place_unit(5, 5, 'INFANTRY', 'NORTH')
     board.create_and_place_unit(6, 5, 'CAVALRY', 'SOUTH')
 

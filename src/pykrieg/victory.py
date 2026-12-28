@@ -1,8 +1,6 @@
-"""Victory condition detection for Pykrieg.
-
-This module provides the victory condition system that determines when
-a player has won the game according to the three defined victory conditions:
-Total Annihilation, Network Collapse, and Surrender.
+"""The victory rules — arsenal capture and network collapse, judged after every action.
+check_victory_conditions() returns the state, the winner and the condition that ended it.
+Board consults it after each accepted action; console and protocol report its verdict.
 """
 
 from dataclasses import dataclass
@@ -43,6 +41,41 @@ class VictoryResult:
     details: str
 
 
+class Termination(Enum):
+    """Why a game ended, in the vocabulary a frontend reports."""
+    ARSENALS_CAPTURED = "ARSENALS_CAPTURED"
+    NETWORK_COLLAPSE = "NETWORK_COLLAPSE"
+    ANNIHILATION = "ANNIHILATION"
+    SURRENDER = "SURRENDER"
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """How a game ended: the termination and the winner (None on a draw).
+
+    ``termination`` is None only for the simultaneous-defeat draw, where no
+    single condition tells the story.
+
+    >>> Outcome(Termination.ANNIHILATION, 'SOUTH').result()
+    '0-1'
+    """
+
+    termination: Optional[Termination]
+    winner: Optional[str]
+
+    def result(self) -> str:
+        """Return the traditional score string for the outcome.
+
+        >>> Outcome(None, None).result()
+        '1/2-1/2'
+        """
+        if self.winner == 'NORTH':
+            return '1-0'
+        if self.winner == 'SOUTH':
+            return '0-1'
+        return '1/2-1/2'
+
+
 def check_total_annihilation(board: Board, player: str) -> bool:
     """Check if player has been totally annihilated (no units remaining).
 
@@ -61,10 +94,14 @@ def check_network_collapse(board: Board, player: str) -> bool:
     """Check if player's network has collapsed.
 
     Network collapse occurs when:
+    - All arsenals of the player are destroyed, or
     - Player has units
     - AND network system is enabled (was ever calculated)
-    - AND None of player's units are online
-    - OR All arsenals are destroyed
+    - AND none of player's units are online
+
+    The first case is rule 1, "the capture of both enemy arsenals": it is
+    judged from the board itself and holds whether or not the network system
+    has ever been enabled. The second is the house rule of docs/rules.md.
 
     Args:
         board: The game board
@@ -73,7 +110,11 @@ def check_network_collapse(board: Board, player: str) -> bool:
     Returns:
         True if network collapse condition met, False otherwise
     """
-    # Check if network system is enabled
+    # Rule 1: both arsenals have been taken
+    if board.has_lost_all_arsenals(player):
+        return True
+
+    # The house rule needs the network system
     # If never enabled, can't have network collapse
     if not board._network_calculated:
         return False
@@ -82,11 +123,6 @@ def check_network_collapse(board: Board, player: str) -> bool:
     total_units = len(board.get_units_by_owner(player))
     if total_units == 0:
         return False
-
-    # Check arsenals destroyed
-    arsenals = board._get_arsenals(player)
-    if len(arsenals) == 0:
-        return True
 
     # Check if any units are online
     online_units = board.get_online_units(player)

@@ -1,4 +1,7 @@
-# Protocol-specific exceptions
+"""The protocol exceptions — ProtocolError and the specific failures beneath it.
+UnknownCommandError carries the offending word; the rest name malformed input and a cold engine.
+Parser and engine raise them; frontends catch ProtocolError as the umbrella.
+"""
 
 
 class ProtocolError(Exception):

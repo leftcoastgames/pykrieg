@@ -51,6 +51,7 @@ class TestKFENEmptyCases(unittest.TestCase):
         """Test saving game with single turn."""
         board = BoardClass()
         board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
+        board.create_and_place_unit(15, 10, 'INFANTRY', 'SOUTH')
         board.make_turn_move(5, 10, 5, 11)
         board.end_turn()
 

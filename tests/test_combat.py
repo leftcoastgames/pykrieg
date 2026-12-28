@@ -626,10 +626,17 @@ class TestCanAttack:
         """Test can_attack works with units in multiple directions."""
         board = Board()
         board.create_and_place_unit(10, 12, "INFANTRY", "SOUTH")
-        board.create_and_place_unit(5, 12, "INFANTRY", "NORTH")  # Up
-        board.create_and_place_unit(15, 12, "CAVALRY", "NORTH")  # Down
+        # Both within range 2 of the target
+        board.create_and_place_unit(8, 12, "INFANTRY", "NORTH")  # Up
+        board.create_and_place_unit(12, 12, "CAVALRY", "NORTH")  # Down
 
         assert can_attack(board, 10, 12, "NORTH") is True
+
+        # Rule 1: an attack must be "on an enemy unit within range"
+        board.clear_square(8, 12)
+        board.clear_square(12, 12)
+        board.create_and_place_unit(5, 12, "INFANTRY", "NORTH")  # 5 squares away
+        assert can_attack(board, 10, 12, "NORTH") is False
 
 
 class TestRetreatTracking:

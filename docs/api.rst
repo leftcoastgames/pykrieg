@@ -1,172 +1,168 @@
 API Reference
 =============
 
-Pieces Module
---------------
+Generated from the curated :data:`pykrieg.__all__` by ``scripts/gen_api_docs.py`` —
+do not edit by hand; run the script instead.
 
-Unit Type System
-~~~~~~~~~~~~~~~~
+pykrieg
+=======
 
-.. autoclass:: pykrieg.pieces.Unit
-    :members:
+The packages
 
-.. autoclass:: pykrieg.pieces.Infantry
-    :members:
+.. module:: pykrieg.board
 
-.. autoclass:: pykrieg.pieces.Cavalry
-    :members:
+.. module:: pykrieg.combat
 
-.. autoclass:: pykrieg.pieces.Cannon
-    :members:
+.. module:: pykrieg.constants
 
-.. autoclass:: pykrieg.pieces.Arsenal
-    :members:
+.. module:: pykrieg.fen
 
-.. autoclass:: pykrieg.pieces.Relay
-    :members:
+.. module:: pykrieg.game
 
-.. autoclass:: pykrieg.pieces.SwiftCannon
-    :members:
+.. module:: pykrieg.kfen
 
-.. autoclass:: pykrieg.pieces.SwiftRelay
-    :members:
+.. module:: pykrieg.layout
 
-Factory Function
-~~~~~~~~~~~~~~~~
+.. module:: pykrieg.movement
 
-.. autofunction:: pykrieg.pieces.create_piece
+.. module:: pykrieg.moves
 
-Board Module
-------------
+.. module:: pykrieg.ruleset
 
-.. automodule:: pykrieg.board
-   :members:
-   :undoc-members:
-   :show-inheritance:
+.. module:: pykrieg.squares
 
-FEN Module
------------
+.. module:: pykrieg.types
 
-.. automodule:: pykrieg.fen
-   :members:
-   :undoc-members:
-   :show-inheritance:
+.. module:: pykrieg.turn
 
-Constants Module
-----------------
+.. module:: pykrieg.validation
 
-.. automodule:: pykrieg.constants
-   :members:
-   :undoc-members:
+.. module:: pykrieg.victory
 
-Types Module
-------------
+pykrieg.squares
+===============
 
-.. automodule:: pykrieg.types
-   :members:
-   :undoc-members:
-   :no-index:
+Squares — the canonical board addresses
 
-Turn Management
+.. data:: pykrieg.Square
 
-.. automodule:: pykrieg.turn
-   :members:
-   :undoc-members:
+.. data:: pykrieg.SQUARES
 
-Turn Methods on Board
---------------------
+.. data:: pykrieg.IntoSquare
 
-The Board class provides turn management methods:
+.. autofunction:: pykrieg.square
 
-Movement Phase
-~~~~~~~~~~~~~
+.. autofunction:: pykrieg.square_name
 
-.. automethod:: pykrieg.Board.has_moved_this_turn
+.. autofunction:: pykrieg.parse_square
 
-.. automethod:: pykrieg.Board.get_moves_this_turn
+.. autofunction:: pykrieg.square_row
 
-.. automethod:: pykrieg.Board.can_move_more
+.. autofunction:: pykrieg.square_col
 
-.. automethod:: pykrieg.Board.validate_move
+.. autofunction:: pykrieg.square_distance
 
-.. automethod:: pykrieg.Board.make_turn_move
+.. autofunction:: pykrieg.square_mirror
 
-Battle Phase
-~~~~~~~~~~~~
+.. autofunction:: pykrieg.coerce_square
 
-.. automethod:: pykrieg.Board.get_attacks_this_turn
+pykrieg.pieces
+==============
 
-.. automethod:: pykrieg.Board.can_attack_more
+Units
 
-.. automethod:: pykrieg.Board.validate_attack
+.. autoclass:: pykrieg.Unit
 
-.. automethod:: pykrieg.Board.make_turn_attack
+.. autoclass:: pykrieg.Infantry
 
-.. automethod:: pykrieg.Board.pass_attack
+.. autoclass:: pykrieg.Cavalry
 
-Phase Management
-~~~~~~~~~~~~~~~
+.. autoclass:: pykrieg.Cannon
 
-.. automethod:: pykrieg.Board.switch_to_battle_phase
+.. autoclass:: pykrieg.Relay
 
-Retreat Management
-~~~~~~~~~~~~~~~~~~
+.. autoclass:: pykrieg.SwiftCannon
 
-.. automethod:: pykrieg.Board.add_pending_retreat
+.. autoclass:: pykrieg.SwiftRelay
 
-.. automethod:: pykrieg.Board.get_pending_retreats
+.. autofunction:: pykrieg.create_piece
 
-.. automethod:: pykrieg.Board.has_pending_retreat
+pykrieg.board
+=============
 
-.. automethod:: pykrieg.Board.clear_pending_retreats
+The board
 
-.. automethod:: pykrieg.Board.resolve_retreats
+.. autoclass:: pykrieg.Board
 
-Turn Control
-~~~~~~~~~~~~
+pykrieg.moves
+=============
 
-.. automethod:: pykrieg.Board.end_turn
+Moves and legal-move generation
 
-.. automethod:: pykrieg.Board.reset_turn_state
+.. autoclass:: pykrieg.Move
 
-.. automethod:: pykrieg.Board.increment_turn
+.. autoclass:: pykrieg.LegalMoveGenerator
 
-Turn State
-~~~~~~~~~~
+pykrieg.ruleset
+===============
 
-.. automethod:: pykrieg.Board.turn_number
+Rule options
 
-.. automethod:: pykrieg.Board.current_phase
+.. autoclass:: pykrieg.RuleSet
 
-Protocol Module
----------------
+pykrieg.layout
+==============
 
-The protocol module implements a UCI-like communication protocol for engine-frontend communication.
+The classic board
 
-Protocol Engine
-~~~~~~~~~~~~~~~~
+.. autofunction:: pykrieg.create_classic_board
 
-.. automodule:: pykrieg.protocol.engine
-   :members:
-   :undoc-members:
+.. autofunction:: pykrieg.create_default_game
 
-Protocol Parser
-~~~~~~~~~~~~~~~~
+.. data:: pykrieg.CLASSIC_TERRAIN
 
-.. automodule:: pykrieg.protocol.parser
-   :members:
-   :undoc-members:
+.. data:: pykrieg.CLASSIC_ARSENALS
 
-Protocol Response
-~~~~~~~~~~~~~~~~~
+.. data:: pykrieg.CLASSIC_FORTRESSES
 
-.. automodule:: pykrieg.protocol.response
-   :members:
-   :undoc-members:
+.. data:: pykrieg.CLASSIC_PASSES
 
-Protocol Types
-~~~~~~~~~~~~~~
+.. data:: pykrieg.CLASSIC_MOUNTAINS
 
-.. automodule:: pykrieg.protocol.uci
-   :members:
-   :undoc-members:
+.. data:: pykrieg.DEFAULT_DEPLOYMENT
+
+.. autofunction:: pykrieg.classic_terrain_map
+
+pykrieg.validation
+==================
+
+The turn law and its refusals
+
+.. autoclass:: pykrieg.RejectionReason
+
+.. autoclass:: pykrieg.IllegalActionError
+
+.. autoclass:: pykrieg.Status
+
+.. autofunction:: pykrieg.describe_rejection
+
+pykrieg.victory
+===============
+
+The game's end
+
+.. autoclass:: pykrieg.Outcome
+
+.. autoclass:: pykrieg.Termination
+
+pykrieg.game
+============
+
+The game record
+
+.. autoclass:: pykrieg.Game
+
+.. autofunction:: pykrieg.read_game
+
+.. autofunction:: pykrieg.write_game
+

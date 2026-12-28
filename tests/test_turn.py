@@ -4,6 +4,8 @@ import pytest
 
 from pykrieg import Board, TurnState, get_turn_state, get_turn_summary
 
+from .support import ongoing_board
+
 
 class TestTurnStateTracking:
     """Test turn state tracking functionality."""
@@ -21,7 +23,7 @@ class TestTurnStateTracking:
 
     def test_moved_units_tracking(self):
         """Test that moved units are tracked correctly."""
-        board = Board()
+        board = ongoing_board()
         # Add arsenal so units are online (required for 0.2.0 network system)
         board.set_arsenal(5, 0, "NORTH")
         board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
@@ -38,7 +40,7 @@ class TestTurnStateTracking:
 
     def test_moved_units_cleared_on_end_turn(self):
         """Test that moved units are cleared when turn ends."""
-        board = Board()
+        board = ongoing_board()
         board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
 
         board.make_turn_move(5, 10, 6, 10)
@@ -111,7 +113,7 @@ class TestTurnStateTracking:
 
     def test_turn_summary(self):
         """Test turn summary generation."""
-        board = Board()
+        board = ongoing_board()
         board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
         board.make_turn_move(5, 10, 6, 10)
         board.create_and_place_unit(5, 11, "CAVALRY", "NORTH")
@@ -167,7 +169,7 @@ class TestMoveValidation:
 
     def test_move_invalid_exceeds_limit(self):
         """Test move is invalid after 5 moves."""
-        board = Board()
+        board = ongoing_board()
 
         # Place 6 units
         for i in range(6):
@@ -182,7 +184,7 @@ class TestMoveValidation:
 
     def test_move_valid_fewer_than_5(self):
         """Test move is valid with fewer than 5 moves."""
-        board = Board()
+        board = ongoing_board()
         board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
         board.create_and_place_unit(5, 11, "CAVALRY", "NORTH")
 
@@ -192,7 +194,7 @@ class TestMoveValidation:
 
     def test_can_move_more(self):
         """Test can_move_more returns correct value."""
-        board = Board()
+        board = ongoing_board()
 
         for i in range(5):
             board.create_and_place_unit(5, i, "INFANTRY", "NORTH")
@@ -268,10 +270,11 @@ class TestPhaseManagement:
 
     def test_end_turn_resets_phase(self):
         """Test that end_turn resets phase to movement."""
-        board = Board()
+        board = ongoing_board()
         board.switch_to_battle_phase()
         assert board.current_phase == 'B'
 
+        board.pass_attack()
         board.end_turn()
         assert board.current_phase == 'M'
 
@@ -299,7 +302,7 @@ class TestTurnSwitching:
 
     def test_end_turn_switches_player(self):
         """Test that end_turn switches players."""
-        board = Board()
+        board = ongoing_board()
         assert board.turn == 'NORTH'
 
         board.end_turn()
@@ -310,7 +313,7 @@ class TestTurnSwitching:
 
     def test_end_turn_increments_turn_number(self):
         """Test that end_turn increments turn number."""
-        board = Board()
+        board = ongoing_board()
         assert board.turn_number == 1
 
         board.end_turn()
@@ -321,7 +324,7 @@ class TestTurnSwitching:
 
     def test_end_turn_clears_moved_units(self):
         """Test that end_turn clears moved units."""
-        board = Board()
+        board = ongoing_board()
         board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
         board.make_turn_move(5, 10, 6, 10)
 
@@ -498,7 +501,7 @@ class TestFullTurnSequence:
 
     def test_turn_with_pass_attack(self):
         """Test turn with pass instead of attack."""
-        board = Board()
+        board = ongoing_board()
 
         board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
         board.make_turn_move(5, 10, 6, 10)
@@ -542,7 +545,7 @@ class TestFullTurnSequence:
 
     def test_max_moves_turn(self):
         """Test turn with maximum 5 moves."""
-        board = Board()
+        board = ongoing_board()
 
         # Place 6 units
         for i in range(6):
@@ -563,11 +566,11 @@ class TestFullTurnSequence:
 class TestEdgeCases:
     """Test edge cases and boundary conditions."""
 
-    def test_empty_board_turn(self):
-        """Test turn on empty board."""
-        board = Board()
+    def test_empty_turn(self):
+        """Test a turn on which no unit moves and no unit can attack."""
+        board = ongoing_board()
 
-        # Movement phase: pass (0 moves)
+        # Movement phase: no move, then pass
         board.switch_to_battle_phase()
         board.pass_attack()
         board.end_turn()
@@ -577,7 +580,7 @@ class TestEdgeCases:
 
     def test_no_attackers_can_pass(self):
         """Test can pass when no attackers available."""
-        board = Board()
+        board = ongoing_board()
         board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
 
         board.make_turn_move(5, 10, 6, 10)
@@ -596,7 +599,7 @@ class TestEdgeCases:
 
     def test_cannot_pass_twice(self):
         """Test cannot pass twice in battle phase."""
-        board = Board()
+        board = ongoing_board()
         board.switch_to_battle_phase()
 
         board.pass_attack()
@@ -605,7 +608,7 @@ class TestEdgeCases:
 
     def test_reset_turn_state(self):
         """Test reset_turn_state functionality."""
-        board = Board()
+        board = ongoing_board()
         board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
         board.make_turn_move(5, 10, 6, 10)
         board.switch_to_battle_phase()
@@ -661,9 +664,9 @@ class TestTurnManagementUtilities:
     def test_can_end_turn_movement_phase(self):
         """Test can_end_turn in movement phase."""
         from pykrieg import can_end_turn
-        board = Board()
+        board = ongoing_board()
 
-        # Should always be able to end turn in movement phase
+        # The turn may be ended at any point of the movement phase
         assert can_end_turn(board) is True
 
         # Even after some moves
@@ -758,7 +761,7 @@ class TestTurnManagementUtilities:
     def test_turn_summary_completeness(self):
         """Test get_turn_summary returns all required fields."""
         from pykrieg import get_turn_summary
-        board = Board()
+        board = ongoing_board()
         board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
         board.make_turn_move(5, 10, 6, 10)
         board.switch_to_battle_phase()
@@ -777,7 +780,7 @@ class TestTurnManagementUtilities:
     def test_turn_summary_accuracy(self):
         """Test turn summary values are accurate."""
         from pykrieg import get_turn_summary
-        board = Board()
+        board = ongoing_board()
 
         for i in range(3):
             board.create_and_place_unit(5, i, "INFANTRY", "NORTH")
@@ -804,7 +807,7 @@ class TestStateInvariants:
 
     def test_turn_number_never_decreases(self):
         """Test turn number never decreases."""
-        board = Board()
+        board = ongoing_board()
         initial = board.turn_number
 
         for _ in range(10):
@@ -813,7 +816,7 @@ class TestStateInvariants:
 
     def test_turn_number_never_skips(self):
         """Test turn number increments by exactly 1."""
-        board = Board()
+        board = ongoing_board()
 
         for i in range(10):
             board.end_turn()
@@ -821,7 +824,7 @@ class TestStateInvariants:
 
     def test_phase_is_valid(self):
         """Test phase is always 'M' or 'B'."""
-        board = Board()
+        board = ongoing_board()
 
         valid_phases = ['M', 'B']
 
@@ -830,12 +833,13 @@ class TestStateInvariants:
         board.switch_to_battle_phase()
         assert board.current_phase in valid_phases
 
+        board.pass_attack()
         board.end_turn()
         assert board.current_phase in valid_phases
 
     def test_moves_counter_range(self):
         """Test moves counter is always 0-5."""
-        board = Board()
+        board = ongoing_board()
 
         for i in range(10):
             board.create_and_place_unit(5, i, "INFANTRY", "NORTH")
@@ -865,7 +869,7 @@ class TestStateInvariants:
 
     def test_current_player_is_valid(self):
         """Test current player is always NORTH or SOUTH."""
-        board = Board()
+        board = ongoing_board()
         valid_players = ['NORTH', 'SOUTH']
 
         assert board.turn in valid_players
@@ -876,7 +880,7 @@ class TestStateInvariants:
 
     def test_end_turn_clears_per_turn_state(self):
         """Test end_turn clears all per-turn state."""
-        board = Board()
+        board = ongoing_board()
 
         for i in range(3):
             board.create_and_place_unit(5, i, "INFANTRY", "NORTH")

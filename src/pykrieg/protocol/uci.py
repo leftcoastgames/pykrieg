@@ -1,4 +1,7 @@
-# Protocol constants and type definitions
+"""The protocol vocabulary — command names, typed records and the version constant.
+Literal aliases and dataclasses; no behaviour of its own.
+Parser, engine and response all speak in these types.
+"""
 
 from dataclasses import dataclass
 from typing import List, Literal, Optional, Union

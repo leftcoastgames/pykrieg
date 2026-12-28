@@ -3,7 +3,7 @@
 This module tests special rules including:
 - Cavalry charge restrictions (cannot attack fortress/pass)
 - Fortress occupation neutrality rules
-- Other edge cases from the roadmap
+- Other edge cases
 """
 
 

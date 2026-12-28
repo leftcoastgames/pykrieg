@@ -102,17 +102,19 @@ def test_swift_relay_stats():
 
 
 def test_stats_immutability():
-    """Test unit stats are class attributes."""
+    """Test unit stats are class attributes and units refuse mutation."""
     unit = Infantry("NORTH")
-    # Stats are class attributes, not instance attributes
-    # Setting an instance attribute creates a shadow, but doesn't affect class
+    # Stats are class attributes shared by every unit of the type
     assert Infantry.attack == 4
     assert unit.attack == 4
 
-    # Setting on instance creates instance attribute
-    unit.attack = 99
-    assert unit.attack == 99
+    # Units are value types: no attribute may be assigned, instance or otherwise
+    with pytest.raises(AttributeError):
+        unit.attack = 99
+    with pytest.raises(AttributeError):
+        unit._owner = "SOUTH"
     assert Infantry.attack == 4  # Class stat unchanged
+    assert unit.attack == 4
 
 
 # =============================================================================
@@ -219,10 +221,10 @@ def test_unit_hash():
 def test_unit_repr():
     """Test unit string representation."""
     unit = Infantry("NORTH")
-    assert repr(unit) == "INFANTRY(NORTH)"
+    assert repr(unit) == "Infantry('NORTH')"
 
     unit = Cavalry("SOUTH")
-    assert repr(unit) == "CAVALRY(SOUTH)"
+    assert repr(unit) == "Cavalry('SOUTH')"
 
 
 # =============================================================================

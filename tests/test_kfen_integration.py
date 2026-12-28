@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 from pykrieg.board import Board as BoardClass
-from pykrieg.fen import Fen
+from pykrieg.fen import board_to_fen, fen_to_board
 from pykrieg.kfen import (
     KFENDocument,
     KFENMetadata,
@@ -372,6 +372,7 @@ class TestKFENMetadataIntegration(unittest.TestCase):
         """Test that Board metadata survives save/load."""
         board = BoardClass()
         board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
+        board.create_and_place_unit(15, 10, 'INFANTRY', 'SOUTH')
 
         # Set metadata on board
         board.set_kfen_metadata({
@@ -422,7 +423,7 @@ class TestKFENFENIntegration(unittest.TestCase):
         board.create_and_place_unit(10, 10, 'CAVALRY', 'SOUTH')
 
         # Get FEN
-        fen = Fen.board_to_fen(board)
+        fen = board_to_fen(board)
         self.assertIsNotNone(fen)
 
         # Save to KFEN
@@ -442,7 +443,7 @@ class TestKFENFENIntegration(unittest.TestCase):
             kfen_fen = doc.board_info.fen
 
             # Load FEN to new board
-            new_board = Fen.fen_to_board(kfen_fen)
+            new_board = fen_to_board(kfen_fen)
 
             # Verify boards match
             self.assertEqual(new_board.turn, board.turn)

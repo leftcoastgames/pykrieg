@@ -1,8 +1,6 @@
-"""Game constants for Pykrieg.
-
-This module contains all the constants used throughout the Pykrieg
-game implementation, including board dimensions, players, unit types,
-and FEN symbols.
+"""The shared constants — board dimensions, players, unit types, phases and the FEN symbols.
+Plain strings and numbers only; nothing here is computed or changes at runtime.
+Every module needing a shared name imports it here instead of hardcoding it.
 """
 
 # Board dimensions

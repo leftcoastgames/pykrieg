@@ -42,12 +42,12 @@ class TestPendingRetreats:
             document = read_kfen(filename)
             restored_board = reconstruct_board_from_history(document)
 
-            # Verify pending retreats were restored
-            pending = list(restored_board.get_pending_retreats())
-            assert len(pending) == 3, f"Expected 3 pending retreats, got {len(pending)}"
-            assert (5, 10) in pending, "Pending retreat (5, 10) not found"
-            assert (7, 15) in pending, "Pending retreat (7, 15) not found"
-            assert (12, 3) in pending, "Pending retreat (12, 3) not found"
+            # The dislodged units of the side to move are dealt with when
+            # its turn begins (rule 3): they must retreat first. The
+            # opponent's wait for its own turn.
+            assert list(restored_board.get_pending_retreats()) == [(7, 15)]
+            assert restored_board.is_unit_in_retreat(5, 10) is True
+            assert restored_board.is_unit_in_retreat(12, 3) is True
         finally:
             Path(filename).unlink(missing_ok=True)
 
@@ -97,14 +97,14 @@ class TestPendingRetreats:
     def test_document_serialization_with_retreats(self):
         """Test full document serialization with pending retreats."""
         # Create document with pending retreats
-        from pykrieg.fen import Fen
+        from pykrieg.fen import board_to_fen
         from pykrieg.kfen import KFENBoardInfo, KFENMetadata
 
         board = Board()
         board.create_and_place_unit(2, 5, 'INFANTRY', 'NORTH')
         board.add_pending_retreat(2, 5)
 
-        fen_string = Fen.board_to_fen(board, include_turn_state=False)
+        fen_string = board_to_fen(board, include_turn_state=False)
 
         document = KFENDocument(
             metadata=KFENMetadata(game_name="Test"),
@@ -152,11 +152,10 @@ class TestPendingRetreats:
             restored_board = reconstruct_board_from_history(document)
 
             # Verify roundtrip
-            original_pending = set(board.get_pending_retreats())
-            restored_pending = set(restored_board.get_pending_retreats())
-
-            assert original_pending == restored_pending, \
-                f"Pending retreats mismatch: {original_pending} != {restored_pending}"
+            # North's dislodged unit must retreat first; South's is still
+            # pending until its own turn begins
+            assert restored_board.is_unit_in_retreat(3, 7) is True
+            assert list(restored_board.get_pending_retreats()) == [(8, 12)]
 
             # Verify other game state
             assert board.turn == restored_board.turn

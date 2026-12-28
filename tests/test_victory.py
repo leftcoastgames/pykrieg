@@ -167,24 +167,38 @@ class TestNetworkCollapse:
 class TestBoardIntegration:
     """Test victory condition integration with Board class."""
 
-    def test_victory_checked_after_end_turn(self) -> None:
-        """Test that victory conditions are checked after end_turn()."""
+    def test_victory_checked_after_every_action(self) -> None:
+        """Rule 1: the game is won the moment the position is won, not at the
+        end of the turn."""
         board = Board()
 
-        # Set up: North has units with network, South has none
-        board.set_arsenal(5, 12, 'NORTH')
-        board.create_and_place_unit(5, 5, 'INFANTRY', 'NORTH')
+        # Two North cannons (5 each) in reach of South's only infantry (6)
+        board.set_arsenal(5, 5, 'NORTH')
+        board.create_and_place_unit(5, 7, 'CANNON', 'NORTH')
+        board.create_and_place_unit(5, 8, 'CANNON', 'NORTH')
+        board.set_arsenal(5, 14, 'SOUTH')
+        board.create_and_place_unit(5, 10, 'INFANTRY', 'SOUTH')
         board.enable_networks()
 
-        # Game should be ongoing
+        # Nothing has happened yet
         assert not board.is_game_over()
 
-        # End turn (victory should be checked)
-        board.end_turn()
-
-        # Game should be over
+        # The capture of the last unit wins at once, with the turn still
+        # North's and before any end of turn
+        board.switch_to_battle_phase()
+        board.make_turn_attack(5, 10)
         assert board.is_game_over()
         assert board.game_state == 'NORTH_WINS'
+        assert board.turn == 'NORTH'
+
+        # No further action is accepted
+        with pytest.raises(ValueError, match="game is over"):
+            board.end_turn()
+
+        # Undoing the capture puts the unit back and reopens the game
+        board.undo()
+        assert board.get_unit(5, 10) is not None
+        assert not board.is_game_over()
 
     def test_victory_result_persisted(self) -> None:
         """Test that victory result is persisted after checking."""
@@ -417,10 +431,15 @@ class TestGameOverEnforcement:
 
         assert board.is_game_over()
 
-        # Attempt to make attack - validation should fail
+        # Attempt to make attack - every step is refused
         board.create_and_place_unit(5, 6, 'CANNON', 'NORTH')
-        board.switch_to_battle_phase()
+        board.create_and_place_unit(15, 10, 'INFANTRY', 'SOUTH')
+        with pytest.raises(ValueError, match="game is over"):
+            board.switch_to_battle_phase()
+        board._current_phase = 'B'
         assert not board.validate_attack(15, 10)
+        with pytest.raises(ValueError, match="game is over"):
+            board.make_turn_attack(15, 10)
 
 
 class TestEdgeCases:
@@ -468,18 +487,22 @@ class TestEdgeCases:
         """Test victory detection with pending retreats."""
         board = Board()
 
-        # Set up combat that results in retreat
+        # A charging cavalry (7) dislodges an infantry in communication (6)
         board.set_arsenal(5, 5, 'NORTH')
-        board.create_and_place_unit(5, 8, 'CANNON', 'NORTH')
+        board.create_and_place_unit(5, 8, 'CAVALRY', 'NORTH')
+        board.set_arsenal(6, 14, 'SOUTH')
         board.create_and_place_unit(6, 8, 'INFANTRY', 'SOUTH')
         board.enable_networks()
 
         # Attack causing retreat
         board.switch_to_battle_phase()
-        board.make_turn_attack(6, 8)
+        result = board.make_turn_attack(6, 8)
+        assert result['outcome'].value == 'RETREAT'
+        assert not board.is_game_over()
 
         # End turn - retreats resolved, then victory checked
         board.end_turn()
 
-        # Should work correctly (South still has unit)
-        assert not board.is_game_over() or board.game_state == 'NORTH_WINS'
+        # South keeps its unit: it has to retreat, and the game goes on
+        assert board.is_unit_in_retreat(6, 8)
+        assert not board.is_game_over()

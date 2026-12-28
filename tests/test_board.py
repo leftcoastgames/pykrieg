@@ -18,7 +18,7 @@ def test_board_initialization():
     # Check all squares are empty
     for row in range(board.rows):
         for col in range(board.cols):
-            assert board.get_piece(row, col) is None
+            assert board.get_unit(row, col) is None
     assert board.turn == 'NORTH'
 
 
@@ -45,7 +45,7 @@ def test_set_and_get_piece():
     assert retrieved_unit == dummy_unit
     assert retrieved_unit.unit_type == "INFANTRY"
     assert retrieved_unit.owner == "NORTH"
-    assert board.get_piece(0, 1) is None
+    assert board.get_unit(0, 1) is None
 
 
 def test_clear_square():
@@ -53,11 +53,11 @@ def test_clear_square():
     board = Board()
     dummy_piece = {"type": "INFANTRY", "owner": "NORTH"}
 
-    board.set_piece(5, 10, dummy_piece)
-    assert board.get_piece(5, 10) == dummy_piece
+    board.place_unit(5, 10, dummy_piece)
+    assert board.get_unit(5, 10) == dummy_piece
 
     board.clear_square(5, 10)
-    assert board.get_piece(5, 10) is None
+    assert board.get_unit(5, 10) is None
 
 
 def test_invalid_coordinates_raise_error():
@@ -65,10 +65,10 @@ def test_invalid_coordinates_raise_error():
     board = Board()
 
     with pytest.raises(ValueError):
-        board.get_piece(-1, 0)
+        board.get_unit(-1, 0)
 
     with pytest.raises(ValueError):
-        board.set_piece(20, 0, {})
+        board.place_unit(20, 0, {})
 
     with pytest.raises(ValueError):
         board.clear_square(0, 25)
@@ -186,16 +186,16 @@ def test_multiple_pieces():
     ]
 
     for row, col, piece in pieces:
-        board.set_piece(row, col, piece)
+        board.place_unit(row, col, piece)
 
     # Verify all pieces are set correctly
     for row, col, piece in pieces:
-        assert board.get_piece(row, col) == piece
+        assert board.get_unit(row, col) == piece
 
     # Clear one piece and verify
     board.clear_square(0, 5)
-    assert board.get_piece(0, 5) is None
-    assert board.get_piece(0, 0) is not None
+    assert board.get_unit(0, 5) is None
+    assert board.get_unit(0, 0) is not None
 
 
 def test_board_total_size():
@@ -212,9 +212,9 @@ def test_invalid_piece_structure_missing_type():
     # Piece without type should still be set (dict is stored as-is)
     # This tests that the board doesn't validate piece structure
     invalid_piece = {"owner": "NORTH"}  # Missing 'type'
-    board.set_piece(5, 10, invalid_piece)
+    board.place_unit(5, 10, invalid_piece)
 
-    piece = board.get_piece(5, 10)
+    piece = board.get_unit(5, 10)
     assert piece == invalid_piece
 
 
@@ -223,9 +223,9 @@ def test_invalid_piece_structure_missing_owner():
     board = Board()
 
     invalid_piece = {"type": "INFANTRY"}  # Missing 'owner'
-    board.set_piece(5, 10, invalid_piece)
+    board.place_unit(5, 10, invalid_piece)
 
-    piece = board.get_piece(5, 10)
+    piece = board.get_unit(5, 10)
     assert piece == invalid_piece
 
 
@@ -235,9 +235,9 @@ def test_piece_with_invalid_type():
 
     # Board doesn't validate piece type, so this should work
     invalid_piece = {"type": "DRAGON", "owner": "NORTH"}
-    board.set_piece(5, 10, invalid_piece)
+    board.place_unit(5, 10, invalid_piece)
 
-    piece = board.get_piece(5, 10)
+    piece = board.get_unit(5, 10)
     assert piece["type"] == "DRAGON"
 
 
@@ -247,9 +247,9 @@ def test_piece_with_invalid_owner():
 
     # Board doesn't validate owner, so this should work
     invalid_piece = {"type": "INFANTRY", "owner": "EAST"}
-    board.set_piece(5, 10, invalid_piece)
+    board.place_unit(5, 10, invalid_piece)
 
-    piece = board.get_piece(5, 10)
+    piece = board.get_unit(5, 10)
     assert piece["owner"] == "EAST"
 
 
@@ -259,9 +259,9 @@ def test_piece_with_none_values():
 
     # Board should handle pieces with None values
     none_piece = {"type": None, "owner": None}
-    board.set_piece(5, 10, none_piece)
+    board.place_unit(5, 10, none_piece)
 
-    piece = board.get_piece(5, 10)
+    piece = board.get_unit(5, 10)
     assert piece["type"] is None
     assert piece["owner"] is None
 
@@ -271,9 +271,9 @@ def test_piece_with_empty_string():
     board = Board()
 
     empty_piece = {"type": "", "owner": ""}
-    board.set_piece(5, 10, empty_piece)
+    board.place_unit(5, 10, empty_piece)
 
-    piece = board.get_piece(5, 10)
+    piece = board.get_unit(5, 10)
     assert piece["type"] == ""
     assert piece["owner"] == ""
 
@@ -285,11 +285,11 @@ def test_overwriting_piece():
     piece1 = {"type": "INFANTRY", "owner": "NORTH"}
     piece2 = {"type": "CAVALRY", "owner": "SOUTH"}
 
-    board.set_piece(5, 10, piece1)
-    assert board.get_piece(5, 10) == piece1
+    board.place_unit(5, 10, piece1)
+    assert board.get_unit(5, 10) == piece1
 
-    board.set_piece(5, 10, piece2)
-    assert board.get_piece(5, 10) == piece2
+    board.place_unit(5, 10, piece2)
+    assert board.get_unit(5, 10) == piece2
 
 
 def test_clear_piece_on_square_with_piece():
@@ -297,11 +297,11 @@ def test_clear_piece_on_square_with_piece():
     board = Board()
 
     piece = {"type": "INFANTRY", "owner": "NORTH"}
-    board.set_piece(5, 10, piece)
-    assert board.get_piece(5, 10) == piece
+    board.place_unit(5, 10, piece)
+    assert board.get_unit(5, 10) == piece
 
     board.clear_square(5, 10)
-    assert board.get_piece(5, 10) is None
+    assert board.get_unit(5, 10) is None
 
 
 def test_clear_piece_on_empty_square():
@@ -309,11 +309,11 @@ def test_clear_piece_on_empty_square():
     board = Board()
 
     # Square is initially empty
-    assert board.get_piece(5, 10) is None
+    assert board.get_unit(5, 10) is None
 
     # Clear it again (should not raise error)
     board.clear_square(5, 10)
-    assert board.get_piece(5, 10) is None
+    assert board.get_unit(5, 10) is None
 
 
 def test_turn_mutation():
@@ -336,13 +336,13 @@ def test_piece_immutability_not_enforced():
     board = Board()
 
     original_piece = {"type": "INFANTRY", "owner": "NORTH"}
-    board.set_piece(5, 10, original_piece)
+    board.place_unit(5, 10, original_piece)
 
     # Modify the original dict reference
     original_piece["type"] = "CAVALRY"
 
     # The piece on the board is also modified (same reference)
-    piece = board.get_piece(5, 10)
+    piece = board.get_unit(5, 10)
     assert piece["type"] == "CAVALRY"
 
 

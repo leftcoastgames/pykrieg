@@ -2,6 +2,261 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-24 — the version closes
+
+- `main` merged in (`1e581a3`): the flat-tree law wins on `AGENTS.md`/
+  `.clinerules`; every other conflicted file resolves to this branch's
+  layer — the curated API surface, the two-distribution packaging, the
+  full gate and the docs set.
+- `gen_api_docs.py` classifies type aliases by `inspect.isroutine`, not
+  `callable()` — typing aliases answer `callable()` on ≤3.13 and not on
+  3.14+ (`IntoSquare` flipped), so the matrix legs disagreed on
+  `docs/api.rst`. Regenerated: one directive changed (autofunction →
+  data, its correct form for an alias), and the output is byte-identical
+  on 3.13/3.14/3.15.
+- The branch lands on `main` as a merge commit, not a rebase: a
+  42-commit series with internal merge commits cannot replay across the
+  diverged standards layer, and the PR's CI runs on the merge tree —
+  protection judges exactly what lands. The rebase law stays for
+  feature PRs; the deviation is recorded here.
+- The tag `v0.4.0` cuts at merge; `release.yml` builds both wheels,
+  creates the GitHub Release and publishes to PyPI via trusted
+  publishing. The version then closes #2; #7 rode the branch
+  (`class: shipped` landed with c8db4ae).
+
+## 2026-12-24 — phase 3.6/3.7: the docs land (3-docs)
+
+- `docs/api.rst` is generated now: `scripts/gen_api_docs.py` emits one
+  section per module from the curated `pykrieg.__all__` — autoclass for
+  classes, autofunction for functions, data for the type aliases — and the
+  gate audits it (`gen_api_docs.py --check`), the way it audits the
+  project map. The hand-written api.rst died with it, including a phantom
+  `pykrieg.pieces.Arsenal` class that has not existed since 0.2.1.
+- Read the Docs installs the package (`.readthedocs.yaml` gains the
+  `pip install .` step), so autodoc documents the real distribution.
+- `docs/usage.md` is rewritten wholesale as the python-chess-style tour of
+  the actual API — squares, the turn law, push/pop, attacks, outcome and
+  status, formats, the game record, the protocol, undo/redo, rule options.
+  Every example in it runs: the tour was verified as one continuous
+  doctest session (44 examples, zero failures), and the tour itself caught
+  the law teaching the writer — a battle phase cannot end without an
+  attack or a pass.
+- `docs/index.rst` is regenerated: the 0.4.0 feature set, a quickstart
+  using the real API, and a toctree that brings the markdown canon onto
+  the site (usage, rules, KFEN and protocol specifications) through
+  `myst-parser` — the site was GitHub-only fragments before. The memory
+  bank is excluded from the site build.
+- `docs/kfen-specification.md`'s three `Fen.` examples refreshed to the
+  module functions and board methods (the debt booked in 3.5).
+- Coverage: the engine stands at 91% lines against the 90% bar of 3.7
+  (measured under the gate's coverage tracing). A gate flake was also
+  fixed here: the serialization sanity ceiling moved from 1.0s to 3.0s —
+  see the 3.2 entry.
+- The scripted e2e pass over the console caught the `surrender` command
+  dead: parsed and dispatched, but `validate_command` had no SURRENDER
+  branch, so every surrender answered "Invalid command". Fixed with the
+  missing branch and three regression tests in the console's parser
+  suite (`5a6093e`). The pass also proved the cold start (`play.sh`
+  bootstrapping both distributions from a fresh clone) and both release
+  wheels playing a game from a clean venv.
+
+## 2026-12-24 — phase 3.5: the clean break lands (3-clean-break)
+
+- **Removed:** `Board.get_piece`/`Board.set_piece` (deprecated 0.1.2, "removed
+  in 0.4.0" — the warnings said so themselves). Nothing in the engine, the
+  console or the game record called them; five test files and one console
+  test migrated to `get_unit`/`place_unit`/`create_and_place_unit`.
+- **Removed:** the dict-shaped pieces — `types.Piece` (a TypedDict with no
+  importers) and the 0.1.0-era tests that cemented accepting dicts, strings
+  and integers as pieces (`TestPieceStructureValidation`, `test_non_dict_piece_values`
+  in test_gaps.py). Units are real; `place_unit` stores a Unit, full stop.
+- **Removed:** the `Fen` static class. Its two methods are module functions
+  now — `pykrieg.fen.board_to_fen(board, include_turn_state=True)` and
+  `pykrieg.fen.fen_to_board(string, ruleset=None)` — with `board.fen()`/
+  `set_fen()`/`from_fen()` as the primary surface. The console's FEN
+  save/load migrated (`board.fen()` / `Board.from_fen`), as did ten test
+  files. The class's format essay already lives in docs/kfen-specification.md.
+- **`__all__` curated to the engine vocabulary:** the fifteen package names,
+  the board vocabulary (`Board`, `Move`, `LegalMoveGenerator`, the Square
+  family), the units and `create_piece`, `RuleSet`, the classic-board data
+  and constructors, the refusals (`RejectionReason`, `IllegalActionError`,
+  `Status`, `describe_rejection`), the end-of-game pair (`Outcome`,
+  `Termination`) and the game record (`Game`, `read_game`, `write_game`).
+  Out of `__all__` but still importable from their modules: the movement,
+  combat, turn and victory function layers, `GameState`/`VictoryCondition`/
+  `VictoryResult` (superseded by `Outcome`), the KFEN document functions,
+  `CombatOutcome`, `RuleOption` and `RULE_OPTIONS`. Deliberate re-exports
+  are marked with the redundant-alias form, per ruff.
+- `RULE_OPTIONS` also left the top-level namespace (the curated-out legacy
+  spelling; `pykrieg.ruleset.OPTIONS` remains).
+- Migration tooling note: the ~250-site test migration ran as a scripted
+  pass, per the owner's scope clarification for the no-heredocs rule
+  (standards#89) — repeated similar edits are the scripted case. The manual
+  tail that followed: the doc-assertion tests, the dict-acceptance tests and
+  the deprecation-warning tests above.
+- New suite `tests/test_clean_break.py` pins the retired names retired and
+  the curated `__all__` exact.
+
+## 2026-12-24 — phase 3.4: the typed protocol lands (3-protocol)
+
+- `pykrieg.protocol` speaks in typed objects now: fourteen frozen command
+  dataclasses (`Uci`, `Debug`, `SetOption`, `Position`, `Go`, `Status`...)
+  in `protocol/commands.py`, each rendering exactly the wire line the
+  specification writes, and `ProtocolParser.parse()` returning them
+  instead of `ParsedCommand` with its `Dict[str, Any]` payload.
+- The replies mirror it: `protocol/responses.py` replaces the string-
+  returning `ResponseGenerator` with typed responses — `IdResponse`,
+  `OptionResponse`, `BestMoveResponse` (carrying Move objects, rendering
+  the compact square form, the attack repeating its target),
+  `InfoResponse`, `StatusResponse`, `NetworkResponse`, `VictoryResponse`,
+  `PhaseResponse`, `RetreatsResponse`, `ErrorResponse`. The wire text is
+  the specification's, unchanged; a 22-command parse/render round-trip
+  battery pins it.
+- `UCIEngine` dispatches: `handle(command)` returns the replies to render.
+  Handlers are typed end to end — `position(position: Position)` with
+  Move objects, `go(params) -> Optional[Move]` — and the board-less ABC
+  declares the five pykrieg queries (`status`, `network`, `victory`,
+  `phase`, `retreats`) for subclasses with a board to answer.
+- Gone with the plumbing: `ParsedCommand` and the legacy `_apply_move`,
+  which read the compact move form backwards (letter-for-row) against the
+  specification; `Move.parse_notation` is the one reader now, and it
+  reads it right. `Move.compact()` renders the wire form.
+- The chess.engine-style client helper stays out per the owner's call —
+  0.5, alongside response parsing (the frontend direction).
+
+## 2026-12-24 — phase 3.3: the formats and the game record land (3-formats-game)
+
+- The board gains the format methods: `fen()`/`set_fen()`/`from_fen()` and
+  `kfen()`/`set_kfen()`/`from_kfen()`. A FEN names a position — `set_fen`
+  keeps the rule options the table carries and resets the history. A KFEN
+  names a game — `set_kfen` takes the rule options and the history from
+  the document, wholesale.
+- `kfen.py` factors its write and read halves into public string forms:
+  `build_kfen_document(board, metadata)`, `kfen_dumps(document)` and
+  `kfen_loads(text)`; `write_kfen`/`read_kfen` become thin file wrappers
+  over them. The files written are byte-identical (the existing KFEN
+  battery guards it, and the new suite pins file-vs-string agreement).
+- `pykrieg.game` is new: `Game` over a KFEN document — `headers` (the
+  metadata as a plain dict), `mainline()` (the moves that were played,
+  attacks in the attack form), `board()` (the final position via the
+  reconstruction), `result()`, `from_board()` — with `read_game`/
+  `write_game` carrying records between paths and open files, chess.pgn
+  style.
+- The ten `KFEN*` dataclasses leave the top-level namespace, per the
+  roadmap's clean break. Nothing imported them from there — the console
+  and every test already speak to `pykrieg.kfen` directly — so the
+  extraction breaks nothing; they remain importable from `pykrieg.kfen`.
+  The document functions stay top-level until the 3.5 curation.
+- The map lists 34 modules. New suites: `tests/test_formats.py` and
+  `tests/test_game.py`.
+
+## 2026-12-23 — phase 3.2: the python-chess surface lands (3-board-api)
+
+- `Board.push(move)` plays either form: a movement-form `Move` moves a unit
+  (`make_turn_move`), an attack-form `Move` fires at its target
+  (`make_turn_attack`) — the board's phase dispatches, a mismatch raises,
+  rejections raise `IllegalActionError` and consume nothing. `pop()`
+  rewinds the undo history to just before the pushed move (phase changes
+  the push did not make stay undone with it); `peek()` and `move_stack`
+  complete the python-chess trio. Phase transitions and turn ends stay
+  explicit verbs — Debord's turn timing is the player's choice.
+- `legal_moves` yields every action the side to move may play now
+  (movement: unit-and-destination pairs under the turn law; battle: one
+  attack Move per attackable target), `pseudo_legal_moves` the geometry
+  without the turn law; both iterable with `len`, `in` and truthiness
+  (`LegalMoveGenerator` in `pykrieg.moves`). `is_legal`/`is_pseudo_legal`
+  agree with the `*_rejection` family — the rejections stay for the why.
+- The attack form took a decision: an attack names its target square
+  (`Move.attack(target)`, from == to), because the rules fire every unit
+  able to reach it — there is no firer to name. `Move`'s from==to guard
+  retired (same-square moves are refused by the board's movement
+  validation); `notation()` renders the lone square and `parse_notation()`
+  reads it.
+- `Outcome`/`Termination` land in `victory.py` and `board.outcome()` maps
+  the verdict — a network-collapse defeat is `ARSENALS_CAPTURED` when the
+  loser lost both arsenals, `NETWORK_COLLAPSE` for the house rule;
+  `board.result()` scores '1-0'/'0-1'/'1/2-1/2' or '*'. `Status` flags land
+  in `validation.py` and `board.status()` reports position problems
+  (unit on a mountain, arsenal without owner, an owed retreat without its
+  unit) instead of raising.
+- The turn model surfaces as properties: `phase`, `moves_left`,
+  `attacks_left`, `pending_retreats` beside the existing `turn` and
+  `turn_number`. Unit access: `unit_at`, `remove_unit`, `unit_map`
+  (Square-keyed) and `place_unit` grows the (square, unit) form beside the
+  legacy (row, col, unit).
+- `copy()` deep-copies; `transform(mapping)` remaps squares in place and
+  `mirror()` swaps North and South (squares flip, owners and the side to
+  move swap, arsenals travel). Immutable objects now declare
+  `__copy__`/`__deepcopy__` returning themselves — `RuleSet` and `Unit`
+  were un-deep-copyable without it. `__str__` renders the 20x25 grid from
+  the core; rich rendering stays with the frontends.
+- Immutable units meant the doctest reprs again: the six phase-1 sites
+  updated in 3.1 held. New suite `tests/test_board_api.py`; the map lists
+  33 modules; engine line coverage holds.
+- The gate's serialization sanity ceiling moved from 1.0s to 3.0s: the
+  gate runs pytest under coverage tracing, which alone costs ~1s of that
+  budget — the test flaked at 1.015s twice while passing in isolation at
+  0.2-0.3s. The intent (a slowdown detector, not a benchmark) is unchanged.
+
+## 2026-12-23 — phase 3.1: the value types land (3-value-types)
+
+- `pykrieg.squares` is new: `Square` (the canonical square index,
+  row-major over the 500-square board) with `square_name`, `parse_square`,
+  `square_row`/`square_col`, Chebyshev `square_distance`, `square_mirror`
+  and `SQUARES`; `IntoSquare` names what board APIs accept — a Square, a
+  (row, col) tuple or a spreadsheet name — and `coerce_square` is the one
+  coercion path.
+- `pykrieg.moves` is new: `Move`, a frozen, hashable, totally ordered
+  dataclass of from-square and to-square that accepts any IntoSquare form
+  and refuses the null move. `notation()` renders '11F 11G' where the
+  protocol writes '11F11G'; `parse_notation` reads both.
+- Units gain `symbol()`/`from_symbol()` — the FEN letters, case carrying
+  the owner — and become truly immutable: `__slots__`, every assignment
+  raises. The repr turns eval-shape (`Infantry('NORTH')`, was
+  `INFANTRY(NORTH)`); the doctests that printed the old shape (movement
+  ×5, board ×1) updated with it, as did `test_stats_immutability`, which
+  had asserted the instance-shadowing behavior the immutability law retires.
+- Exports: `Square`, `SQUARES`, `IntoSquare`, `square`, `square_name`,
+  `parse_square`, `square_row`, `square_col`, `square_distance`,
+  `square_mirror`, `coerce_square`, `Move` join the curated `__all__`;
+  the map lists 33 modules. Engine line coverage holds at 91%.
+
+## 2026-12-20 — phase 2: the console demo leaves the engine
+
+- `src/pykrieg/console/**` is now `console/src/pykrieg_console/**`, its own
+  distribution `pykrieg-console` (depends on `pykrieg>=0.4.0,<0.5`;
+  `windows-curses` only on win32; runs as `python -m pykrieg_console` or the
+  `pykrieg-console` script). The engine wheel carries no console:
+  `scripts/check_packaging.py` builds both wheels and audits their file
+  lists inside the gate.
+- The console tests moved with it into `console/tests/` and import
+  `pykrieg_console`; the suite runs inside its package (`cd console &&
+  python -m pytest`) as part of `make check`. 245 tests, 6 of them new.
+- The opening position is regenerated from `pykrieg.layout.create_default_game()`
+  at startup and the shipped `default_starting_position.kfen` is removed. The
+  file had drifted from the tables once already (three terrain squares); a
+  comparison showed the two described the same position. `test_fixed_board`
+  now round-trips the default game through KFEN instead of reading a file.
+- The debug log is opt-in (`--debug`) and goes to the system cache directory
+  (`pykrieg_console/debug_log.py`): XDG cache on Linux, `~/Library/Caches`
+  on macOS, `%LOCALAPPDATA%` on Windows. The demo no longer writes
+  `pykrieg_debug.log` into its install tree — the reason a 630 KB log ended
+  up tracked in git.
+- `play.sh` → `console/play.sh`: installs both distributions from the
+  checkout on first run; `--rich` now passes `--mode=curses` (it passed
+  `--mode=rich`, which the game ignored); `--debug` added.
+- `scripts/projectmap.py` scans both packages (`--root` takes several roots);
+  the map lists 31 modules. Engine line coverage after the split: 91%.
+- `ci.yml`: the check job installs both distributions; a new demo job
+  installs the console as a wheel, runs both entry points and its suite.
+- Engine `pyproject.toml`: the `[console]` extra and the `pykrieg.console`
+  package data are gone; `build` joins the dev extra; ruff treats both
+  packages as first-party; mypy runs over `console/src/` too.
+- Docs: README, docs/usage.md, docs/instructions.md, CONTRIBUTING.md and the
+  ROADMAP (phase 2 done, with how it landed). Left for the owner: the
+  `pykrieg-console` PyPI project and trusted publisher do not exist yet, so
+  `release.yml` still publishes the engine only.
+
 ## 2026-12-15 — the standards adoption
 
 - Adopted the LCG standards: `AGENTS.md`/`.clinerules` symlinks, the

@@ -1,31 +1,40 @@
-# UCI command parser
+"""The command parser — protocol text lines into the typed command objects.
+Knows all fourteen commands; unknown words raise UnknownCommandError, malformed ones ParseError.
+Engines dispatch on the command types; docs/protocol-specification.md defines the grammar.
+"""
 
-from dataclasses import dataclass
-from typing import Any, Callable, Dict, List
+from typing import Callable, Dict, List, Optional, cast
 
+from pykrieg.moves import Move
+from pykrieg.protocol.commands import (
+    Command,
+    Debug,
+    Go,
+    IsReady,
+    Network,
+    Phase,
+    Position,
+    Quit,
+    Retreats,
+    SetOption,
+    Status,
+    Stop,
+    Uci,
+    UciNewGame,
+    Victory,
+)
 from pykrieg.protocol.exceptions import (
     ParseError,
     UnknownCommandError,
 )
-from pykrieg.protocol.uci import (
-    GoParameters,
-    UCICommand,
-)
-
-
-@dataclass
-class ParsedCommand:
-    """Parsed command with its parameters."""
-
-    command: UCICommand
-    parameters: Dict[str, Any]
+from pykrieg.protocol.uci import GoParameters, PositionType
 
 
 class ProtocolParser:
-    """Parse UCI-like protocol commands."""
+    """Parse UCI-like protocol commands into the typed command objects."""
 
     def __init__(self) -> None:
-        self._command_map: Dict[str, Callable[[List[str]], ParsedCommand]] = {
+        self._command_map: Dict[str, Callable[[List[str]], Command]] = {
             "uci": self._parse_uci,
             "debug": self._parse_debug,
             "isready": self._parse_isready,
@@ -42,14 +51,14 @@ class ProtocolParser:
             "retreats": self._parse_retreats,
         }
 
-    def parse(self, command_string: str) -> ParsedCommand:
-        """Parse a command string into a structured command.
+    def parse(self, command_string: str) -> Command:
+        """Parse a command string into one of the typed command objects.
 
         Args:
             command_string: The raw command string to parse.
 
         Returns:
-            ParsedCommand: The parsed command with its parameters.
+            The typed command the line describes.
 
         Raises:
             ParseError: If the command string is empty or invalid.
@@ -75,28 +84,28 @@ class ProtocolParser:
         parser_func = self._command_map[command_name]
         return parser_func(parts[1:])
 
-    def _parse_uci(self, args: List[str]) -> ParsedCommand:
+    def _parse_uci(self, args: List[str]) -> Uci:
         """Parse 'uci' command (no arguments)."""
         if args:
             raise ParseError("uci", f"Unexpected arguments: {' '.join(args)}")
-        return ParsedCommand(command="uci", parameters={})
+        return Uci()
 
-    def _parse_debug(self, args: List[str]) -> ParsedCommand:
+    def _parse_debug(self, args: List[str]) -> Debug:
         """Parse 'debug [on|off]' command."""
         if len(args) != 1:
             raise ParseError("debug", "Expected 'on' or 'off'")
         mode = args[0].lower()
         if mode not in ("on", "off"):
             raise ParseError("debug", f"Invalid mode '{mode}', expected 'on' or 'off'")
-        return ParsedCommand(command="debug", parameters={"mode": mode})
+        return Debug(on=mode == "on")
 
-    def _parse_isready(self, args: List[str]) -> ParsedCommand:
+    def _parse_isready(self, args: List[str]) -> IsReady:
         """Parse 'isready' command (no arguments)."""
         if args:
             raise ParseError("isready", f"Unexpected arguments: {' '.join(args)}")
-        return ParsedCommand(command="isready", parameters={})
+        return IsReady()
 
-    def _parse_setoption(self, args: List[str]) -> ParsedCommand:
+    def _parse_setoption(self, args: List[str]) -> SetOption:
         """Parse 'setoption name <name> value <value>' command."""
         # Expected format: setoption name <name> value <value>
         if len(args) < 4:
@@ -124,20 +133,22 @@ class ProtocolParser:
             raise ParseError("setoption", "Missing option value")
         value = " ".join(value_parts)
 
-        return ParsedCommand(command="setoption", parameters={"name": name, "value": value})
+        return SetOption(name=name, value=value)
 
-    def _parse_ucinewgame(self, args: List[str]) -> ParsedCommand:
+    def _parse_ucinewgame(self, args: List[str]) -> UciNewGame:
         """Parse 'ucinewgame' command (no arguments)."""
         if args:
             raise ParseError("ucinewgame", f"Unexpected arguments: {' '.join(args)}")
-        return ParsedCommand(command="ucinewgame", parameters={})
+        return UciNewGame()
 
-    def _parse_position(self, args: List[str]) -> ParsedCommand:
+    def _parse_position(self, args: List[str]) -> Position:
         """Parse position command.
 
         Formats:
         - position startpos [moves <move1> <move2> ...]
         - position kfen <filename> [moves <move1> <move2> ...]
+
+        The moves are the protocol's compact square pairs ('1A1B', '11F11G').
 
         Raises:
             ParseError: If position type is invalid or arguments are missing.
@@ -153,7 +164,7 @@ class ProtocolParser:
                 f"Invalid position type '{position_type}', expected 'startpos' or 'kfen'",
             )
 
-        params: Dict[str, Any] = {"type": position_type}
+        kfen: Optional[str] = None
 
         # Parse position value (if not startpos)
         if position_type != "startpos":
@@ -161,22 +172,27 @@ class ProtocolParser:
                 raise ParseError(
                     "position", f"Expected {position_type} string after '{position_type}'"
                 )
-            params["value"] = args[1]
+            kfen = args[1]
             remaining_args = args[2:]
         else:
             remaining_args = args[1:]
 
         # Parse move sequence if present
+        moves: List[Move] = []
         if remaining_args and remaining_args[0].lower() == "moves":
             if len(remaining_args) < 2:
                 raise ParseError("position", "Expected moves after 'moves'")
-            params["moves"] = remaining_args[1:]
-        else:
-            params["moves"] = []
+            for token in remaining_args[1:]:
+                try:
+                    moves.append(Move.parse_notation(token))
+                except ValueError as e:
+                    raise ParseError("position", f"Invalid move '{token}': {e}") from None
 
-        return ParsedCommand(command="position", parameters=params)
+        return Position(
+            position=cast(PositionType, position_type), kfen=kfen, moves=tuple(moves)
+        )
 
-    def _parse_go(self, args: List[str]) -> ParsedCommand:
+    def _parse_go(self, args: List[str]) -> Go:
         """Parse 'go' command with various parameters."""
         go_params = GoParameters(
             depth=None, nodes=None, movetime=None, infinite=False, ponder=False
@@ -230,39 +246,39 @@ class ProtocolParser:
 
             i += 1
 
-        return ParsedCommand(command="go", parameters=go_params.__dict__)
+        return Go(params=go_params)
 
-    def _parse_stop(self, args: List[str]) -> ParsedCommand:
+    def _parse_stop(self, args: List[str]) -> Stop:
         """Parse 'stop' command (no arguments)."""
         if args:
             raise ParseError("stop", f"Unexpected arguments: {' '.join(args)}")
-        return ParsedCommand(command="stop", parameters={})
+        return Stop()
 
-    def _parse_quit(self, args: List[str]) -> ParsedCommand:
+    def _parse_quit(self, args: List[str]) -> Quit:
         """Parse 'quit' command (no arguments)."""
         if args:
             raise ParseError("quit", f"Unexpected arguments: {' '.join(args)}")
-        return ParsedCommand(command="quit", parameters={})
+        return Quit()
 
-    def _parse_status(self, args: List[str]) -> ParsedCommand:
+    def _parse_status(self, args: List[str]) -> Status:
         """Parse 'status' command (no arguments)."""
         if args:
             raise ParseError("status", f"Unexpected arguments: {' '.join(args)}")
-        return ParsedCommand(command="status", parameters={})
+        return Status()
 
-    def _parse_network(self, args: List[str]) -> ParsedCommand:
+    def _parse_network(self, args: List[str]) -> Network:
         """Parse 'network' command (no arguments)."""
         if args:
             raise ParseError("network", f"Unexpected arguments: {' '.join(args)}")
-        return ParsedCommand(command="network", parameters={})
+        return Network()
 
-    def _parse_victory(self, args: List[str]) -> ParsedCommand:
+    def _parse_victory(self, args: List[str]) -> Victory:
         """Parse 'victory' command (no arguments)."""
         if args:
             raise ParseError("victory", f"Unexpected arguments: {' '.join(args)}")
-        return ParsedCommand(command="victory", parameters={})
+        return Victory()
 
-    def _parse_phase(self, args: List[str]) -> ParsedCommand:
+    def _parse_phase(self, args: List[str]) -> Phase:
         """Parse 'phase [movement|battle]' command."""
         if args:
             phase = args[0].lower()
@@ -270,11 +286,11 @@ class ProtocolParser:
                 raise ParseError(
                     "phase", f"Invalid phase '{phase}', expected 'movement' or 'battle'"
                 )
-            return ParsedCommand(command="phase", parameters={"phase": phase})
-        return ParsedCommand(command="phase", parameters={})
+            return Phase(phase=phase)  # type: ignore[arg-type]
+        return Phase()
 
-    def _parse_retreats(self, args: List[str]) -> ParsedCommand:
+    def _parse_retreats(self, args: List[str]) -> Retreats:
         """Parse 'retreats' command (no arguments)."""
         if args:
             raise ParseError("retreats", f"Unexpected arguments: {' '.join(args)}")
-        return ParsedCommand(command="retreats", parameters={})
+        return Retreats()

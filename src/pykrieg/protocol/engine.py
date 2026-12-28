@@ -1,9 +1,44 @@
-# Base engine interface for UCI protocol
+"""The engine base class — the abstract UCIEngine every pykrieg engine implements.
+Declares the typed handlers for all fourteen commands and dispatches parsed commands to them.
+handle() turns a parsed command into the replies the wire carries; subclasses supply the play.
+"""
 
 from abc import ABC, abstractmethod
-from typing import Callable, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Union
 
-from pykrieg.protocol.uci import EngineOption, GoParameters, InfoParameters
+from pykrieg.moves import Move
+from pykrieg.protocol.commands import (
+    Command,
+    Debug,
+    Go,
+    IsReady,
+    Network,
+    Phase,
+    Position,
+    Quit,
+    Retreats,
+    SetOption,
+    Status,
+    Stop,
+    Uci,
+    UciNewGame,
+    Victory,
+)
+from pykrieg.protocol.responses import (
+    BestMoveResponse,
+    ErrorResponse,
+    IdResponse,
+    InfoResponse,
+    NetworkResponse,
+    OptionResponse,
+    PhaseResponse,
+    ReadyOkResponse,
+    RetreatsResponse,
+    StatusResponse,
+    UciOkResponse,
+    VictoryResponse,
+)
+from pykrieg.protocol.uci import EngineOption, GoParameters, InfoParameters, ProtocolPhase
 
 
 class UCIEngine(ABC):
@@ -22,7 +57,6 @@ class UCIEngine(ABC):
         Returns:
             Engine name string.
         """
-        pass
 
     @abstractmethod
     def get_author(self) -> str:
@@ -31,21 +65,16 @@ class UCIEngine(ABC):
         Returns:
             Engine author string.
         """
-        pass
 
     def uci(self) -> None:
         """Initialize UCI mode."""
         self._initialize_options()
-        self._debug("UCI mode initialized")
+        self._debug('UCI mode initialized')
 
     def _debug(self, message: str) -> None:
-        """Log debug message.
-
-        Args:
-            message: Debug message to log.
-        """
+        """Log a debug message when the verbose mode is on."""
         if self.debug_mode:
-            print(f"debug: {message}")
+            print(f'debug: {message}')
 
     def isready(self) -> bool:
         """Check if engine is ready.
@@ -55,119 +84,148 @@ class UCIEngine(ABC):
         """
         return True
 
-    def setoption(self, name: str, value: str) -> None:
-        """Set engine option.
+    def setoption(self, option: SetOption) -> None:
+        """Set an engine option from its command.
 
         Args:
-            name: Option name.
-            value: Option value string.
+            option: The setoption command naming the option and its value.
 
         Raises:
             ValueError: If option is unknown.
         """
-        if name not in self._options:
-            raise ValueError(f"Unknown option: {name}")
+        if option.name not in self._options:
+            raise ValueError(f'Unknown option: {option.name}')
 
-        option = self._options[name]
+        engine_option = self._options[option.name]
 
         # Convert value based on option type
         parsed_value: Union[str, int, bool]
-        if option.type == "check":
-            parsed_value = value.lower() in ("true", "yes", "1")
-        elif option.type == "spin":
-            parsed_value = int(value)
+        if engine_option.type == 'check':
+            parsed_value = option.value.lower() in ('true', 'yes', '1')
+        elif engine_option.type == 'spin':
+            parsed_value = int(option.value)
         else:
-            parsed_value = value
+            parsed_value = option.value
 
-        self._option_values[name] = parsed_value
-        self._debug(f"Option '{name}' set to '{parsed_value}'")
+        self._option_values[option.name] = parsed_value
+        self._debug(f"Option '{option.name}' set to '{parsed_value}'")
 
     def ucinewgame(self) -> None:
-        """Start a new game."""
-        self._debug("New game started")
-        # Subclasses can override for game-specific initialization
+        """Start a new game; subclasses override for game-specific initialization."""
+        self._debug('New game started')
 
-    def position(self, position_type: str, value: Optional[str], moves: List[str]) -> None:
-        """Set board position.
-
-        Args:
-            position_type: Position type ("startpos" or "kfen").
-            value: Position string (for KFEN), or None for startpos.
-            moves: List of move strings to apply.
-
-        Raises:
-            ValueError: If position setup fails.
-        """
-        self._debug(f"Position set: {position_type}")
-        if moves:
-            self._debug(f"Applied {len(moves)} moves")
-
-    def _apply_move(self, move: str) -> None:
-        """Apply a move to the board.
+    def position(self, position: Position) -> None:
+        """Set the board position from a position command.
 
         Args:
-            move: Move string in format "1A1B" (from 1A to 1B).
-
-        Raises:
-            ValueError: If move format is invalid.
+            position: The position command; its moves carry Move objects.
         """
-        # Validate move format
-        if len(move) != 4:
-            raise ValueError(f"Invalid move format: {move}")
-
-        # Extract coordinates
-        from_row = int(move[0])
-        from_col = ord(move[1].upper()) - ord("A")
-        to_row = int(move[2])
-        to_col = ord(move[3].upper()) - ord("A")
-
-        # Validate coordinates are within bounds
-        if not (1 <= from_row <= 19):
-            raise ValueError(f"Invalid from row: {from_row}")
-        if not (0 <= from_col <= 18):
-            raise ValueError(f"Invalid from column: {move[1]}")
-        if not (1 <= to_row <= 19):
-            raise ValueError(f"Invalid to row: {to_row}")
-        if not (0 <= to_col <= 18):
-            raise ValueError(f"Invalid to column: {move[3]}")
-
-        self._debug(f"Move applied: {move}")
+        self._debug(f'Position set: {position.position}')
+        if position.moves:
+            self._debug(f'Applied {len(position.moves)} moves')
 
     @abstractmethod
-    def go(self, params: GoParameters) -> str:
-        """Start search and return best move.
+    def go(self, params: GoParameters) -> Optional[Move]:
+        """Start the search and return the best action, or None when none exists.
 
         Args:
             params: GoParameters object containing search parameters.
 
         Returns:
-            Best move string, or empty string if no move available.
+            The chosen Move, or None if no action is available.
         """
-        pass
 
     def stop(self) -> None:
-        """Stop current search."""
-        self._debug("Search stopped")
+        """Stop the current search."""
+        self._debug('Search stopped')
 
     def send_info(self, info: InfoParameters) -> None:
-        """Send info via callback if set.
+        """Send an info line via the callback when one is set."""
+        if self.info_callback:
+            self.info_callback(InfoResponse(info).render())
+
+    def status(self) -> StatusResponse:
+        """Answer the 'status' query with the turn, the phase and the turn number."""
+        raise NotImplementedError('this engine does not answer the status query')
+
+    def network(self) -> NetworkResponse:
+        """Answer the 'network' query with the online and offline unit counts."""
+        raise NotImplementedError('this engine does not answer the network query')
+
+    def victory(self) -> VictoryResponse:
+        """Answer the 'victory' query with whether the game is over, and for whom."""
+        raise NotImplementedError('this engine does not answer the victory query')
+
+    def phase(self, phase: Optional[ProtocolPhase] = None) -> PhaseResponse:
+        """Answer the 'phase' query, or set the phase of the turn per the command."""
+        raise NotImplementedError('this engine does not answer the phase query')
+
+    def retreats(self) -> RetreatsResponse:
+        """Answer the 'retreats' query with the squares that must retreat first."""
+        raise NotImplementedError('this engine does not answer the retreats query')
+
+    def handle(self, command: Command) -> List[Any]:
+        """Dispatch a parsed command to its handler; return the replies the wire carries.
 
         Args:
-            info: InfoParameters object containing search information.
-        """
-        if self.info_callback:
-            from pykrieg.protocol.response import ResponseGenerator
+            command: One of the typed command objects the parser yields
 
-            gen = ResponseGenerator()
-            self.info_callback(gen.info(info))
+        Returns:
+            The response objects to render, in order — empty for the commands
+            the specification answers with no reply
+        """
+        if isinstance(command, Uci):
+            self.uci()
+            replies: List[Any] = [
+                IdResponse('name', self.get_name()),
+                IdResponse('author', self.get_author()),
+            ]
+            for option in self._options.values():
+                replies.append(OptionResponse(option))
+            replies.append(UciOkResponse())
+            return replies
+        if isinstance(command, Debug):
+            self.debug_mode = command.on
+            self._debug('Debug mode on' if command.on else 'Debug mode off')
+            return []
+        if isinstance(command, IsReady):
+            self.isready()
+            return [ReadyOkResponse()]
+        if isinstance(command, SetOption):
+            self.setoption(command)
+            return []
+        if isinstance(command, UciNewGame):
+            self.ucinewgame()
+            return []
+        if isinstance(command, Position):
+            self.position(command)
+            return []
+        if isinstance(command, Go):
+            return [BestMoveResponse(self.go(command.params))]
+        if isinstance(command, Stop):
+            self.stop()
+            return []
+        if isinstance(command, Quit):
+            self.cleanup()
+            return []
+        if isinstance(command, Status):
+            return [self.status()]
+        if isinstance(command, Network):
+            return [self.network()]
+        if isinstance(command, Victory):
+            return [self.victory()]
+        if isinstance(command, Phase):
+            return [self.phase(command.phase)]
+        if isinstance(command, Retreats):
+            return [self.retreats()]
+        return [ErrorResponse(f'Unknown command: {command!r}')]
 
     def _initialize_options(self) -> None:  # noqa: B027
         """Initialize default engine options.
 
         Subclasses can override to add engine-specific options.
         """
-        pass
 
     def cleanup(self) -> None:
         """Cleanup resources."""
-        self._debug("Engine cleanup complete")
+        self._debug('Engine cleanup complete')

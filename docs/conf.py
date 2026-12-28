@@ -17,13 +17,25 @@ extensions = [
     'sphinx.ext.napoleon',
     'sphinx.ext.viewcode',
     'sphinx.ext.intersphinx',
+    'myst_parser',
 ]
 
 templates_path = ["_templates"]
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+exclude_patterns = [
+    "_build",
+    "Thumbs.db",
+    ".DS_Store",
+    # The memory bank is for the agents, not the docs site
+    "PROJECT_MAP.md",
+    "ROADMAP.md",
+    "decisions.md",
+    "current_plan.md",
+    "dev_log.md",
+    "instructions.md",
+    "archive/**",
+]
 
 html_theme = "sphinx_rtd_theme"
-html_static_path = ["_static"]
 
 autodoc_default_options = {
     'members': True,

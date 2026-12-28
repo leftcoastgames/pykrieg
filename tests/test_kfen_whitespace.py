@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 from pykrieg.board import Board
-from pykrieg.fen import Fen
+from pykrieg.fen import fen_to_board
 from pykrieg.kfen import KFENMetadata, read_kfen, reconstruct_board_from_history, write_kfen
 
 
@@ -81,20 +81,20 @@ class TestKFENWhitespace(unittest.TestCase):
         self.assertEqual(board1.cols, board2.cols)
 
         # Verify pieces
-        board1.get_piece(0, 0)
-        piece2_00 = board2.get_piece(0, 0)
+        board1.get_unit(0, 0)
+        piece2_00 = board2.get_unit(0, 0)
         self.assertIsNotNone(piece2_00)
         self.assertEqual(piece2_00.unit_type, 'INFANTRY')
         self.assertEqual(piece2_00.owner, 'NORTH')
 
-        board1.get_piece(5, 10)
-        piece2_510 = board2.get_piece(5, 10)
+        board1.get_unit(5, 10)
+        piece2_510 = board2.get_unit(5, 10)
         self.assertIsNotNone(piece2_510)
         self.assertEqual(piece2_510.unit_type, 'CAVALRY')
         self.assertEqual(piece2_510.owner, 'NORTH')
 
-        board1.get_piece(19, 24)
-        piece2_1924 = board2.get_piece(19, 24)
+        board1.get_unit(19, 24)
+        piece2_1924 = board2.get_unit(19, 24)
         self.assertIsNotNone(piece2_1924)
         self.assertEqual(piece2_1924.unit_type, 'INFANTRY')
         self.assertEqual(piece2_1924.owner, 'SOUTH')
@@ -119,7 +119,6 @@ class TestKFENWhitespace(unittest.TestCase):
         board1.set_terrain(2, 2, 'MOUNTAIN')
         board1.set_terrain(3, 3, 'MOUNTAIN_PASS')
         board1.set_terrain(4, 4, 'FORTRESS')
-        board1.set_terrain(5, 5, 'ARSENAL')
         board1.set_arsenal(5, 5, 'SOUTH')
 
         # Save and load
@@ -137,11 +136,11 @@ class TestKFENWhitespace(unittest.TestCase):
         self.assertEqual(board2.get_arsenal_owner(5, 5), 'SOUTH')
 
         # Verify pieces
-        piece_00 = board2.get_piece(0, 0)
+        piece_00 = board2.get_unit(0, 0)
         self.assertEqual(piece_00.unit_type, 'INFANTRY')
         self.assertEqual(piece_00.owner, 'NORTH')
 
-        piece_55 = board2.get_piece(5, 5)
+        piece_55 = board2.get_unit(5, 5)
         self.assertEqual(piece_55.unit_type, 'CAVALRY')
         self.assertEqual(piece_55.owner, 'SOUTH')
 
@@ -173,7 +172,7 @@ class TestKFENWhitespace(unittest.TestCase):
             __a___________________a__"""
 
         # Load the formatted FEN
-        board = Fen.fen_to_board(formatted_fen)
+        board = fen_to_board(formatted_fen)
 
         # Verify board was created successfully
         self.assertIsNotNone(board)
@@ -182,7 +181,7 @@ class TestKFENWhitespace(unittest.TestCase):
 
         # Verify some pieces were loaded
         # The FEN has 'R' at row 3, col 2
-        piece = board.get_piece(3, 2)
+        piece = board.get_unit(3, 2)
         self.assertIsNotNone(piece)
         self.assertEqual(piece.unit_type, 'RELAY')
         self.assertEqual(piece.owner, 'NORTH')
@@ -214,7 +213,7 @@ class TestKFENWhitespace(unittest.TestCase):
             board1 = reconstruct_board_from_history(document)
 
         # Verify state after multiple roundtrips
-        piece_00 = board1.get_piece(0, 0)
+        piece_00 = board1.get_unit(0, 0)
         self.assertEqual(piece_00.unit_type, 'INFANTRY')
         self.assertEqual(piece_00.owner, 'NORTH')
 
