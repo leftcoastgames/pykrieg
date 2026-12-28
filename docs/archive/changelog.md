@@ -573,4 +573,4 @@ the end of a turn.
 - **Minor version**: Backward-compatible functionality additions
 - **Patch version**: Backward-compatible bug fixes
 
-For more information, see the [ROADMAP.md](ROADMAP.md) for planned features and the [README.md](README.md) for usage instructions.
+For more information, see the [ROADMAP.md](../ROADMAP.md) for planned features and the [README.md](../../README.md) for usage instructions.

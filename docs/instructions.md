@@ -2,7 +2,11 @@
 
 class: shipped library
 
-gates: tests on, map on, comments on, a11y stub(#3), credits on
+gates: tests on, map on, comments on, a11y on, credits on
+
+The a11y ruling (2026-12-28): the docs site is the engine's surface, so
+the markdown a11y rules (`tools/markdown_lint.py`) are the auditor while
+the engine has no UI surface; axe joins if a player surface ever lands.
 
 The universal law lives in `AGENTS.md` (the shared standards file this repo
 symlinks): boot order, comment law, the gate, the deploy ritual, secret law,
@@ -35,6 +39,8 @@ self-play smoke — the `check` target in the `Makefile` runs them in that
 order. CI (`.github/workflows/ci.yml`) runs the same gate on 3.11–3.15, plus
 a demo job that installs both distributions and runs `python -m
 pykrieg_console`.
+The markdown a11y rules audit the docs in the same gate
+(`tools/markdown_lint.py`: alt text, heading order, links).
 
 ## Repo-specific laws
 
