@@ -1080,23 +1080,10 @@ class ConsoleGame:
         try:
             # Detect if KFEN format requested (.kfen extension)
             if filename.endswith('.kfen'):
-                from pykrieg.kfen import KFENMetadata, write_kfen
+                from pykrieg.kfen import write_kfen
 
-                # Get metadata from board if set
-                metadata_dict = self.board.get_kfen_metadata()
-                metadata = None
-                if metadata_dict:
-                    game_name_val = metadata_dict.get('game_name')
-                    players_val = metadata_dict.get('players')
-                    event_val = metadata_dict.get('event')
-                    metadata = KFENMetadata(
-                        game_name=game_name_val if isinstance(game_name_val, str) else None,
-                        players=players_val if isinstance(players_val, dict) else None,
-                        event=event_val if isinstance(event_val, str) else None
-                    )
-
-                # Save as KFEN
-                write_kfen(self.board, filename, metadata)
+                # The engine carries the board's stored record into the save
+                write_kfen(self.board, filename)
                 message = f"Game saved to {filename} (KFEN format)"
             else:
                 # Save as traditional FEN
@@ -1187,14 +1174,7 @@ class ConsoleGame:
                     self.board = reconstruct_board_from_history(document)
                     message = f"Game loaded from {filename} (KFEN format with history)"
 
-                # Store metadata from KFEN
-                if document.metadata:
-                    self.board.set_kfen_metadata({
-                        'game_name': document.metadata.game_name,
-                        'players': document.metadata.players,
-                        'event': document.metadata.event,
-                        'result': document.metadata.result
-                    })
+                # The engine restores the record's identity fields on load
             else:
                 # Load traditional FEN file
                 with open(filename) as f:
