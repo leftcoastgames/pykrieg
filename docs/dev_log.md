@@ -2,6 +2,69 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-29 — the 0.4.2 branch: the search primitives hold (seven commits)
+
+An engine-readiness pass against python-chess as the bar, run on `0.4.0`
+before any of this: 1,061 tests green, the rules sound, but a
+Stockfish-style search broke within milliseconds. Two reproducers and a
+probe drove the surface the way a search would and found what follows;
+each fix is one commit on `0.4.2`, each with tests that fail on the old
+code.
+
+- `pop()` after `push(Move.attack(...))` rewound three actions, not one:
+  it stopped at the first *movement* record, and an attack records an
+  `AttackAction`. Every recorded action now carries a sequence number
+  beside its stack entry; `push()` remembers its own, `pop()` rewinds
+  through everything above it and then it, and refuses with a clear
+  `IndexError` when the record has already left through `undo()` or a
+  capped history. KFEN reconstruction, which builds a history by hand,
+  goes through the manager's `restore()` so a loaded game is stamped too.
+- The history trimmer evicted by value. Undone actions stay in
+  `action_history`, so a push/pop loop fills it with equal copies; at the
+  first overflow of the cap the trimmer removed the *live* record of the
+  move just played, and `pop()` raised at cycle 101. It now finds the
+  expired entry by identity.
+- The history was capped at 100 actions by default, and KFEN writes its
+  turn history from that list: a 55-turn game saved with 20 of them, the
+  opening gone from the file. The default is unlimited now (the cap stays
+  for a caller that wants one; a document carries the cap it was written
+  under and a loading board takes it up again). A test saves a long game
+  and counts every turn.
+- `legal_moves` was not a complete action set: a turn's pass, phase
+  switch and turn end were board methods outside `legal_moves`, `push()`
+  and `pop()`. In the battle phase with no target the generator was empty
+  while the game went on. These three orders are `Move`s now,
+  `Move.pass_attack()`, `Move.to_battle_phase()` and `Move.end_turn()`,
+  listed after the moves, played by `push()`, taken back by `pop()`, read
+  as words and rendered as the protocol's `pass`/`endturn`/`phase`.
+  `phase_switch_rejection()` joins the refusals; `rejection_for(move)` is
+  one door to all of them. A test drives a whole game through
+  `legal_moves` and `push()` alone and unwinds it exactly with `pop()`.
+  The protocol spec goes to 1.1 for the new `bestmove` tokens.
+- No position identity. `pykrieg.zobrist_hash(board)` folds every
+  rule-bearing field into a 64-bit key from a fixed table (the start
+  key is pinned and read back from a fresh interpreter in a test), and
+  `Board.is_repetition(count)` walks the undo history for a search that
+  wants to see a shuffle. `Board` keeps its identity hash: it is mutable,
+  and python-chess's board does the same.
+- `len()`, iteration and membership each regenerated the whole list
+  (about 5 ms apiece). The board keeps each list under the position's
+  Zobrist key, so the common per-node pattern costs one generation plus
+  three hashes (18 ms to 0.6 ms on the start position), and no mutator
+  has to remember to clear anything: a test walks every kind of change
+  and checks the cached list against a fresh generation after each.
+- `copy()` was `copy.deepcopy`: 2 ms at the start, growing with the
+  game. It clones the position's containers by hand now (units, moves
+  and recorded actions shared as immutable), flat in the history at about
+  0.1–0.25 ms, and `copy(stack=False)` leaves the history for a search
+  that copies at a root.
+
+Left for 0.5, by the roadmap's own division: hot-path move generation
+and combat (the 5 ms is still 200× python-chess), the asynchronous `go`
+and time controls in the protocol, inline KFEN in `position`, and the
+GUI-side client. Numbers in this entry are from one sandboxed machine and
+are indicative.
+
 ## 2026-12-29 — the KFEN round trip: the stored record survives (0.4.1, for #30)
 
 - `Board.kfen()` never fed `set_kfen_metadata()`'s record to the
