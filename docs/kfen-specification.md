@@ -138,7 +138,7 @@ parts) loads as North's turn 1 in the movement phase.
 | `board_info` | `rows`, `cols`, and `fen`: the board data of the FEN string, without its turn state |
 | `game_state` | `turn_number`, `current_player` (`NORTH` or `SOUTH`), `current_phase` (`M` or `B`), `pending_retreats`, and `dislodged_units` when there are any |
 | `turn_history` | one object per turn, oldest first |
-| `undo_redo` | `max_history` and `current_index`, the state of the undo stack |
+| `undo_redo` | `max_history` and `current_index`, the state of the undo stack. `max_history` is the cap the writing board kept on its history, `0` for none; a document carries the cap it was written under, and a board loading it takes that cap up again. The library default is `0`: a capped history shortens the turn history a save writes, and a long game would lose its opening from the record |
 | `rules` | the rule options by name, each `true` or `false` (not written before 0.4.0) |
 
 `pending_retreats` lists every retreat the side to move still owes, as
@@ -252,7 +252,7 @@ a passed attack) and the fields every entry repeats or leaves empty: `unit_id`,
       "attack": null
     }
   ],
-  "undo_redo": {"max_history": 100, "current_index": 16},
+  "undo_redo": {"max_history": 0, "current_index": 16},
   "rules": {
     "adjacency_relay_propagation": false,
     "adjacency_through_relays": true,

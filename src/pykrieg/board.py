@@ -94,7 +94,7 @@ class Board:
 
         self._rows = constants.BOARD_ROWS
         self._cols = constants.BOARD_COLS
-        self._undo_redo_manager = UndoRedoManager(max_history=100)  # Undo/redo support
+        self._undo_redo_manager = UndoRedoManager()  # Undo/redo support, unlimited by default
         # The moves pushed through push(), oldest first (the python-chess stack)
         self._move_stack: List[Move] = []
         # The sequence number of each pushed move's own undo record, beside the stack
@@ -3191,7 +3191,9 @@ class Board:
         self._retreated_unit_ids = set()
         self._move_stack = []
         self._move_seqs = []
-        self._undo_redo_manager = UndoRedoManager(max_history=100)
+        self._undo_redo_manager = UndoRedoManager(
+            max_history=self._undo_redo_manager.max_history
+        )
         self._last_retreat_captures = []
         self._network_dirty = True
         for cache in (

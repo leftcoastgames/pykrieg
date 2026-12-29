@@ -115,7 +115,7 @@ class KFENTurn:
 @dataclass
 class KFENUndoRedo:
     """Undo/redo state for KFEN."""
-    max_history: int = 100
+    max_history: int = 0
     current_index: int = 0
 
 
@@ -661,7 +661,7 @@ def _dict_to_document(data: Dict[str, Any]) -> KFENDocument:
     # Parse undo/redo
     undo_redo_dict = data.get("undo_redo", {})
     undo_redo = KFENUndoRedo(
-        max_history=undo_redo_dict.get("max_history", 100),
+        max_history=undo_redo_dict.get("max_history", 0),
         current_index=undo_redo_dict.get("current_index", 0)
     )
 

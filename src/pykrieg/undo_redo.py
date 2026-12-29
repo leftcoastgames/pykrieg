@@ -307,12 +307,15 @@ class UndoRedoManager:
     and provides methods to record, undo, and redo actions.
     """
 
-    def __init__(self, max_history: int = 100) -> None:
+    def __init__(self, max_history: int = 0) -> None:
         """Initialize UndoRedoManager.
 
         Args:
-            max_history: Maximum number of actions to keep in history.
-                        Set to 0 for unlimited history.
+            max_history: Maximum number of actions to keep in history, 0 (the
+                default) for unlimited history. A cap also shortens the undo
+                stack and the turn history a save writes: a long game loses its
+                opening from the record, so keep it unlimited unless memory is
+                the concern.
         """
         self.action_history: List[Action] = []
         self.undo_stack: List[Action] = []
