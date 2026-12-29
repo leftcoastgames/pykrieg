@@ -1,4 +1,4 @@
-# Contributing — the Left Coast Games fleet guide
+# Contributing
 
 Every LCG repository carries this guide verbatim. The universal agent
 conventions live in
@@ -19,7 +19,7 @@ a repo's own specifics live in its `docs/instructions.md`.
 
 - **Conventional commits** (AGENTS.md §7): `feat`, `fix`, `docs`, `ci`,
   `standards`, `tools`, `assets`, `style`, `refactor`, `test`, `chore`,
-  `perf`, `revert` — optionally scoped, `fix(deploy):`. One concern per
+  `perf`, `revert` optionally scoped, `fix(deploy):`. One concern per
   commit, subject kept short and human-readable.
 - **Small, scoped diffs.** One concern per change; nothing merges
   without the human's go.
