@@ -109,7 +109,7 @@ exclude = [
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-# The fleet auditor symlink (standards/tools) is linted upstream; skip it here.
+# The vendored fleet auditor (tools/markdown_lint.py) is linted upstream; skip it here.
 extend-exclude = ["tools/markdown_lint.py"]
 
 [tool.ruff.lint]
