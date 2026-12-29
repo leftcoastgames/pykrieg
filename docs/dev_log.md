@@ -2,6 +2,36 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-29 — the KFEN round trip: the stored record survives (0.4.1, for #30)
+
+- `Board.kfen()` never fed `set_kfen_metadata()`'s record to the
+  serializer, and `created_date` regenerated on every save — the live
+  repro from the audit. Root cause: `build_kfen_document` stamped fresh
+  `KFENMetadata()` (both dates default to now) whenever no metadata was
+  passed, and the load path (`from_kfen` ->
+  `reconstruct_board_from_history`) never restored the record onto the
+  board.
+- The fix sits at the choke point: `build_kfen_document` now resolves
+  metadata from the board's stored record when none is passed — identity
+  fields carried, `created_date` born at the first save and persisted
+  back onto the board, `save_date` always fresh. `reconstruct_board_from_history`
+  restores the identity fields on load (`save_date` excluded: it
+  describes saves, not the game). `transform()` stops nulling the
+  record: game identity survives the remap. `Board.kfen()` itself needed
+  no change.
+- The console's workaround had the same hole — its hand-built metadata
+  dropped `created_date`, so demo saves regenerated it too. Both
+  workarounds retire: the save path calls `write_kfen(self.board,
+  filename)` and the load path's manual store is gone (the engine
+  restores on reconstruct, and both console load branches run it).
+- Both distributions bump to 0.4.1 together and the console's floor
+  rises to `pykrieg>=0.4.1,<0.5` — its simplified save needs the fixed
+  engine.
+- Seven round-trip tests pin it: the repro inverted, `created_date`
+  stability, explicit metadata winning, the file and full round trips,
+  mirror keeping identity. `test_kfen_integration`'s metadata tests pass
+  untouched.
+
 ## 2026-12-29 — the README wears the template (for #31)
 
 - `template_lint` had been reporting six findings on the README (six H2
