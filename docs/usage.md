@@ -252,6 +252,8 @@ answers the counts:
 ```python
 >>> board = create_classic_board()
 >>> board.enable_networks()
+>>> board.terrain_at('10F')
+'MOUNTAIN_PASS'
 ```
 
 The rule options the sources leave open — five readings, each with a

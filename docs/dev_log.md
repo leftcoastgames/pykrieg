@@ -2,6 +2,57 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-29 — the 0.4.2 amendment: the console on the intended surface, the internals private
+
+The research pass (python-chess's API scope, the UCI requirements of a
+Stockfish-class engine, python-chess's test practices) set the bar; this
+entry records what the amendment changed to meet it before the PR.
+
+- **The console plays through the intended surface only.** Every legacy
+  spelling left it: `tuple_to_spreadsheet` → `square_name`, `get_unit` →
+  `unit_at`, `current_phase` → `phase`, `make_turn_move`/`make_turn_attack`
+  → `rejection_for()` + `push(Move(...))` / `push(Move.attack())`, the
+  move counters → `moves_left`/`attacks_left`, `get_units_must_retreat` →
+  `pending_retreats`, `get_terrain` → `terrain_at` (new), and the console's
+  reach into the LOC machinery (`calculate_network` after every action,
+  `enable_networks` on load aside) is gone — the board recalculates the
+  network lazily, as usage.md already promised. The save path no longer
+  clears the undo history through the manager: the history belongs to the
+  game, not the save. `victory_result`'s dict became `outcome()`. The
+  `phase movement` command takes the switch back with `undo()` — the raw
+  phase write (`current_phase = "M"`) is gone, and with it a latent
+  inconsistency where the recorded phase change pointed at a state the
+  board had left by hand.
+- **The internals went private; the legacy verbs warn.** The rule the
+  owner ruled: a spelling that was ever user-documented warns
+  (`DeprecationWarning`, removal in 0.5.0 — issue #32's path); everything
+  undocumented was underscored. Twenty-five shims now warn and delegate —
+  the `make_turn_*` pair, the `get_unit*` family, the counters, the
+  `validate_*` family, the coordinate converters. The underscored set is
+  the retreat bookkeeping, the turn machinery, the LOC calculation (the
+  board recalculates lazily; `enable_networks` stays public and taught),
+  `check_victory`, the arsenal destruction mechanics, `get_terrain` (the
+  square-based `terrain_at` is the canonical read). The raw state writes
+  left the surface: `current_phase` and the `turn_number` setter are gone
+  (KFEN reconstruction writes the private attributes within the package),
+  as are the `undo_redo_manager`, `game_state` and `victory_result`
+  properties.
+- **`pending_retreats` lied.** The taught property read the pre-turn
+  pending list, but the law (`phase_switch_rejection`) reads
+  `_units_must_retreat` — after an `end_turn` carrying an owed retreat the
+  property answered `[]` while the engine refused the phase switch. It
+  reads `get_retreats_owed()` now — every retreat still owed, whichever
+  list holds it — pinned by a test.
+- `terrain_at(square)` joins the square-based accessors (`unit_at`,
+  `remove_unit`, `unit_map`); usage.md's tour shows it. `pykrieg.__version__`
+  had drifted — it said 0.4.0 through the 0.4.1 ship; a test now pins it to
+  the installed distribution's metadata.
+- The test suite still calls the warning shims at ~600 sites; migrating
+  those call sites to the canonical spellings is a 0.4.3 chore, tracked
+  with #32's removal. `random_selfplay.py` is migrated already. The gate
+  is green with the warnings visible — they are the migration signal, not
+  a failure.
+
 ## 2026-12-29 — the 0.4.2 branch: the search primitives hold (seven commits)
 
 An engine-readiness pass against python-chess as the bar, run on `0.4.0`
