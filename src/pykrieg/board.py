@@ -31,6 +31,15 @@ if TYPE_CHECKING:
     from .victory import Outcome
 
 
+def _square_pair(move: Move) -> Tuple[Square, Square]:
+    """Return the from and to squares of a Move in a square form; an order names none."""
+    if move.from_square is None or move.to_square is None:
+        raise IllegalActionError(
+            move.kind, RejectionReason.ILLEGAL_MOVE, message=f"{move!r} names no square"
+        )
+    return move.from_square, move.to_square
+
+
 def _is_relay_type(unit_type: Optional[str]) -> bool:
     """Check whether a unit type is a communications unit."""
     return unit_type in (constants.UNIT_RELAY, constants.UNIT_SWIFT_RELAY)
@@ -1475,32 +1484,46 @@ class Board:
         """Check whether the turn may be ended right now."""
         return self.end_turn_rejection() is None
 
+    def phase_switch_rejection(self) -> Optional[RejectionReason]:
+        """Return why the turn cannot switch to its battle phase now, or None when it can.
+
+        The switch is the movement phase declared done. It may be made at any
+        point of the movement phase, with fewer than five moves or none, but not
+        while one of the current player's units still has to retreat (rule 3),
+        nor once the battle phase has begun.
+
+        Returns:
+            A :class:`~pykrieg.validation.RejectionReason`, or None
+        """
+        if self.is_game_over():
+            return RejectionReason.GAME_OVER
+        if self._current_phase != constants.PHASE_MOVEMENT:
+            return RejectionReason.NOT_MOVEMENT_PHASE
+        if self._units_must_retreat:
+            return RejectionReason.UNIT_MUST_RETREAT
+        return None
+
     def switch_to_battle_phase(self) -> None:
         """Switch from movement phase to battle phase.
 
         The switch is recorded, so that an undo returns the turn to its
-        movement phase.
+        movement phase. :meth:`phase_switch_rejection` says why it may be refused.
 
         Raises:
             IllegalActionError: If the game is over, the turn is not in the
                 movement phase, or a unit of the current player still has to
                 retreat. A subclass of ValueError.
         """
-        if self.is_game_over():
-            raise IllegalActionError("switch to the battle phase",
-                                     RejectionReason.GAME_OVER)
-        if self._current_phase != constants.PHASE_MOVEMENT:
-            raise IllegalActionError("switch to the battle phase",
-                                     RejectionReason.NOT_MOVEMENT_PHASE,
-                                     message="Cannot switch to battle phase: not in movement phase")
-
-        # NEW: Prevent switching to battle phase if units must retreat
-        if self._units_must_retreat:
-            raise IllegalActionError(
-                "switch to the battle phase",
-                RejectionReason.UNIT_MUST_RETREAT,
-                message="Cannot switch to battle phase: units must retreat first",
-            )
+        reason = self.phase_switch_rejection()
+        if reason is not None:
+            messages = {
+                RejectionReason.NOT_MOVEMENT_PHASE:
+                    "Cannot switch to battle phase: not in movement phase",
+                RejectionReason.UNIT_MUST_RETREAT:
+                    "Cannot switch to battle phase: units must retreat first",
+            }
+            raise IllegalActionError("switch to the battle phase", reason,
+                                     message=messages.get(reason))
 
         self._current_phase = constants.PHASE_BATTLE
         self._record_phase_change(constants.PHASE_MOVEMENT, constants.PHASE_BATTLE)
@@ -2932,8 +2955,11 @@ class Board:
         """Return every action the side to move may play now.
 
         In the movement phase that is one Move per unit-and-destination the
-        turn law allows; in the battle phase one attack Move per target the
-        side may fire on.
+        turn law allows, then the switch to the battle phase and the turn's
+        end; in the battle phase one attack Move per target the side may fire
+        on, then the pass and the turn's end. The orders come last, so the
+        first move listed is always a unit's action. Only a finished game
+        yields none: a side that can neither move nor fire may still pass.
         """
         return LegalMoveGenerator(self)
 
@@ -2942,72 +2968,109 @@ class Board:
         """Return every action that is sound apart from the turn law.
 
         Geometry, paths and lines of communication hold; the five-unit limit,
-        the moved-this-turn marks and the retreat-first duty are ignored.
+        the moved-this-turn marks and the retreat-first duty are ignored. The
+        turn's orders are listed whenever the phase allows one and the game
+        is not over, their conditions being turn law entire.
         """
         return LegalMoveGenerator(self, pseudo=True)
 
+    def rejection_for(self, move: Move) -> Optional[RejectionReason]:
+        """Return why the side to move may not play this move now, or None when it may.
+
+        One door to the typed refusals for every Move form: the pass, the turn
+        end and the phase switch go to their own refusals, a step and an attack
+        to theirs.
+
+        Args:
+            move: The Move to judge, in any form
+
+        Returns:
+            A :class:`~pykrieg.validation.RejectionReason`, or None
+        """
+        if move.is_pass:
+            return self.pass_rejection()
+        if move.is_end_turn:
+            return self.end_turn_rejection()
+        if move.is_phase_change:
+            return self.phase_switch_rejection()
+        from_square, to_square = _square_pair(move)
+        if move.is_attack:
+            return self.attack_rejection(square_row(to_square), square_col(to_square))
+        return self.move_rejection(
+            square_row(from_square), square_col(from_square),
+            square_row(to_square), square_col(to_square),
+        )
+
     def is_legal(self, move: Move) -> bool:
         """Return whether the side to move may play this move now."""
-        if move.is_attack:
-            reason = self.attack_rejection(
-                square_row(move.target_square), square_col(move.target_square)
-            )
-            return reason is None
-        reason = self.move_rejection(
-            square_row(move.from_square), square_col(move.from_square),
-            square_row(move.to_square), square_col(move.to_square),
-        )
-        return reason is None
+        return self.rejection_for(move) is None
 
     def is_pseudo_legal(self, move: Move) -> bool:
         """Return whether the move is sound for the side to move, turn law aside."""
+        if move.is_pass:
+            return not self.is_game_over() and self._current_phase == constants.PHASE_BATTLE
+        if move.is_phase_change:
+            return not self.is_game_over() and self._current_phase == constants.PHASE_MOVEMENT
+        if move.is_end_turn:
+            return not self.is_game_over()
+        from_square, to_square = _square_pair(move)
+        from_row, from_col = square_row(from_square), square_col(from_square)
+        to_row, to_col = square_row(to_square), square_col(to_square)
         if move.is_attack:
-            return self.attack_unit_rejection(
-                square_row(move.target_square), square_col(move.target_square), self._turn,
-            ) is None
-        from_row, from_col = square_row(move.from_square), square_col(move.from_square)
+            return self.attack_unit_rejection(to_row, to_col, self._turn) is None
         unit = self.get_unit(from_row, from_col)
         if unit is None or getattr(unit, 'owner', None) != self._turn:
             return False
-        to_row, to_col = square_row(move.to_square), square_col(move.to_square)
         return (to_row, to_col) in self.get_legal_moves(from_row, from_col)
 
     def push(self, move: Move) -> Any:
-        """Play a move now: the movement form moves a unit, the attack form fires.
+        """Play a move now, in whichever form it comes.
 
-        The board's phase decides which: a movement-form Move plays in the
-        movement phase, an attack-form Move in the battle phase; a mismatch
-        raises. A rejected action raises
+        A movement-form Move moves a unit in the movement phase, an attack-form
+        Move fires in the battle phase; a mismatch raises. The turn's orders
+        play the same way: :meth:`Move.pass_attack` declines the attack,
+        :meth:`Move.to_battle_phase` switches the phase and
+        :meth:`Move.end_turn` ends the turn, so a whole game runs through
+        push() and pop() alone. A rejected action raises
         :class:`~pykrieg.validation.IllegalActionError` and consumes nothing.
-        Phase transitions and turn ends stay explicit — call
-        :meth:`switch_to_battle_phase` and :meth:`end_turn` yourself, the way
-        the turn law lets the player time them.
 
         Args:
-            move: The Move to play, in either form
+            move: The Move to play, in any form
 
         Returns:
-            The moved Unit (movement form) or the combat-result dictionary (attack form)
+            The moved Unit (movement form) or the combat-result dictionary (attack form);
+            None for the three orders
 
         Raises:
             IllegalActionError: If the rules reject the action
         """
+        if move.is_pass:
+            self.pass_attack()
+            self._record_push(move)
+            return None
+        if move.is_end_turn:
+            self.end_turn()
+            self._record_push(move)
+            return None
+        if move.is_phase_change:
+            self.switch_to_battle_phase()
+            self._record_push(move)
+            return None
+        from_square, to_square = _square_pair(move)
         if move.is_attack:
             if self._current_phase != constants.PHASE_BATTLE:
                 raise IllegalActionError('attack', RejectionReason.NOT_BATTLE_PHASE)
-            result = self.make_turn_attack(
-                square_row(move.target_square), square_col(move.target_square)
-            )
+            result = self.make_turn_attack(square_row(to_square), square_col(to_square))
             self._record_push(move)
             return result
         if self._current_phase != constants.PHASE_MOVEMENT:
             raise IllegalActionError('move', RejectionReason.NOT_MOVEMENT_PHASE)
         self.make_turn_move(
-            square_row(move.from_square), square_col(move.from_square),
-            square_row(move.to_square), square_col(move.to_square),
+            square_row(from_square), square_col(from_square),
+            square_row(to_square), square_col(to_square),
         )
         self._record_push(move)
-        return self.get_unit(square_row(move.to_square), square_col(move.to_square))
+        return self.get_unit(square_row(to_square), square_col(to_square))
 
     def _record_push(self, move: Move) -> None:
         """Put a just-played move on the move stack with the stamp of its own undo record."""

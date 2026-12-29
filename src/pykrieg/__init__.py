@@ -62,6 +62,7 @@ from .movement import generate_moves as generate_moves
 from .movement import get_movement_range as get_movement_range
 from .movement import is_valid_move as is_valid_move
 from .moves import LegalMoveGenerator, Move
+from .moves import MoveKind as MoveKind
 from .pieces import (
     Cannon,
     Cavalry,
@@ -126,6 +127,7 @@ __all__ = [
     # The board and its vocabulary
     'Board',
     'Move',
+    'MoveKind',
     'LegalMoveGenerator',
     'Square',
     'SQUARES',

@@ -101,6 +101,8 @@ Moves and legal-move generation
 
 .. autoclass:: pykrieg.Move
 
+.. data:: pykrieg.MoveKind
+
 .. autoclass:: pykrieg.LegalMoveGenerator
 
 pykrieg.ruleset

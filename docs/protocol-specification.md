@@ -3,7 +3,7 @@
 ## Overview
 The Pykrieg Protocol is a UCI-like communication protocol for connecting game engines with frontends. It enables engines to process board states, calculate moves, and respond to analysis requests in a standardized way.
 
-**Version**: 1.0  
+**Version**: 1.1  
 **Last Updated**: 2026-01-18  
 **Status**: Final Specification
 
@@ -204,6 +204,13 @@ Set the current board position.
 - First 2 chars: From position (e.g., "1A")
 - Last 2 chars: To position (e.g., "1B")
 - Spreadsheet notation: column letter, row number
+- An attack names its target square twice (e.g., `11G11G`)
+- The turn's orders are words: `pass` (the battle phase's attack, declined),
+  `endturn` (the turn's end) and `phase` (the switch to the battle phase)
+
+A turn is more than its steps, so a `moves` list carries the orders between
+them exactly as they were played, `... moves 11F11G 13J12I phase 13F13F endturn`,
+and an engine may answer any of them as its best move.
 
 **Example:**
 ```
@@ -247,9 +254,15 @@ Start searching for best move.
 - Stops when criteria met or `stop` command received
 
 **Move Response:**
-- `bestmove (none)`: No legal moves available
+- `bestmove (none)`: No legal action available; only a finished game
 - `bestmove <move>`: Best move found
 - `bestmove <move> ponder <move2>`: Best move + expected reply
+- `bestmove pass`, `bestmove endturn`, `bestmove phase`: the engine's chosen
+  order for the turn, in the move format's words; a frontend plays it as it
+  would play a step
+
+A side that can neither move nor fire still has its pass, so `bestmove (none)`
+means the game is over, not that the side is stuck.
 
 **Example:**
 ```
@@ -623,8 +636,9 @@ Engines may send custom info:
 
 ## Compatibility
 
-### Version 1.0
-- This is the initial protocol version
+### Version 1.1
+- The turn's orders join the move format and `bestmove`; a 1.0 frontend that
+  never sends or expects them is unaffected
 - Backward compatibility maintained within 1.x series
 - Breaking changes reserved for 2.0+
 
@@ -669,6 +683,7 @@ def test_engine():
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0 | 2026-01-18 | Initial protocol specification |
+| 1.1 | 2026-12-29 | The turn's orders ride the move format and `bestmove`: `pass`, `endturn`, `phase` |
 
 ---
 

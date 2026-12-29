@@ -111,13 +111,18 @@ True
 ```
 
 In the movement phase that is one `Move` per unit-and-destination the turn
-law allows: five units may move, a unit that has moved does not move again,
-a unit out of communication can do nothing, and while a dislodged unit
-owes its retreat nothing else in its army acts. In the battle phase it is
-one attack `Move` per target the side may fire on.
+law allows — five units may move, a unit that has moved does not move
+again, a unit out of communication can do nothing, and while a dislodged
+unit owes its retreat nothing else in its army acts — and then the turn's
+two orders: the switch to the battle phase and the turn's end. In the
+battle phase it is one attack `Move` per target the side may fire on, then
+the pass and, once the attack has been made or declined, the turn's end.
+The orders are listed last, so the first move listed is always a unit's
+action, and only a finished game yields none: a side with nothing to fire
+on still has its pass.
 
 `board.pseudo_legal_moves` is the geometry without the turn law, and
-`board.is_legal(move)` answers a single move while `move_rejection()`
+`board.is_legal(move)` answers a single move while `board.rejection_for(move)`
 explains the why — the typed rejection reasons from the conformance work
 are the vocabulary:
 
@@ -143,28 +148,51 @@ to-square in any accepted square form:
 Move('11F' -> '11G')
 ```
 
+A turn is more than its steps, so the three orders a turn is made of are
+`Move`s of their own, naming no square: `Move.pass_attack()`,
+`Move.to_battle_phase()` and `Move.end_turn()`. They read as words and
+render as the protocol's tokens:
+
+```python
+>>> Move.to_battle_phase().notation()
+'to battle phase'
+>>> Move.end_turn().compact()
+'endturn'
+>>> Move.parse_notation('pass')
+Move.pass_attack()
+```
+
 ## Playing
 
-`board.push(move)` plays a move — the movement form moves a unit in the
-movement phase, the attack form fires in the battle phase; the board's
-phase decides. A rejected action raises `IllegalActionError` and consumes
-nothing. `board.pop()` takes the last pushed move back, `board.peek()`
-looks at it, and `board.move_stack` remembers them:
+`board.push(move)` plays any form — a step in the movement phase, an
+attack in the battle phase, and the orders wherever the turn law allows
+them, so a whole game runs through `push()` and `pop()` alone. A rejected
+action raises `IllegalActionError` and consumes nothing. `board.pop()`
+takes the last pushed move back — and only that far, however many orders
+were pushed after it — `board.peek()` looks at it, and `board.move_stack`
+remembers them:
 
 ```python
 >>> game = create_default_game()
 >>> move = next(iter(game.legal_moves))
 >>> game.push(move)
 Relay('NORTH')
->>> game.peek() == move
+>>> game.push(Move.to_battle_phase())
+>>> game.phase
+'B'
+>>> game.peek() == Move.to_battle_phase()
 True
+>>> _ = game.pop()
+>>> game.phase
+'M'
 >>> _ = game.pop()
 >>> game.move_stack
 []
 ```
 
-Phase transitions and turn ends stay explicit — the turn law lets the
-player time them:
+The orders have their direct spellings too, when a frontend times them
+itself: `switch_to_battle_phase()`, `pass_attack()` and `end_turn()`, each
+with a `*_rejection()` beside it that says why the turn law would refuse.
 
 ```python
 >>> game.switch_to_battle_phase()    # movement is done

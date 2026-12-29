@@ -13,7 +13,7 @@ EXPECTED_ALL = [
     'movement', 'moves', 'ruleset', 'squares', 'types', 'turn',
     'validation', 'victory',
     # The board and its vocabulary
-    'Board', 'Move', 'LegalMoveGenerator', 'Square', 'SQUARES', 'IntoSquare',
+    'Board', 'Move', 'MoveKind', 'LegalMoveGenerator', 'Square', 'SQUARES', 'IntoSquare',
     'square', 'square_name', 'parse_square', 'square_row', 'square_col',
     'square_distance', 'square_mirror', 'coerce_square',
     # Units
