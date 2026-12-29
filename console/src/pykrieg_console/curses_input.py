@@ -209,17 +209,17 @@ class CursesInput:
         lines = []
 
         # Compact single-line game header with turn info
-        phase_str = 'M' if self.board.current_phase == 'M' else 'B'
-        if self.board.current_phase == 'M':
-            moves_made = self.board.get_moves_this_turn()
-            moves_remaining = 5 - moves_made
+        phase_str = 'M' if self.board.phase == 'M' else 'B'
+        if self.board.phase == 'M':
+            moves_made = 5 - self.board.moves_left
+            moves_remaining = self.board.moves_left
             lines.append(
                 f"Turn: {self.board.turn_number} {self.board.turn} {phase_str} "
                 f"Moves: {moves_made}/5 ({moves_remaining})"
             )
         else:
-            attacks_made = self.board.get_attacks_this_turn()
-            attacks_remaining = 1 - attacks_made
+            attacks_made = 1 - self.board.attacks_left
+            attacks_remaining = self.board.attacks_left
             lines.append(
                 f"Turn: {self.board.turn_number} {self.board.turn} {phase_str} "
                 f"Attack: {attacks_made}/1 ({attacks_remaining})"

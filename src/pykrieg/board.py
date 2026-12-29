@@ -2971,7 +2971,7 @@ class Board:
     @property
     def pending_retreats(self) -> List[Tuple[int, int]]:
         """Return the squares of the units that must retreat before anything else moves."""
-        return self.get_pending_retreats()
+        return self.get_retreats_owed()
 
     @property
     def move_stack(self) -> List[Move]:

@@ -5,6 +5,8 @@ ConsoleGame uses it to select units and attack targets in curses mode.
 
 from typing import List, Optional, Tuple
 
+from pykrieg import square_name
+
 
 class MouseHandler:
     """Handle mouse input for click-to-coordinate entry.
@@ -61,7 +63,7 @@ class MouseHandler:
         if not (0 <= row < 20 and 0 <= col < 25):
             return None
 
-        phase = self.board.current_phase
+        phase = self.board.phase
 
         if phase == 'M':
             return self._handle_movement_phase_click(row, col)
@@ -80,15 +82,15 @@ class MouseHandler:
         Returns:
             Command string or None (spreadsheet-style coordinates: numbers + letters)
         """
-        unit = self.board.get_unit(row, col)
+        unit = self.board.unit_at((row, col))
 
         # Click on empty square
         if unit is None:
             # If we have a selected unit, this is destination
             if self.selected_square is not None:
                 from_row, from_col = self.selected_square
-                from_sheet = self.board.tuple_to_spreadsheet(from_row, from_col)
-                to_sheet = self.board.tuple_to_spreadsheet(row, col)
+                from_sheet = square_name((from_row, from_col))
+                to_sheet = square_name((row, col))
                 self.selected_square = None  # Clear selection
                 return f"{from_sheet} {to_sheet}"
             return None
@@ -121,11 +123,11 @@ class MouseHandler:
         Returns:
             Command string or None (spreadsheet-style coordinates: numbers + letters)
         """
-        unit = self.board.get_unit(row, col)
+        unit = self.board.unit_at((row, col))
 
         # Click on enemy unit: Queue attack
         if unit is not None and unit.owner != self.board.turn:
-            target_sheet = self.board.tuple_to_spreadsheet(row, col)
+            target_sheet = square_name((row, col))
             self.selected_square = None
             return f"attack {target_sheet}"
 
@@ -147,7 +149,7 @@ class MouseHandler:
 
         if self.selected_square:
             row, col = self.selected_square
-            coord = self.board.tuple_to_spreadsheet(row, col)
+            coord = square_name((row, col))
             return f"[MOUSE ACTIVE] Selected: {coord} (Click destination or ESC to cancel)"
         else:
             return "[MOUSE ACTIVE] Click a unit to select"
