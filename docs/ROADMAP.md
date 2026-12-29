@@ -11,9 +11,9 @@ under #5: the tag on `main`, the GitHub Release, both PyPI projects.
 
 ## Next
 
-- the post-release sweep: the pinned `2-console-demo-split` decision
-  (keep — deleting the ref would orphan its 22 pre-merge SHAs; recorded at
-  #5), the gitea mirror catch-up on tags
+- the gitea mirror catch-up on tags (the `2-console-demo-split` cleanup
+  resolved: deleted at the owner's call; the tip is recorded in the
+  dev_log's 2026-12-29 entry)
 
 ## Later
 
