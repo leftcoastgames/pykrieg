@@ -2,6 +2,30 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-29 — the ship: 0.4.0 is on PyPI, both distributions (the #5 series closes)
+
+- `v0.4.0` (annotated) cut on `main` @ `8a47e1e` by `release.sh cut`; the
+  tag and the manifest agree (`release.sh verify` OK). The GitHub Release
+  carries all four artifacts; the notes are the sanctioned machine shape.
+- First release run: the gate passed; the engine publish 403'd — "OIDC
+  scoped token is not valid for project 'pykrieg'" — the publisher was
+  configured-but-never-proven (0.3.0 went up via twine). The publisher was
+  added on PyPI (owner `leftcoastgames`, repo `pykrieg`, workflow
+  `release.yml`, no environment) and `gh run rerun --failed` went green.
+  `pykrieg-console`'s pending publisher fired on the same run: the project
+  was created by its first publish, metadata as specified.
+- The install smoke ran from PyPI, not the checkout: a fresh venv installs
+  `pykrieg==0.4.0` and `pykrieg-console==0.4.0`, and the `pykrieg-console`
+  entry point, `python -m pykrieg_console` and the engine import all
+  answer.
+- Sequencing note: the merge verb closed #5 at PR-merge time, not at the
+  tag — earlier than the tag-at-release moment, recorded here as evidence;
+  the ship was complete and verified when the close-out comment landed.
+- `pre-standardization` deleted from origin (checklist item; the snapshot
+  role died with the reconstructed `v*` history). `2-console-demo-split`
+  stays: its 22 pre-merge SHAs are unreachable from `main`, and deleting
+  the ref would orphan them — pinned for the post-release sweep.
+
 ## 2026-12-28 — the release prep: both distributions in the pipeline (for #5)
 
 - Correction of record: the 2026-12-24 entry says the tag `v0.4.0` cuts at
