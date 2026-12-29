@@ -269,6 +269,8 @@ class LegalMoveGenerator:
     :attr:`pykrieg.board.Board.pseudo_legal_moves` the geometry-only form. The
     turn's orders — the pass, the turn end, the switch to the battle phase —
     come after the moves, so the first move listed is always a unit's action.
+    The board keeps each list under the position's key, so ``len()``, the
+    iteration and a membership test on one position generate the moves once.
     """
 
     def __init__(self, board: 'Board', pseudo: bool = False) -> None:
@@ -308,17 +310,21 @@ class LegalMoveGenerator:
             moves.append(Move.end_turn())
         return moves
 
+    def _moves(self) -> List[Move]:
+        """The moves, asked of the board, which keeps them under the position's key."""
+        return self._board._cached_moves(self._pseudo)
+
     def __iter__(self) -> Iterator[Move]:
         """Iterate the moves."""
-        return iter(self._generate())
+        return iter(self._moves())
 
     def __len__(self) -> int:
         """Return how many moves are available."""
-        return len(self._generate())
+        return len(self._moves())
 
     def __contains__(self, move: object) -> bool:
         """Return whether move is among the available moves."""
-        return move in self._generate()
+        return move in self._moves()
 
     def __bool__(self) -> bool:
         """Return whether any move is available.
@@ -326,8 +332,8 @@ class LegalMoveGenerator:
         Only a finished game has none: a side that can neither move nor fire
         may still pass, and end its turn.
         """
-        return len(self._generate()) > 0
+        return bool(self._moves())
 
     def __repr__(self) -> str:
         """Return the available count for a quick look."""
-        return f'<LegalMoveGenerator ({len(self._generate())} moves)>'
+        return f'<LegalMoveGenerator ({len(self._moves())} moves)>'

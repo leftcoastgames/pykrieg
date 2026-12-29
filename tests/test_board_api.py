@@ -18,6 +18,7 @@ from pykrieg import (
     create_default_game,
 )
 from pykrieg.board import Board
+from pykrieg.moves import LegalMoveGenerator
 
 
 class TestMoveGeneration:
@@ -88,6 +89,94 @@ class TestMoveGeneration:
         assert board.moves_left == 0
         # No unit may move; the turn's two orders are all that is left
         assert list(board.legal_moves) == [Move.to_battle_phase(), Move.end_turn()]
+
+    def test_len_iter_and_membership_generate_once(self):
+        """Sizing, iterating and testing membership on one position generate the moves once."""
+        board = create_default_game()
+        calls = []
+        original = LegalMoveGenerator._generate
+
+        def counting(self):
+            calls.append(1)
+            return original(self)
+
+        LegalMoveGenerator._generate = counting
+        try:
+            assert len(board.legal_moves) > 0
+            assert list(board.legal_moves)
+            assert next(iter(board.legal_moves)) in board.legal_moves
+            assert bool(board.legal_moves)
+        finally:
+            LegalMoveGenerator._generate = original
+        assert len(calls) == 1
+        # A pushed move is another position: generated again
+        board.push(next(iter(board.legal_moves)))
+        assert len(board.legal_moves) > 0
+
+    def test_the_cached_list_always_matches_a_fresh_generation(self):
+        """After every kind of change, the cached list is what a fresh generation gives."""
+        from pykrieg.moves import LegalMoveGenerator as Generator
+
+        def fresh(board, pseudo=False):
+            return list(Generator(board, pseudo)._generate())
+
+        def agrees(board):
+            assert list(board.legal_moves) == fresh(board)
+            assert list(board.pseudo_legal_moves) == fresh(board, True)
+
+        board = create_default_game()
+        agrees(board)
+        move = next(iter(board.legal_moves))
+        board.push(move)
+        agrees(board)
+        board.undo()
+        agrees(board)
+        board.redo()
+        agrees(board)
+        board.pop()
+        agrees(board)
+        board.switch_to_battle_phase()
+        agrees(board)
+        board.pass_attack()
+        agrees(board)
+        board.end_turn()
+        agrees(board)
+        board.create_and_place_unit(5, 5, 'INFANTRY', 'SOUTH')
+        agrees(board)
+        board.remove_unit((5, 5))
+        agrees(board)
+        board.set_terrain(5, 5, 'MOUNTAIN')
+        agrees(board)
+        board.set_terrain(5, 5, None)
+        agrees(board)
+        board.set_arsenal(5, 5, 'SOUTH')
+        agrees(board)
+        board.destroy_arsenal(5, 5)
+        agrees(board)
+        board.enable_networks()
+        agrees(board)
+        board.transform(lambda sq: sq)
+        agrees(board)
+        board.mirror()
+        agrees(board)
+        board.handle_surrender(board.turn)
+        agrees(board)
+        assert list(board.legal_moves) == []
+        board.set_fen(create_default_game().fen())
+        agrees(board)
+
+    def test_a_copy_keeps_its_own_cache(self):
+        """A copy's cache follows the copy, not the board it came from."""
+        from pykrieg.moves import LegalMoveGenerator as Generator
+
+        board = create_default_game()
+        root = list(board.legal_moves)
+        clone = board.copy()
+        clone.push(next(iter(clone.legal_moves)))
+
+        assert list(board.legal_moves) == root                      # the original is untouched
+        assert list(clone.legal_moves) == list(Generator(clone)._generate())
+        assert list(board.legal_moves) == list(Generator(board)._generate())
 
     def test_pseudo_legal_is_never_smaller_than_legal(self):
         """The pseudo-legal list is never smaller than the legal one."""

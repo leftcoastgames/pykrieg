@@ -108,6 +108,10 @@ class Board:
         self._move_stack: List[Move] = []
         # The sequence number of each pushed move's own undo record, beside the stack
         self._move_seqs: List[int] = []
+        # The side to move's moves, generated once per position and kept under its
+        # Zobrist key: (key, moves) for the legal and the pseudo-legal list
+        self._legal_moves: Optional[Tuple[int, List[Move]]] = None
+        self._pseudo_moves: Optional[Tuple[int, List[Move]]] = None
         # Use Any to handle both None and Unit objects due to circular imports
         self._board: List[List[Any]] = [[None for _ in range(self._cols)]
                                         for _ in range(self._rows)]
@@ -2949,6 +2953,31 @@ class Board:
     def move_stack(self) -> List[Move]:
         """Return the moves pushed so far, oldest first."""
         return self._move_stack
+
+    def _cached_moves(self, pseudo: bool) -> List[Move]:
+        """Return the side to move's moves, generated once per position and kept under its key.
+
+        The key is the position's Zobrist key, which covers every field the rules
+        read, so any change to the position — a push, an undo, a unit placed —
+        misses the cache by construction, and no mutator has to remember it.
+
+        Args:
+            pseudo: True for the turn-law-free list, False for the legal one
+
+        Returns:
+            The moves, in the generator's order; the list is the board's, not a copy
+        """
+        from .zobrist import zobrist_hash
+
+        key = zobrist_hash(self)
+        slot = self._pseudo_moves if pseudo else self._legal_moves
+        if slot is None or slot[0] != key:
+            slot = (key, LegalMoveGenerator(self, pseudo)._generate())
+            if pseudo:
+                self._pseudo_moves = slot
+            else:
+                self._legal_moves = slot
+        return slot[1]
 
     @property
     def legal_moves(self) -> LegalMoveGenerator:
