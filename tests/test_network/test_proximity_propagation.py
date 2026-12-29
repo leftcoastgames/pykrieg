@@ -83,7 +83,7 @@ class TestProximityPropagation:
         board.enable_networks()
 
         # Calculate again - should be stable
-        board.calculate_network(PLAYER_NORTH)
+        board._calculate_network(PLAYER_NORTH)
 
         # All should still be online
         assert board.is_unit_online(11, 12, PLAYER_NORTH)

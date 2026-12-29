@@ -181,7 +181,7 @@ def build_kfen_document(board: 'Board', metadata: Optional[KFENMetadata] = None)
 
     # Set result from board state
     if board.is_game_over():
-        metadata.result = board.game_state
+        metadata.result = board._game_state
     else:
         metadata.result = "ONGOING"
 
@@ -198,18 +198,18 @@ def build_kfen_document(board: 'Board', metadata: Optional[KFENMetadata] = None)
     # Extract game state. The retreats in the file are every retreat still
     # owed: a unit of the side to move that has to retreat first is in it too.
     pending_retreats_list = []
-    for row, col in board.get_retreats_owed():
+    for row, col in board._get_retreats_owed():
         pending_retreats_list.append({"row": row, "col": col})
 
     game_state = KFENGameState(
         turn_number=board.turn_number,
         current_player=board.turn,
-        current_phase=board.current_phase,
+        current_phase=board.phase,
         pending_retreats=pending_retreats_list,
         # A unit dislodged that stays in place made no move the file could
         # tell it by, so it is named here
         dislodged_units=[
-            {"row": row, "col": col} for row, col in board.get_dislodged_units()
+            {"row": row, "col": col} for row, col in board._get_dislodged_units()
         ],
     )
 
@@ -218,8 +218,8 @@ def build_kfen_document(board: 'Board', metadata: Optional[KFENMetadata] = None)
 
     # Extract undo/redo state
     undo_redo_info = KFENUndoRedo(
-        max_history=board.undo_redo_manager.max_history,
-        current_index=len(board.undo_redo_manager.undo_stack)
+        max_history=board._undo_redo_manager.max_history,
+        current_index=len(board._undo_redo_manager.undo_stack)
     )
 
     # Create document
@@ -272,7 +272,7 @@ def _extract_turn_history(board: 'Board') -> List[KFENTurn]:
     """
     from .undo_redo import AttackAction, MoveAction, PassAction, PhaseChange, TurnBoundary
 
-    manager = board.undo_redo_manager
+    manager = board._undo_redo_manager
     in_force = {id(action) for action in manager.undo_stack}
     history = [action for action in manager.action_history if id(action) in in_force]
     turns: List[KFENTurn] = []
@@ -865,10 +865,10 @@ def reconstruct_board_from_history(document: KFENDocument,
 
     # Restore pending retreats
     for retreat_pos in document.game_state.pending_retreats:
-        board.add_pending_retreat(retreat_pos["row"], retreat_pos["col"])
+        board._add_pending_retreat(retreat_pos["row"], retreat_pos["col"])
 
     # Reconstruct undo/redo history
-    board.undo_redo_manager.clear()
+    board._undo_redo_manager.clear()
     _reconstruct_undo_redo_history(board, document.turn_history)
 
     # Put the current turn back together: moves made, attack spent, retreats
@@ -878,7 +878,7 @@ def reconstruct_board_from_history(document: KFENDocument,
     # A dislodged unit of the side to move retreats before anything else. One
     # with nowhere to go would have been destroyed when its turn began, so a
     # file that still shows it does not describe a position play can reach.
-    destroyed = board.resolve_retreats()
+    destroyed = board._resolve_retreats()
     if destroyed:
         row, col = destroyed[0][0], destroyed[0][1]
         raise ValueError(
@@ -896,13 +896,13 @@ def reconstruct_board_from_history(document: KFENDocument,
                 "game does not allow"
             )
         for pos in document.game_state.dislodged_units:
-            board.mark_dislodged(pos["row"], pos["col"])
+            board._mark_dislodged(pos["row"], pos["col"])
 
     # The game state follows from the position
-    board.check_victory()
+    board._check_victory()
 
     # Set undo/redo state
-    board.undo_redo_manager.max_history = document.undo_redo.max_history
+    board._undo_redo_manager.max_history = document.undo_redo.max_history
 
     # The record's identity fields travel with the document: a loaded game
     # saves again under its own name and creation date (the save date
@@ -962,7 +962,7 @@ def _restore_current_turn(board: 'Board', document: KFENDocument) -> None:
 
     for move in turn.moves:
         to = (move.to_pos["row"], move.to_pos["col"])
-        unit = board.get_unit(*to)
+        unit = board._get_unit(*to)
         if getattr(unit, 'owner', None) != board.turn:
             raise ValueError(
                 f"KFEN history does not match the board: the move to {to} "
@@ -1014,7 +1014,7 @@ def _reconstruct_undo_redo_history(board: 'Board', turn_history: List[KFENTurn])
 
         # Add moves
         for move in turn.moves:
-            unit = board.get_unit(move.to_pos["row"], move.to_pos["col"])
+            unit = board._get_unit(move.to_pos["row"], move.to_pos["col"])
             move_action = MoveAction(
                 from_pos=(move.from_pos["row"], move.from_pos["col"]),
                 to_pos=(move.to_pos["row"], move.to_pos["col"]),
@@ -1081,7 +1081,7 @@ def _reconstruct_undo_redo_history(board: 'Board', turn_history: List[KFENTurn])
 
     # The stamps follow the recorded order, so pop() can name the records of a
     # loaded game exactly as it names those of a game played in this process
-    board.undo_redo_manager.restore(history, undoable)
+    board._undo_redo_manager.restore(history, undoable)
 
 
 # =====================================================================

@@ -163,7 +163,7 @@ class Unit:
                 # Find unit's position on board
                 for row in range(board.rows):
                     for col in range(board.cols):
-                        unit = board.get_unit(row, col)
+                        unit = board._get_unit(row, col)
                         if unit is self:
                             if board._is_unit_active(row, col, self.owner):
                                 return self.attack
@@ -197,7 +197,7 @@ class Unit:
                 # Find unit's position on board
                 for row in range(board.rows):
                     for col in range(board.cols):
-                        unit = board.get_unit(row, col)
+                        unit = board._get_unit(row, col)
                         if unit is self:
                             if board._is_unit_active(row, col, self.owner):
                                 return self.defense
@@ -231,7 +231,7 @@ class Unit:
                 # Find unit's position on board
                 for row in range(board.rows):
                     for col in range(board.cols):
-                        unit = board.get_unit(row, col)
+                        unit = board._get_unit(row, col)
                         if unit is self:
                             if board._is_unit_active(row, col, self.owner):
                                 return self.range
@@ -265,7 +265,7 @@ class Unit:
                 # Find unit's position on board
                 for row in range(board.rows):
                     for col in range(board.cols):
-                        unit = board.get_unit(row, col)
+                        unit = board._get_unit(row, col)
                         if unit is self:
                             if board._is_unit_active(row, col, self.owner):
                                 return self.movement

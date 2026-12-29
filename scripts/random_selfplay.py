@@ -27,12 +27,12 @@ Square = Tuple[int, int]
 DIRECTIONS = ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1))
 STATE_GETTERS = (
     "turn_number",
-    "current_phase",
-    "game_state",
-    "get_moves_this_turn",
-    "get_attacks_this_turn",
-    "get_pending_retreats",
-    "get_units_must_retreat",
+    "phase",
+    "_game_state",
+    "moves_left",
+    "attacks_left",
+    "_get_pending_retreats",
+    "_get_units_must_retreat",
 )
 
 
@@ -51,14 +51,14 @@ def snapshot(board: Board, arsenals: List[Square]) -> tuple:
     """Everything an undo or a save file has to restore."""
     units = []
     for row, col in squares(board):
-        if board.get_unit(row, col) is not None:
+        if board.unit_at((row, col)) is not None:
             units.append((
                 row,
                 col,
-                board.get_unit_type(row, col),
+                board.unit_at((row, col)).unit_type,
                 board.get_unit_owner(row, col),
-                board.has_moved_this_turn(row, col),
-                board.is_unit_retreated(row, col),
+                board._has_moved_this_turn(row, col),
+                board._is_unit_retreated(row, col),
             ))
     owners = tuple(board.get_arsenal_owner(row, col) for row, col in arsenals)
     state = tuple(repr(read_state(board, name)) for name in STATE_GETTERS)
@@ -70,14 +70,14 @@ def check_invariants(board: Board) -> None:
     assert board.get_moves_this_turn() <= 5
     assert board.get_attacks_this_turn() <= 1
     for row, col in squares(board):
-        if board.get_unit(row, col) is None:
+        if board.unit_at((row, col)) is None:
             continue
-        assert board.get_terrain(row, col) != "MOUNTAIN", "unit standing on a mountain"
+        assert board._get_terrain(row, col) != "MOUNTAIN", "unit standing on a mountain"
         owner = board.get_arsenal_owner(row, col)
         assert owner in (None, board.get_unit_owner(row, col)), "unit on a foreign arsenal"
-    state = board.game_state
-    board.check_victory()
-    assert board.game_state == state, "victory check is not idempotent"
+    state = board._game_state
+    board._check_victory()
+    assert board._game_state == state, "victory check is not idempotent"
 
 
 def act(board, action, arsenals, stats, trail, *args):
@@ -108,7 +108,7 @@ def replay_whole_game(board: Board, arsenals, trail, opening, stats) -> None:
     """
     if not stats["undo_checks"]:
         return
-    steps = len(board.undo_redo_manager.undo_stack)
+    steps = len(board._undo_redo_manager.undo_stack)
     assert steps > 0, "actions were played but none can be undone"
     after = trail[-steps:]
     assert snapshot(board, arsenals) == after[-1], "the game is not in its last state"
@@ -131,7 +131,7 @@ def legal_moves(board: Board) -> List[Tuple[Square, Square]]:
     """Every legal movement move on the board as from/to pairs."""
     moves = []
     for row, col in squares(board):
-        if board.get_unit(row, col) is None:
+        if board.unit_at((row, col)) is None:
             continue
         for step_row, step_col in DIRECTIONS:
             # Far enough for the unit that moves furthest
@@ -149,7 +149,7 @@ def legal_attacks(board: Board) -> List[Square]:
     return [
         (row, col)
         for row, col in squares(board)
-        if board.get_unit(row, col) is not None
+        if board.unit_at((row, col)) is not None
         and board.attack_rejection(row, col) is None
     ]
 
@@ -164,18 +164,18 @@ def choose_move(board: Board, rng: random.Random, moves) -> Tuple[Square, Square
     """
     enemy = [
         (row, col) for row, col in squares(board)
-        if board.get_unit(row, col) is not None
+        if board.unit_at((row, col)) is not None
         and board.get_unit_owner(row, col) != board.turn
     ]
     if board.get_units_must_retreat() or not enemy or rng.random() < 0.3:
         return rng.choice(moves)
     enemy_infantry = [
-        (row, col) for row, col in enemy if board.get_unit_type(row, col) == UNIT_INFANTRY
+        (row, col) for row, col in enemy if board.unit_at((row, col)).unit_type == UNIT_INFANTRY
     ]
     if rng.random() < 0.5:
         charges = [
             move for move in moves
-            if board.get_unit_type(*move[0]) == UNIT_CAVALRY
+            if board.unit_at(move[0]).unit_type == UNIT_CAVALRY
             and any(max(abs(move[1][0] - row), abs(move[1][1] - col)) == 1
                    for row, col in enemy_infantry)
         ]
@@ -274,7 +274,7 @@ def play_game(seed: int, turns: int, stats: Dict[str, int], scratch: Optional[Pa
             break
     replay_whole_game(board, arsenals, trail, opening, stats)
     stats["games"] += 1
-    count(stats, str(board.game_state))
+    count(stats, str(board._game_state))
     return board
 
 

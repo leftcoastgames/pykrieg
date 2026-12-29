@@ -3,6 +3,7 @@ Owns coordinate checks, placement, move and attack validation, turn state, and t
 Rule modules read it; the console, the protocol, and the saves serialize it.
 """
 
+import warnings
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tuple, cast
 
 from . import constants
@@ -28,7 +29,6 @@ from .validation import (
 )
 
 if TYPE_CHECKING:
-    from .undo_redo import UndoRedoManager
     from .victory import Outcome
 
 
@@ -209,11 +209,6 @@ class Board:
         """Return number of columns."""
         return self._cols
 
-    @property
-    def undo_redo_manager(self) -> 'UndoRedoManager':
-        """Return the undo/redo manager."""
-        return self._undo_redo_manager
-
     # Rule options
 
     @property
@@ -237,7 +232,7 @@ class Board:
         Example:
             >>> board = Board()
             >>> board.set_rule("adjacency_relay_propagation", True)
-            >>> board.get_adjacency_relay_propagation()
+            >>> board._get_adjacency_relay_propagation()
             True
         """
         self._ruleset = self._ruleset.with_changes(**{name: value})
@@ -278,7 +273,7 @@ class Board:
         """Return current player."""
         return self._turn
 
-    def turn_side(self) -> str:
+    def _turn_side(self) -> str:
         """Return current turn side (NORTH/SOUTH)."""
         return self._turn
 
@@ -353,7 +348,7 @@ class Board:
 
     # Unit query methods
 
-    def get_unit(self, row: int, col: int) -> Optional[object]:
+    def _get_unit(self, row: int, col: int) -> Optional[object]:
         """Get Unit object at given coordinates.
 
         Args:
@@ -370,23 +365,23 @@ class Board:
             raise ValueError(f"Invalid coordinates: ({row}, {col})")
         return self._board[row][col]  # type: ignore[no-any-return]
 
-    def get_unit_type(self, row: int, col: int) -> Optional[str]:
+    def _get_unit_type(self, row: int, col: int) -> Optional[str]:
         """Get unit type string at given coordinates.
 
         Returns unit type string or None if square is empty.
         """
-        unit = self.get_unit(row, col)
+        unit = self._get_unit(row, col)
         if unit is None:
             return None
         # Use getattr to avoid circular imports with Unit type
         return getattr(unit, 'unit_type', None)
 
-    def get_unit_owner(self, row: int, col: int) -> Optional[str]:
+    def _get_unit_owner(self, row: int, col: int) -> Optional[str]:
         """Get unit owner at given coordinates.
 
         Returns 'NORTH', 'SOUTH', or None if square is empty.
         """
-        unit = self.get_unit(row, col)
+        unit = self._get_unit(row, col)
         if unit is None:
             return None
         # Use getattr to avoid circular imports with Unit type
@@ -413,7 +408,7 @@ class Board:
                             count += 1
         return count
 
-    def get_units_by_type(self, unit_type: str) -> List[Tuple[int, int]]:
+    def _get_units_by_type(self, unit_type: str) -> List[Tuple[int, int]]:
         """Get all coordinates containing a specific unit type.
 
         Args:
@@ -430,7 +425,7 @@ class Board:
                     units.append((row, col))
         return units
 
-    def get_units_by_owner(self, owner: str) -> List[Tuple[int, int]]:
+    def _get_units_by_owner(self, owner: str) -> List[Tuple[int, int]]:
         """Get all coordinates containing units owned by a player.
 
         Args:
@@ -447,7 +442,7 @@ class Board:
                     units.append((row, col))
         return units
 
-    def get_all_units(self) -> Dict[Tuple[int, int], object]:
+    def _get_all_units(self) -> Dict[Tuple[int, int], object]:
         """Get all units on the board.
 
         Returns:
@@ -517,7 +512,7 @@ class Board:
         return squares
 
     @staticmethod
-    def spreadsheet_to_tuple(coord: str) -> Tuple[int, int]:
+    def _spreadsheet_to_tuple(coord: str) -> Tuple[int, int]:
         """Convert spreadsheet-style coordinate to internal (row, col) tuple.
 
         Args:
@@ -576,7 +571,7 @@ class Board:
         return (row_index, col_index)
 
     @staticmethod
-    def tuple_to_spreadsheet(row: int, col: int) -> str:
+    def _tuple_to_spreadsheet(row: int, col: int) -> str:
         """Convert internal (row, col) tuple to spreadsheet-style coordinate.
 
         Args:
@@ -664,7 +659,7 @@ class Board:
 
     # Movement convenience methods
 
-    def get_legal_moves(self, row: int, col: int) -> List[Tuple[int, int]]:
+    def _get_legal_moves(self, row: int, col: int) -> List[Tuple[int, int]]:
         """Get all legal moves for unit at given position.
 
         Convenience method that wraps movement.generate_moves.
@@ -682,7 +677,7 @@ class Board:
         from .movement import generate_moves
         return generate_moves(self, row, col)
 
-    def is_legal_move(self, from_row: int, from_col: int,
+    def _is_legal_move(self, from_row: int, from_col: int,
                       to_row: int, to_col: int) -> bool:
         """Check if a move is legal.
 
@@ -698,7 +693,7 @@ class Board:
             True if move is legal, False otherwise
         """
         from .movement import is_valid_move
-        unit = self.get_unit(from_row, from_col)
+        unit = self._get_unit(from_row, from_col)
         if unit is None:
             return False
         player = getattr(unit, 'owner', None)
@@ -706,7 +701,7 @@ class Board:
             return False
         return is_valid_move(self, from_row, from_col, to_row, to_col, player)
 
-    def make_move(self, from_row: int, from_col: int,
+    def _make_move(self, from_row: int, from_col: int,
                   to_row: int, to_col: int) -> object:
         """Make a move on the board.
 
@@ -729,7 +724,7 @@ class Board:
 
     # Combat convenience methods
 
-    def calculate_combat(self, target_row: int, target_col: int,
+    def _calculate_combat(self, target_row: int, target_col: int,
                         attacker: str, defender: str) -> Dict[str, object]:
         """Calculate complete combat scenario.
 
@@ -747,7 +742,7 @@ class Board:
         from .combat import calculate_combat
         return calculate_combat(self, target_row, target_col, attacker, defender)
 
-    def execute_capture(self, target_row: int, target_col: int) -> object:
+    def _execute_capture(self, target_row: int, target_col: int) -> object:
         """Execute a capture (remove target unit from board).
 
         Convenience method that wraps combat.execute_capture.
@@ -764,7 +759,7 @@ class Board:
 
     # Retreat tracking methods
 
-    def add_pending_retreat(self, row: int, col: int) -> None:
+    def _add_pending_retreat(self, row: int, col: int) -> None:
         """Add unit to pending retreats.
 
         This is called when combat resolves to RETREAT outcome.
@@ -785,7 +780,7 @@ class Board:
         if not self.is_valid_square(row, col):
             raise ValueError(f"Invalid coordinates: ({row}, {col})")
 
-        unit = self.get_unit(row, col)
+        unit = self._get_unit(row, col)
         if unit is None:
             raise ValueError(f"No unit at ({row}, {col}) to mark for retreat")
 
@@ -793,7 +788,7 @@ class Board:
         if (row, col) not in self._pending_retreats:
             self._pending_retreats.append((row, col))
 
-    def get_pending_retreats(self) -> List[Tuple[int, int]]:
+    def _get_pending_retreats(self) -> List[Tuple[int, int]]:
         """Get all pending retreats.
 
         These are the units dislodged by an attack that are still waiting for
@@ -806,7 +801,7 @@ class Board:
         """
         return list(self._pending_retreats)
 
-    def get_retreats_owed(self) -> List[Tuple[int, int]]:
+    def _get_retreats_owed(self) -> List[Tuple[int, int]]:
         """Get every retreat still owed, whichever list holds it.
 
         A dislodged unit waits for its own turn on the pending list; once that
@@ -822,7 +817,7 @@ class Board:
         owed = set(self._units_must_retreat) - set(pending)
         return pending + sorted(owed)
 
-    def clear_pending_retreats(self) -> None:
+    def _clear_pending_retreats(self) -> None:
         """Clear all pending retreats after resolution.
 
         This should be called after all retreats have been processed
@@ -830,7 +825,7 @@ class Board:
         """
         self._pending_retreats.clear()
 
-    def has_pending_retreat(self, row: int, col: int) -> bool:
+    def _has_pending_retreat(self, row: int, col: int) -> bool:
         """Check if unit at position must retreat.
 
         Args:
@@ -844,7 +839,7 @@ class Board:
 
     # Retreat enforcement methods for 0.1.5
 
-    def get_units_must_retreat(self) -> List[Tuple[int, int]]:
+    def _get_units_must_retreat(self) -> List[Tuple[int, int]]:
         """Get all units that must retreat this turn.
 
         Returns:
@@ -853,7 +848,7 @@ class Board:
         """
         return list(self._units_must_retreat)
 
-    def is_unit_in_retreat(self, row: int, col: int) -> bool:
+    def _is_unit_in_retreat(self, row: int, col: int) -> bool:
         """Check if unit is currently in retreat mode.
 
         Args:
@@ -865,7 +860,7 @@ class Board:
         """
         return (row, col) in self._units_must_retreat
 
-    def get_valid_retreat_positions(self, row: int, col: int) -> List[Tuple[int, int]]:
+    def _get_valid_retreat_positions(self, row: int, col: int) -> List[Tuple[int, int]]:
         """Get valid retreat positions for a unit.
 
         A retreat is an ordinary move, so it follows the same path rule and
@@ -893,7 +888,7 @@ class Board:
             if self.move_rejection(row, col, to_row, to_col) is None
         ]
 
-    def is_unit_retreated(self, row: int, col: int) -> bool:
+    def _is_unit_retreated(self, row: int, col: int) -> bool:
         """Check whether the unit on a square retreated earlier in this turn.
 
         Such a unit adds no attack power during this turn (rule 3).
@@ -905,10 +900,10 @@ class Board:
         Returns:
             True if the unit retreated this turn, False otherwise
         """
-        unit = self.get_unit(row, col)
+        unit = self._get_unit(row, col)
         return unit is not None and id(unit) in self._retreated_unit_ids
 
-    def get_units_retreated_this_turn(self) -> List[Tuple[int, int]]:
+    def _get_units_retreated_this_turn(self) -> List[Tuple[int, int]]:
         """Get the units that retreated earlier in this turn, by move or by staying.
 
         Such a unit adds no attack power for the rest of the turn (rule 3).
@@ -923,10 +918,10 @@ class Board:
             (row, col)
             for row in range(self.rows)
             for col in range(self.cols)
-            if self.is_unit_retreated(row, col)
+            if self._is_unit_retreated(row, col)
         ]
 
-    def get_dislodged_units(self) -> List[Tuple[int, int]]:
+    def _get_dislodged_units(self) -> List[Tuple[int, int]]:
         """Get the units dislodged this turn that stay where they are.
 
         Such a unit had no square to retreat to when its side's turn began,
@@ -940,11 +935,11 @@ class Board:
         """
         return [
             (row, col)
-            for row, col in self.get_units_retreated_this_turn()
-            if id(self.get_unit(row, col)) not in self._moved_unit_ids
+            for row, col in self._get_units_retreated_this_turn()
+            if id(self._get_unit(row, col)) not in self._moved_unit_ids
         ]
 
-    def mark_dislodged(self, row: int, col: int) -> None:
+    def _mark_dislodged(self, row: int, col: int) -> None:
         """Mark the unit on a square as dislodged this turn, staying in place.
 
         A loaded game calls this for every unit ``get_dislodged_units``
@@ -962,7 +957,7 @@ class Board:
         if not self.is_valid_square(row, col):
             raise ValueError(f"Invalid coordinates: ({row}, {col})")
 
-        unit = self.get_unit(row, col)
+        unit = self._get_unit(row, col)
         if unit is None or getattr(unit, 'owner', None) != self._turn:
             raise ValueError(
                 f"No unit of the side to move at ({row}, {col}) to mark as dislodged"
@@ -1002,7 +997,7 @@ class Board:
 
     # Turn management methods for 0.1.4
 
-    def has_moved_this_turn(self, row: int, col: int) -> bool:
+    def _has_moved_this_turn(self, row: int, col: int) -> bool:
         """Check if a move originated from this position this turn.
 
         Args:
@@ -1014,7 +1009,7 @@ class Board:
         """
         return (row, col) in self._moved_units
 
-    def get_moves_this_turn(self) -> int:
+    def _get_moves_this_turn(self) -> int:
         """Get number of units moved this turn.
 
         Returns:
@@ -1022,7 +1017,7 @@ class Board:
         """
         return len(self._moved_units)
 
-    def can_move_more(self) -> bool:
+    def _can_move_more(self) -> bool:
         """Check if player can move more units this turn.
 
         Returns:
@@ -1030,7 +1025,7 @@ class Board:
         """
         return len(self._moved_units) < constants.MAX_MOVES_PER_TURN
 
-    def get_attacks_this_turn(self) -> int:
+    def _get_attacks_this_turn(self) -> int:
         """Get number of attacks made this turn.
 
         Returns:
@@ -1038,7 +1033,7 @@ class Board:
         """
         return self._attacks_this_turn
 
-    def get_attack_target(self) -> Optional[Tuple[int, int]]:
+    def _get_attack_target(self) -> Optional[Tuple[int, int]]:
         """Get attack target square for current turn.
 
         Returns:
@@ -1046,7 +1041,7 @@ class Board:
         """
         return self._attack_target
 
-    def can_attack_more(self) -> bool:
+    def _can_attack_more(self) -> bool:
         """Check if player can attack more this turn.
 
         Returns:
@@ -1095,7 +1090,7 @@ class Board:
             return RejectionReason.NOT_MOVEMENT_PHASE
 
         # Check that a unit of the current player stands on the source square
-        unit = self.get_unit(from_row, from_col)
+        unit = self._get_unit(from_row, from_col)
         if unit is None:
             return RejectionReason.NO_UNIT_AT_SOURCE
         owner = getattr(unit, 'owner', None)
@@ -1136,7 +1131,7 @@ class Board:
 
         return None
 
-    def validate_move(self, from_row: int, from_col: int,
+    def _validate_move(self, from_row: int, from_col: int,
                      to_row: int, to_col: int) -> bool:
         """Validate a move according to turn rules.
 
@@ -1152,7 +1147,7 @@ class Board:
         """
         return self.move_rejection(from_row, from_col, to_row, to_col) is None
 
-    def make_turn_move(self, from_row: int, from_col: int,
+    def _make_turn_move(self, from_row: int, from_col: int,
                        to_row: int, to_col: int) -> Tuple[object, bool]:
         """Make a move with turn validation and tracking.
 
@@ -1196,7 +1191,7 @@ class Board:
             )
 
         # Get unit before move to track its ID
-        unit = self.get_unit(from_row, from_col)
+        unit = self._get_unit(from_row, from_col)
         unit_id = id(unit)
 
         # Execute move
@@ -1230,7 +1225,7 @@ class Board:
             and not _is_relay_type(getattr(moved_unit, 'unit_type', None))
         ):
             destroyed_arsenal_info = (to_row, to_col, arsenal_owner)
-            self.destroy_arsenal(to_row, to_col)
+            self._destroy_arsenal(to_row, to_col)
             arsenal_destroyed = True
             self._attacks_this_turn = max(self._attacks_this_turn, 1)
             self._attack_target = None
@@ -1247,7 +1242,7 @@ class Board:
         )
 
         # The second arsenal may have just been taken: the game ends there
-        self.check_victory()
+        self._check_victory()
 
         return (moved_unit, arsenal_destroyed)
 
@@ -1314,7 +1309,7 @@ class Board:
         if not self.is_valid_square(target_row, target_col):
             return RejectionReason.NO_TARGET
 
-        target_unit = self.get_unit(target_row, target_col)
+        target_unit = self._get_unit(target_row, target_col)
         if target_unit is None:
             return RejectionReason.NO_TARGET
         if getattr(target_unit, 'owner', None) == attacker:
@@ -1326,7 +1321,7 @@ class Board:
 
         return None
 
-    def validate_attack(self, target_row: int, target_col: int) -> bool:
+    def _validate_attack(self, target_row: int, target_col: int) -> bool:
         """Validate an attack according to turn rules.
 
         Args:
@@ -1339,7 +1334,7 @@ class Board:
         """
         return self.attack_rejection(target_row, target_col) is None
 
-    def make_turn_attack(self, target_row: int, target_col: int) -> Dict[str, object]:
+    def _make_turn_attack(self, target_row: int, target_col: int) -> Dict[str, object]:
         """Make an attack with turn validation and tracking.
 
         This method:
@@ -1379,7 +1374,7 @@ class Board:
             if self._turn == constants.PLAYER_NORTH
             else constants.PLAYER_NORTH
         )
-        result = self.calculate_combat(target_row, target_col, self._turn, defender)
+        result = self._calculate_combat(target_row, target_col, self._turn, defender)
 
         # Handle outcome
         from .combat import CombatOutcome
@@ -1390,7 +1385,7 @@ class Board:
 
         if outcome == CombatOutcome.CAPTURE:
             # Get captured unit info before executing capture
-            target_unit = self.get_unit(target_row, target_col)
+            target_unit = self._get_unit(target_row, target_col)
             if target_unit:
                 captured_unit_info = {
                     'unit_type': target_unit.unit_type,  # type: ignore[attr-defined]
@@ -1398,10 +1393,10 @@ class Board:
                 }
                 captured_unit_object = target_unit
             # Execute capture
-            self.execute_capture(target_row, target_col)
+            self._execute_capture(target_row, target_col)
         elif outcome == CombatOutcome.RETREAT:
             # Mark defender for retreat
-            self.add_pending_retreat(target_row, target_col)
+            self._add_pending_retreat(target_row, target_col)
             # Track which units must retreat due to this attack
             # This includes the target and any nearby units in retreat mode
             retreat_positions_to_record = list(self._units_must_retreat)
@@ -1421,7 +1416,7 @@ class Board:
         )
 
         # The capture may have been the last enemy unit: the game ends there
-        self.check_victory()
+        self._check_victory()
 
         return result
 
@@ -1448,7 +1443,7 @@ class Board:
 
         return None
 
-    def validate_pass(self) -> bool:
+    def _validate_pass(self) -> bool:
         """Check whether the attack may be passed right now."""
         return self.pass_rejection() is None
 
@@ -1481,7 +1476,7 @@ class Board:
 
         self._record_pass_action()
 
-        self.check_victory()
+        self._check_victory()
 
     def end_turn_rejection(self) -> Optional[RejectionReason]:
         """Return why the turn cannot be ended now, or None when it can.
@@ -1508,7 +1503,7 @@ class Board:
 
         return None
 
-    def validate_end_turn(self) -> bool:
+    def _validate_end_turn(self) -> bool:
         """Check whether the turn may be ended right now."""
         return self.end_turn_rejection() is None
 
@@ -1556,7 +1551,7 @@ class Board:
         self._current_phase = constants.PHASE_BATTLE
         self._record_phase_change(constants.PHASE_MOVEMENT, constants.PHASE_BATTLE)
 
-    def resolve_retreats(self) -> List[Tuple[int, int, object, str]]:
+    def _resolve_retreats(self) -> List[Tuple[int, int, object, str]]:
         """Resolve pending retreats at the start of a turn.
 
         This method checks for pending retreats and enforces rule 3:
@@ -1596,7 +1591,7 @@ class Board:
         self._units_must_retreat = set()
         try:
             for row, col in retreat_positions:
-                unit = self.get_unit(row, col)
+                unit = self._get_unit(row, col)
                 if unit is None:
                     # Unit already captured, skip
                     resolved.add((row, col))
@@ -1618,7 +1613,7 @@ class Board:
                 # move at all; whether that destroys it is a rule option.
                 if (self._unit_in_communication(row, col, unit)
                         or self._ruleset.dislodged_offline_unit_destroyed):
-                    captured_unit = self.execute_capture(row, col)
+                    captured_unit = self._execute_capture(row, col)
                     captured_units.append((row, col, captured_unit, "no valid retreat"))
                 else:
                     # The unit stays; it has still been dislodged this turn and
@@ -1678,7 +1673,7 @@ class Board:
         old_retreated_unit_ids = set(self._retreated_unit_ids)
 
         # Switch player and increment turn
-        self.increment_turn()
+        self._increment_turn()
 
         # Clear per-turn state for new player
         self._moved_units.clear()
@@ -1692,7 +1687,7 @@ class Board:
         self._units_must_retreat.clear()
 
         # Resolve retreats for new player and capture any that have no valid retreat
-        captured = self.resolve_retreats()
+        captured = self._resolve_retreats()
 
         # Recalculate networks before checking victory conditions
         # This ensures network collapse victory is detected after arsenal destruction
@@ -1700,7 +1695,7 @@ class Board:
             self._recalculate_networks()
 
         # Check victory conditions after the turn
-        self.check_victory()
+        self._check_victory()
 
         # Record turn boundary action for undo/redo
         new_turn = (self._turn, self._turn_number)
@@ -1720,7 +1715,7 @@ class Board:
 
         return captured
 
-    def reset_turn_state(self) -> None:
+    def _reset_turn_state(self) -> None:
         """Reset turn state without changing turn number or player.
 
         This method is useful for:
@@ -1754,22 +1749,7 @@ class Board:
         """Return current turn number."""
         return self._turn_number
 
-    @turn_number.setter
-    def turn_number(self, value: int) -> None:
-        """Set turn number."""
-        self._turn_number = value
-
-    @property
-    def current_phase(self) -> str:
-        """Return current turn phase."""
-        return self._current_phase
-
-    @current_phase.setter
-    def current_phase(self, value: str) -> None:
-        """Set current turn phase."""
-        self._current_phase = value
-
-    def increment_turn(self) -> None:
+    def _increment_turn(self) -> None:
         """Increment turn number and switch player."""
         self._turn_number += 1
         self._turn = (
@@ -1993,7 +1973,7 @@ class Board:
         self._terrain[row][col] = terrain
         self._network_dirty = True  # Terrain can open or close lines
 
-    def get_terrain(self, row: int, col: int) -> Optional[str]:
+    def _get_terrain(self, row: int, col: int) -> Optional[str]:
         """Get terrain type for a square.
 
         Args:
@@ -2043,7 +2023,7 @@ class Board:
         self._mark_square_covered(row, col, player)
 
         # For relays/swift relays, also track online status
-        unit = self.get_unit(row, col)
+        unit = self._get_unit(row, col)
         if unit:
             unit_type = getattr(unit, 'unit_type', None)
             if unit_type in (constants.UNIT_RELAY, constants.UNIT_SWIFT_RELAY):
@@ -2195,7 +2175,7 @@ class Board:
         active_units = self._get_active_units(player)
 
         for row, col in active_units:
-            unit = self.get_unit(row, col)
+            unit = self._get_unit(row, col)
             if unit:
                 unit_type = getattr(unit, 'unit_type', None)
                 if unit_type in (constants.UNIT_RELAY, constants.UNIT_SWIFT_RELAY):
@@ -2222,7 +2202,7 @@ class Board:
 
         for row, col in active_units:
             # If it's a relay/swift relay that's online but hasn't propagated yet
-            unit = self.get_unit(row, col)
+            unit = self._get_unit(row, col)
             if unit:
                 unit_type = getattr(unit, 'unit_type', None)
                 if unit_type in (constants.UNIT_RELAY, constants.UNIT_SWIFT_RELAY):
@@ -2283,7 +2263,7 @@ class Board:
             if not self.is_valid_square(y, x):
                 break
 
-            current_unit = self.get_unit(y, x)
+            current_unit = self._get_unit(y, x)
             current_terrain = self._terrain[y][x]
 
             # Case 1: Empty square - continue ray
@@ -2424,7 +2404,7 @@ class Board:
                 if not self.is_valid_square(adj_row, adj_col):
                     continue
 
-                adj_unit = self.get_unit(adj_row, adj_col)
+                adj_unit = self._get_unit(adj_row, adj_col)
 
                 # Case 1: Empty square - mark as covered by network
                 # This allows units with movement range 2+ to move through empty squares
@@ -2458,7 +2438,7 @@ class Board:
 
     def _is_relay_at(self, row: int, col: int) -> bool:
         """Check whether a communications unit stands on a square."""
-        unit = self.get_unit(row, col)
+        unit = self._get_unit(row, col)
         return unit is not None and _is_relay_type(getattr(unit, 'unit_type', None))
 
     def _run_adjacency_to_fixed_point(self, player: str) -> None:
@@ -2497,7 +2477,7 @@ class Board:
 
     # Main network calculation method
 
-    def calculate_network(self, player: str, enable_step4: Optional[bool] = None) -> None:
+    def _calculate_network(self, player: str, enable_step4: Optional[bool] = None) -> None:
         """Calculate lines of communication network for specified player.
 
         This must be called after any board state change.
@@ -2539,8 +2519,8 @@ class Board:
         """Recalculate both networks, honouring the rule options in force."""
         self._relay_online_status.clear()
         step4 = self._ruleset.adjacency_relay_propagation
-        self.calculate_network(constants.PLAYER_NORTH, enable_step4=step4)
-        self.calculate_network(constants.PLAYER_SOUTH, enable_step4=step4)
+        self._calculate_network(constants.PLAYER_NORTH, enable_step4=step4)
+        self._calculate_network(constants.PLAYER_SOUTH, enable_step4=step4)
         self._network_dirty = False
 
     def _ensure_network_calculated(self) -> None:
@@ -2559,7 +2539,7 @@ class Board:
 
     # Network configuration methods
 
-    def set_adjacency_relay_propagation(self, enable: bool) -> None:
+    def _set_adjacency_relay_propagation(self, enable: bool) -> None:
         """Enable/disable adjacency-based relay propagation (Step 4).
 
         Same as ``set_rule("adjacency_relay_propagation", enable)``.
@@ -2576,7 +2556,7 @@ class Board:
         """
         self.set_rule("adjacency_relay_propagation", enable)
 
-    def get_adjacency_relay_propagation(self) -> bool:
+    def _get_adjacency_relay_propagation(self) -> bool:
         """Check if adjacency-based relay propagation is enabled.
 
         Returns:
@@ -2609,7 +2589,7 @@ class Board:
             >>> board.create_and_place_unit(5, 12, 'INFANTRY', 'NORTH')
             Infantry('NORTH')
             >>> board.enable_networks()
-            >>> board.get_adjacency_relay_propagation()  # the optional rule is off
+            >>> board._get_adjacency_relay_propagation()  # the optional rule is off
             False
         """
         self._network_calculated = True
@@ -2664,7 +2644,7 @@ class Board:
             return True
 
         self._ensure_network_calculated()  # Lazy recalculation if needed
-        unit = self.get_unit(row, col)
+        unit = self._get_unit(row, col)
         if unit:
             unit_type = getattr(unit, 'unit_type', None)
             if unit_type in (constants.UNIT_RELAY, constants.UNIT_SWIFT_RELAY):
@@ -2687,7 +2667,7 @@ class Board:
         """
         # Optimistic default: return all units if network hasn't been calculated
         if not self._network_calculated:
-            return set(self.get_units_by_owner(player))
+            return set(self._get_units_by_owner(player))
 
         self._ensure_network_calculated()  # Lazy recalculation if needed
         return self._get_active_units(player)
@@ -2710,7 +2690,7 @@ class Board:
             return set()
 
         self._ensure_network_calculated()  # Lazy recalculation if needed
-        all_units = set(self.get_units_by_owner(player))
+        all_units = set(self._get_units_by_owner(player))
         online_units = self.get_online_units(player)
         return all_units - online_units
 
@@ -2728,7 +2708,7 @@ class Board:
         active_relays = set()
 
         for row, col in online_units:
-            unit = self.get_unit(row, col)
+            unit = self._get_unit(row, col)
             if unit:
                 unit_type = getattr(unit, 'unit_type', None)
                 if unit_type in (constants.UNIT_RELAY, constants.UNIT_SWIFT_RELAY):
@@ -2779,25 +2759,6 @@ class Board:
     # 0.2.2: Victory Condition Detection
     # =====================================================================
 
-    @property
-    def game_state(self) -> str:
-        """Return current game state.
-
-        Returns:
-            'ONGOING', 'NORTH_WINS', 'SOUTH_WINS', or 'DRAW'
-        """
-        return self._game_state
-
-    @property
-    def victory_result(self) -> Optional[Dict[str, object]]:
-        """Return victory result if game has ended, None otherwise.
-
-        Returns:
-            Dictionary with victory details or None if game is ongoing.
-            Keys: 'game_state', 'winner', 'victory_condition', 'details'
-        """
-        return self._victory_result
-
     def is_game_over(self) -> bool:
         """Check if game has ended.
 
@@ -2806,7 +2767,7 @@ class Board:
         """
         return self._game_state != "ONGOING"
 
-    def check_victory(self) -> Dict[str, object]:
+    def _check_victory(self) -> Dict[str, object]:
         """Check victory conditions and update game state.
 
         The board calls this after every accepted action (a move, an attack,
@@ -2881,7 +2842,7 @@ class Board:
             'details': f"{winner} wins: {player} has surrendered"
         }
 
-    def has_lost_all_arsenals(self, player: str) -> bool:
+    def _has_lost_all_arsenals(self, player: str) -> bool:
         """Check whether a player has lost every arsenal they had.
 
         True when the player holds no arsenal and at least one of their
@@ -2898,7 +2859,7 @@ class Board:
             return False
         return any(owner == player for owner in self._destroyed_arsenal_owners.values())
 
-    def destroy_arsenal(self, row: int, col: int) -> None:
+    def _destroy_arsenal(self, row: int, col: int) -> None:
         """Destroy an arsenal at the specified position.
 
         This is called when a fighting unit moves onto an enemy arsenal.
@@ -2934,9 +2895,9 @@ class Board:
         self._network_dirty = True
 
         # The second arsenal may have just been taken
-        self.check_victory()
+        self._check_victory()
 
-    def restore_arsenal(self, row: int, col: int, owner: str) -> None:
+    def _restore_arsenal(self, row: int, col: int, owner: str) -> None:
         """Put back an eliminated arsenal, as undo of its capture requires.
 
         Args:
@@ -2947,7 +2908,7 @@ class Board:
         self.set_arsenal(row, col, owner)
         self._destroyed_arsenal_owners.pop((row, col), None)
         # A game won by this arsenal is not won any more
-        self.check_victory()
+        self._check_victory()
 
     # =====================================================================
     # 0.4.0 phase 3.2: the python-chess surface
@@ -2971,7 +2932,7 @@ class Board:
     @property
     def pending_retreats(self) -> List[Tuple[int, int]]:
         """Return the squares of the units that must retreat before anything else moves."""
-        return self.get_retreats_owed()
+        return self._get_retreats_owed()
 
     @property
     def move_stack(self) -> List[Move]:
@@ -3071,10 +3032,10 @@ class Board:
         to_row, to_col = square_row(to_square), square_col(to_square)
         if move.is_attack:
             return self.attack_unit_rejection(to_row, to_col, self._turn) is None
-        unit = self.get_unit(from_row, from_col)
+        unit = self._get_unit(from_row, from_col)
         if unit is None or getattr(unit, 'owner', None) != self._turn:
             return False
-        return (to_row, to_col) in self.get_legal_moves(from_row, from_col)
+        return (to_row, to_col) in self._get_legal_moves(from_row, from_col)
 
     def push(self, move: Move) -> Any:
         """Play a move now, in whichever form it comes.
@@ -3113,17 +3074,17 @@ class Board:
         if move.is_attack:
             if self._current_phase != constants.PHASE_BATTLE:
                 raise IllegalActionError('attack', RejectionReason.NOT_BATTLE_PHASE)
-            result = self.make_turn_attack(square_row(to_square), square_col(to_square))
+            result = self._make_turn_attack(square_row(to_square), square_col(to_square))
             self._record_push(move)
             return result
         if self._current_phase != constants.PHASE_MOVEMENT:
             raise IllegalActionError('move', RejectionReason.NOT_MOVEMENT_PHASE)
-        self.make_turn_move(
+        self._make_turn_move(
             square_row(from_square), square_col(from_square),
             square_row(to_square), square_col(to_square),
         )
         self._record_push(move)
-        return self.get_unit(square_row(to_square), square_col(to_square))
+        return self._get_unit(square_row(to_square), square_col(to_square))
 
     def _record_push(self, move: Move) -> None:
         """Put a just-played move on the move stack with the stamp of its own undo record."""
@@ -3191,7 +3152,7 @@ class Board:
                 if winner == constants.PLAYER_NORTH
                 else constants.PLAYER_NORTH
             )
-            if self.has_lost_all_arsenals(loser):
+            if self._has_lost_all_arsenals(loser):
                 termination = Termination.ARSENALS_CAPTURED
             else:
                 termination = Termination.NETWORK_COLLAPSE
@@ -3249,27 +3210,27 @@ class Board:
         a retreat that is owed with no unit on the square to make it.
         """
         status = Status.VALID
-        for row, col in self.get_all_units():
+        for row, col in self._get_all_units():
             if self._terrain[row][col] == constants.TERRAIN_MOUNTAIN:
                 status |= Status.UNIT_ON_MOUNTAIN
         for owner in self._arsenal_owners.values():
             if owner is None:
                 status |= Status.ARSENAL_WITHOUT_OWNER
         for row, col in list(self._units_must_retreat) + list(self._pending_retreats):
-            if self.get_unit(row, col) is None:
+            if self._get_unit(row, col) is None:
                 status |= Status.INCONSISTENT_RETREAT
         return status
 
     def unit_at(self, square: IntoSquare) -> Optional[object]:
         """Return the unit on a square given in any accepted form, or None."""
         square_value = coerce_square(square)
-        return self.get_unit(square_row(square_value), square_col(square_value))
+        return self._get_unit(square_row(square_value), square_col(square_value))
 
     def remove_unit(self, square: IntoSquare) -> Optional[object]:
         """Remove and return the unit on a square given in any accepted form, or None."""
         square_value = coerce_square(square)
         row, col = square_row(square_value), square_col(square_value)
-        unit = self.get_unit(row, col)
+        unit = self._get_unit(row, col)
         self.clear_square(row, col)
         return unit
 
@@ -3277,13 +3238,13 @@ class Board:
         """Return every unit on the board, keyed by its Square."""
         return {
             square(row, col): unit
-            for (row, col), unit in self.get_all_units().items()
+            for (row, col), unit in self._get_all_units().items()
         }
 
     def terrain_at(self, square: IntoSquare) -> Optional[str]:
         """Return the terrain of a square given in any accepted form, or None."""
         square_value = coerce_square(square)
-        return self.get_terrain(square_row(square_value), square_col(square_value))
+        return self._get_terrain(square_row(square_value), square_col(square_value))
 
     def copy(self, stack: bool = True) -> 'Board':
         """Return an independent copy of the board.
@@ -3390,7 +3351,7 @@ class Board:
             self._ray_coverage_north, self._ray_coverage_south,
         ):
             cache.clear()
-        self.check_victory()
+        self._check_victory()
         return self
 
     def mirror(self) -> 'Board':
@@ -3416,7 +3377,7 @@ class Board:
                 if unit is not None:
                     self._board[row][col] = Unit.from_symbol(unit.symbol().swapcase())
         self._turn = swap_owner(self._turn)
-        self.check_victory()
+        self._check_victory()
         return self
 
     def __str__(self) -> str:
@@ -3540,3 +3501,178 @@ class Board:
         """Take over another board's state wholesale; its objects are shareable."""
         self.__dict__.clear()
         self.__dict__.update(other.__dict__)
+
+    # =====================================================================
+    # Deprecated spellings — the 0.4.x deprecation wave; removal in 0.5.0.
+    # Each warns and delegates to the private implementation beside it.
+    # =====================================================================
+
+    def get_unit(self, row: int, col: int) -> Optional[object]:
+        """Deprecated spelling of unit_at(); warns and delegates."""
+        warnings.warn('get_unit() is deprecated; use unit_at()', DeprecationWarning, stacklevel=2)
+        return self._get_unit(row, col)
+
+    def get_unit_type(self, row: int, col: int) -> Optional[str]:
+        """Deprecated spelling of unit_at().unit_type; warns and delegates."""
+        warnings.warn(
+            'get_unit_type() is deprecated; use unit_at() and read unit_type',
+            DeprecationWarning, stacklevel=2)
+        return self._get_unit_type(row, col)
+
+    def get_unit_owner(self, row: int, col: int) -> Optional[str]:
+        """Deprecated spelling of unit_at().owner; warns and delegates."""
+        warnings.warn(
+            'get_unit_owner() is deprecated; use unit_at() and read owner',
+            DeprecationWarning, stacklevel=2)
+        return self._get_unit_owner(row, col)
+
+    def get_all_units(self) -> Dict[Tuple[int, int], object]:
+        """Deprecated spelling of unit_map(); warns and delegates."""
+        warnings.warn(
+            'get_all_units() is deprecated; use unit_map()', DeprecationWarning, stacklevel=2)
+        return self._get_all_units()
+
+    def get_units_by_type(self, unit_type: str) -> List[Tuple[int, int]]:
+        """Deprecated spelling of unit_map(); warns and delegates."""
+        warnings.warn(
+            'get_units_by_type() is deprecated; use unit_map()', DeprecationWarning, stacklevel=2)
+        return self._get_units_by_type(unit_type)
+
+    def get_units_by_owner(self, owner: str) -> List[Tuple[int, int]]:
+        """Deprecated spelling of unit_map(); warns and delegates."""
+        warnings.warn(
+            'get_units_by_owner() is deprecated; use unit_map()', DeprecationWarning, stacklevel=2)
+        return self._get_units_by_owner(owner)
+
+    def get_units_must_retreat(self) -> List[Tuple[int, int]]:
+        """Deprecated spelling of pending_retreats; warns and delegates."""
+        warnings.warn(
+            'get_units_must_retreat() is deprecated; use pending_retreats',
+            DeprecationWarning, stacklevel=2)
+        return self._get_units_must_retreat()
+
+    def has_pending_retreat(self, row: int, col: int) -> bool:
+        """Deprecated spelling of pending_retreats; warns and delegates."""
+        warnings.warn(
+            'has_pending_retreat() is deprecated; use pending_retreats',
+            DeprecationWarning, stacklevel=2)
+        return self._has_pending_retreat(row, col)
+
+    def is_unit_in_retreat(self, row: int, col: int) -> bool:
+        """Deprecated spelling of pending_retreats; warns and delegates."""
+        warnings.warn(
+            'is_unit_in_retreat() is deprecated; use pending_retreats',
+            DeprecationWarning, stacklevel=2)
+        return self._is_unit_in_retreat(row, col)
+
+    def get_moves_this_turn(self) -> int:
+        """Deprecated spelling of moves_left; warns and delegates."""
+        warnings.warn(
+            'get_moves_this_turn() is deprecated; use 5 - moves_left',
+            DeprecationWarning, stacklevel=2)
+        return self._get_moves_this_turn()
+
+    def get_attacks_this_turn(self) -> int:
+        """Deprecated spelling of attacks_left; warns and delegates."""
+        warnings.warn(
+            'get_attacks_this_turn() is deprecated; use 1 - attacks_left',
+            DeprecationWarning, stacklevel=2)
+        return self._get_attacks_this_turn()
+
+    def get_legal_moves(self, row: int, col: int) -> List[Tuple[int, int]]:
+        """Deprecated spelling of legal_moves; warns and delegates."""
+        warnings.warn(
+            'get_legal_moves() is deprecated; use legal_moves', DeprecationWarning, stacklevel=2)
+        return self._get_legal_moves(row, col)
+
+    def get_attack_target(self) -> Optional[Tuple[int, int]]:
+        """Deprecated spelling of move_stack; warns and delegates."""
+        warnings.warn(
+            'get_attack_target() is deprecated; use move_stack', DeprecationWarning, stacklevel=2)
+        return self._get_attack_target()
+
+    def can_move_more(self) -> bool:
+        """Deprecated spelling of moves_left; warns and delegates."""
+        warnings.warn(
+            'can_move_more() is deprecated; use moves_left', DeprecationWarning, stacklevel=2)
+        return self._can_move_more()
+
+    def can_attack_more(self) -> bool:
+        """Deprecated spelling of attacks_left; warns and delegates."""
+        warnings.warn(
+            'can_attack_more() is deprecated; use attacks_left', DeprecationWarning, stacklevel=2)
+        return self._can_attack_more()
+
+    def is_legal_move(self, from_row: int, from_col: int,
+                      to_row: int, to_col: int) -> bool:
+        """Deprecated spelling of is_legal(); warns and delegates."""
+        warnings.warn(
+            'is_legal_move() is deprecated; use is_legal(Move)', DeprecationWarning, stacklevel=2)
+        return self._is_legal_move(from_row, from_col, to_row, to_col)
+
+    def make_move(self, from_row: int, from_col: int,
+                  to_row: int, to_col: int) -> object:
+        """Deprecated spelling of push(); warns and delegates."""
+        warnings.warn(
+            'make_move() is deprecated; build a Move and push() it',
+            DeprecationWarning, stacklevel=2)
+        return self._make_move(from_row, from_col, to_row, to_col)
+
+    def validate_move(self, from_row: int, from_col: int,
+                      to_row: int, to_col: int) -> bool:
+        """Deprecated spelling of move_rejection(); warns and delegates."""
+        warnings.warn(
+            'validate_move() is deprecated; use move_rejection()', DeprecationWarning, stacklevel=2)
+        return self._validate_move(from_row, from_col, to_row, to_col)
+
+    def validate_attack(self, target_row: int, target_col: int) -> bool:
+        """Deprecated spelling of attack_rejection(); warns and delegates."""
+        warnings.warn(
+            'validate_attack() is deprecated; use attack_rejection()',
+            DeprecationWarning, stacklevel=2)
+        return self._validate_attack(target_row, target_col)
+
+    def validate_pass(self) -> bool:
+        """Deprecated spelling of pass_rejection(); warns and delegates."""
+        warnings.warn(
+            'validate_pass() is deprecated; use pass_rejection()', DeprecationWarning, stacklevel=2)
+        return self._validate_pass()
+
+    def validate_end_turn(self) -> bool:
+        """Deprecated spelling of end_turn_rejection(); warns and delegates."""
+        warnings.warn(
+            'validate_end_turn() is deprecated; use end_turn_rejection()',
+            DeprecationWarning, stacklevel=2)
+        return self._validate_end_turn()
+
+    @staticmethod
+    def spreadsheet_to_tuple(coord: str) -> Tuple[int, int]:
+        """Deprecated spelling of parse_square(); warns and delegates."""
+        warnings.warn(
+            'spreadsheet_to_tuple() is deprecated; use parse_square(),'
+            ' square_row() and square_col()',
+            DeprecationWarning, stacklevel=2)
+        return Board._spreadsheet_to_tuple(coord)
+
+    @staticmethod
+    def tuple_to_spreadsheet(row: int, col: int) -> str:
+        """Deprecated spelling of square_name(); warns and delegates."""
+        warnings.warn(
+            'tuple_to_spreadsheet() is deprecated; use square_name()',
+            DeprecationWarning, stacklevel=2)
+        return Board._tuple_to_spreadsheet(row, col)
+
+    def make_turn_move(self, from_row: int, from_col: int,
+                       to_row: int, to_col: int) -> Tuple[object, bool]:
+        """Deprecated spelling of push(); warns and delegates."""
+        warnings.warn(
+            'make_turn_move() is deprecated; build a Move and push() it',
+            DeprecationWarning, stacklevel=2)
+        return self._make_turn_move(from_row, from_col, to_row, to_col)
+
+    def make_turn_attack(self, target_row: int, target_col: int) -> Dict[str, object]:
+        """Deprecated spelling of push(Move.attack()); warns and delegates."""
+        warnings.warn(
+            'make_turn_attack() is deprecated; build Move.attack() and push() it',
+            DeprecationWarning, stacklevel=2)
+        return self._make_turn_attack(target_row, target_col)

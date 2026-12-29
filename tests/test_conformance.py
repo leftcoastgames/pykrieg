@@ -82,10 +82,10 @@ def attack(board, row, col):
 def terrain_of(board):
     """Every square that has terrain or an arsenal, in a comparable form."""
     return {
-        (row, col): (board.get_terrain(row, col), board.get_arsenal_owner(row, col))
+        (row, col): (board._get_terrain(row, col), board.get_arsenal_owner(row, col))
         for row in range(board.rows)
         for col in range(board.cols)
-        if board.get_terrain(row, col) is not None
+        if board._get_terrain(row, col) is not None
         or board.get_arsenal_owner(row, col) is not None
     }
 
@@ -152,15 +152,15 @@ class TestTerrain:
         assert terrain_of(board) == terrain_of(create_default_game())
         assert set(classic_terrain_map()) <= set(terrain_of(board))
         for row, col, kind in CLASSIC_TERRAIN:
-            assert board.get_terrain(row, col) == kind or board.get_arsenal_owner(row, col)
+            assert board._get_terrain(row, col) == kind or board.get_arsenal_owner(row, col)
         assert (len(CLASSIC_FORTRESSES), len(CLASSIC_PASSES)) == (6, 2)
         assert len(CLASSIC_MOUNTAINS) == 18
         for squares in CLASSIC_ARSENALS.values():
             assert len(squares) == 2
         # The three features the old shipped save used to lack
-        assert board.get_terrain(13, 10) == "MOUNTAIN"
-        assert board.get_terrain(11, 14) == "FORTRESS"
-        assert board.get_terrain(14, 22) == "FORTRESS"
+        assert board._get_terrain(13, 10) == "MOUNTAIN"
+        assert board._get_terrain(11, 14) == "FORTRESS"
+        assert board._get_terrain(14, 22) == "FORTRESS"
         # The default position round-trips through KFEN: written, read back and
         # reconstructed, it is the same board. The console opens on it.
         with tempfile.TemporaryDirectory() as tmp:
@@ -278,7 +278,7 @@ class TestNetwork:
         }
         default = setup(**position)
         default.enable_networks()
-        assert default.get_adjacency_relay_propagation() is False
+        assert default._get_adjacency_relay_propagation() is False
         assert default.is_unit_online(6, 8, NORTH) is True
         assert default.is_unit_online(6, 10, NORTH) is False
         assert default.move_rejection(6, 10, 6, 11) is REASON.UNIT_OUT_OF_COMMUNICATION
@@ -288,7 +288,7 @@ class TestNetwork:
         rules = RuleSet(adjacency_relay_propagation=True)
         variant = setup(ruleset=rules, **position)
         variant.enable_networks()
-        assert variant.get_adjacency_relay_propagation() is True
+        assert variant._get_adjacency_relay_propagation() is True
         assert variant.is_unit_online(6, 10, NORTH) is True
         assert calculate_defense_power(variant, 6, 10, NORTH) == 6
         assert variant.move_rejection(6, 10, 6, 11) is None
@@ -315,7 +315,7 @@ class TestCombat:
         assert calculate_defense_power(board, 5, 7, SOUTH) == 8
         assert attack(board, 5, 7)["outcome"].value == "RETREAT"
         assert board.get_unit(5, 7) is not None
-        assert (5, 7) in list(board.get_pending_retreats())
+        assert (5, 7) in list(board._get_pending_retreats())
 
     def test_attack_plus_two_capture(self):
         """Strength exceeding defense by two captures the defender outright."""
@@ -440,7 +440,7 @@ class TestCombat:
     def test_retreat_first_move(self):
         """The owed retreat must be the dislodged unit's first move."""
         board = setup(units=[(5, 10, INF, SOUTH), (5, 12, INF, SOUTH), (12, 12, INF, NORTH)])
-        board.add_pending_retreat(5, 10)
+        board._add_pending_retreat(5, 10)
         board.end_turn()
         assert board.is_unit_in_retreat(5, 10) is True
         assert board.move_rejection(5, 12, 5, 13) is REASON.ANOTHER_UNIT_MUST_RETREAT
@@ -457,7 +457,7 @@ class TestCombat:
         # turn in any attack: in other words, its offensive factor does not
         # count even if it is within range of an enemy unit"
         alone = setup(units=[(5, 10, INF, SOUTH), (6, 12, INF, NORTH)])
-        alone.add_pending_retreat(5, 10)
+        alone._add_pending_retreat(5, 10)
         alone.end_turn()
         alone.make_turn_move(5, 10, 6, 10)
         # Two squares from the enemy infantry, where any infantry fires
@@ -469,7 +469,7 @@ class TestCombat:
         supported = setup(
             units=[(5, 10, INF, SOUTH), (5, 12, INF, SOUTH), (6, 12, INF, NORTH)]
         )
-        supported.add_pending_retreat(5, 10)
+        supported._add_pending_retreat(5, 10)
         supported.end_turn()
         supported.make_turn_move(5, 10, 6, 10)
         assert calculate_attack_power(supported, 6, 12, SOUTH) == 4
@@ -492,7 +492,7 @@ class TestCombat:
                 (1, 1, INF, NORTH),
             ]
         )
-        board.add_pending_retreat(0, 0)
+        board._add_pending_retreat(0, 0)
         board.end_turn()
         assert board.get_unit(0, 0) is None
         assert len(board.get_units_must_retreat()) == 0
@@ -513,7 +513,7 @@ class TestVictory:
         board.make_turn_move(7, 8, 7, 10)
         # Judged at once, not at the end of the turn
         assert board.is_game_over() is True
-        assert board.game_state == "NORTH_WINS"
+        assert board._game_state == "NORTH_WINS"
 
 
 class TestTurn:
@@ -548,16 +548,16 @@ class TestTurn:
     def test_two_phases(self):
         """The turn runs movement then battle, in that order."""
         board = setup(units=[(5, 9, CAV, NORTH), (5, 10, INF, SOUTH)])
-        assert board.current_phase == "M"
+        assert board.phase == "M"
         assert board.attack_rejection(5, 10) is REASON.NOT_BATTLE_PHASE
         board.switch_to_battle_phase()
-        assert board.current_phase == "B"
+        assert board.phase == "B"
         assert board.move_rejection(5, 9, 6, 9) is REASON.NOT_MOVEMENT_PHASE
         assert board.end_turn_rejection() is REASON.ATTACK_OR_PASS_REQUIRED
         board.make_turn_attack(5, 10)
         assert board.end_turn_rejection() is None
         board.end_turn()
-        assert board.current_phase == "M"
+        assert board.phase == "M"
 
 
 class TestRuleOptions:
@@ -587,9 +587,9 @@ class TestRuleOptions:
         """The board's ruleset toggles from its defaults."""
         board = Board()
         assert board.ruleset.to_dict() == self.DEFAULTS
-        assert board.get_adjacency_relay_propagation() is False
+        assert board._get_adjacency_relay_propagation() is False
         board.set_rule("adjacency_relay_propagation", True)
-        assert board.get_adjacency_relay_propagation() is True
+        assert board._get_adjacency_relay_propagation() is True
         board.set_rule("adjacency_relay_propagation", False)
         assert board.ruleset.adjacency_relay_propagation is False
 
@@ -621,13 +621,13 @@ class TestRuleOptions:
         # Out of communication, with no square to retreat to
         default = setup(units=units)
         default.enable_networks()
-        default.add_pending_retreat(0, 0)
+        default._add_pending_retreat(0, 0)
         default.end_turn()
         assert default.get_unit(0, 0) is None
         rules = RuleSet(dislodged_offline_unit_destroyed=False)
         spared = setup(units=units, ruleset=rules)
         spared.enable_networks()
-        spared.add_pending_retreat(0, 0)
+        spared._add_pending_retreat(0, 0)
         spared.end_turn()
         # The other reading: the unit stays, dislodged, and adds no attack
         assert spared.get_unit(0, 0) is not None

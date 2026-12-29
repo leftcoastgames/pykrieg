@@ -190,7 +190,7 @@ class TestBoardIntegration:
         board.switch_to_battle_phase()
         board.make_turn_attack(5, 10)
         assert board.is_game_over()
-        assert board.game_state == 'NORTH_WINS'
+        assert board._game_state == 'NORTH_WINS'
         assert board.turn == 'NORTH'
 
         # No further action is accepted
@@ -209,10 +209,10 @@ class TestBoardIntegration:
         # Set up victory condition (North has units, South doesn't)
         board.set_arsenal(5, 12, 'NORTH')
         board.create_and_place_unit(5, 5, 'INFANTRY', 'NORTH')
-        board.check_victory()
+        board._check_victory()
 
         # Check result
-        result = board.victory_result
+        result = board._victory_result
         assert result is not None
         assert result['winner'] == 'NORTH'
         assert result['victory_condition'] == 'TOTAL_ANNIHILATION'
@@ -222,15 +222,15 @@ class TestBoardIntegration:
         board = Board()
 
         # Should be ongoing initially
-        assert board.game_state == 'ONGOING'
+        assert board._game_state == 'ONGOING'
 
         # Set up victory condition
         board.set_arsenal(5, 12, 'NORTH')
         board.create_and_place_unit(5, 5, 'INFANTRY', 'NORTH')
-        board.check_victory()
+        board._check_victory()
 
         # Should reflect victory state
-        assert board.game_state == 'NORTH_WINS'
+        assert board._game_state == 'NORTH_WINS'
 
     def test_is_game_over_property(self) -> None:
         """Test is_game_over() returns correct boolean."""
@@ -242,7 +242,7 @@ class TestBoardIntegration:
         # Set up victory condition
         board.set_arsenal(5, 12, 'NORTH')
         board.create_and_place_unit(5, 5, 'INFANTRY', 'NORTH')
-        board.check_victory()
+        board._check_victory()
 
         # Should be True after victory
         assert board.is_game_over()
@@ -264,8 +264,8 @@ class TestSurrender:
         board.handle_surrender('NORTH')
 
         assert board.is_game_over()
-        assert board.game_state == 'SOUTH_WINS'
-        result = board.victory_result
+        assert board._game_state == 'SOUTH_WINS'
+        result = board._victory_result
         assert result['winner'] == 'SOUTH'
         assert result['victory_condition'] == 'SURRENDER'
         assert 'surrender' in result['details'].lower()
@@ -283,8 +283,8 @@ class TestSurrender:
         board.handle_surrender('SOUTH')
 
         assert board.is_game_over()
-        assert board.game_state == 'NORTH_WINS'
-        result = board.victory_result
+        assert board._game_state == 'NORTH_WINS'
+        result = board._victory_result
         assert result['winner'] == 'NORTH'
         assert result['victory_condition'] == 'SURRENDER'
 
@@ -317,10 +317,10 @@ class TestSurrender:
         # Set up total annihilation for South (North has units with network)
         board.set_arsenal(5, 12, 'NORTH')
         board.create_and_place_unit(5, 5, 'INFANTRY', 'NORTH')
-        board.check_victory()
+        board._check_victory()
 
         assert board.is_game_over()
-        assert board.game_state == 'NORTH_WINS'
+        assert board._game_state == 'NORTH_WINS'
 
         # Attempt to surrender - should raise error
         with pytest.raises(ValueError, match="Cannot surrender: game is already over"):
@@ -392,7 +392,7 @@ class TestArsenalDestruction:
         board.set_arsenal(15, 10, 'SOUTH')
 
         # Destroy it
-        board.destroy_arsenal(15, 10)
+        board._destroy_arsenal(15, 10)
 
         # Verify destruction
         assert board._terrain[15][10] is None
@@ -403,7 +403,7 @@ class TestArsenalDestruction:
         board = Board()
 
         with pytest.raises(ValueError, match="No arsenal"):
-            board.destroy_arsenal(10, 10)
+            board._destroy_arsenal(10, 10)
 
 
 class TestGameOverEnforcement:
@@ -415,7 +415,7 @@ class TestGameOverEnforcement:
 
         # Set up victory condition
         board.create_and_place_unit(5, 5, 'INFANTRY', 'NORTH')
-        board.check_victory()
+        board._check_victory()
 
         assert board.is_game_over()
 
@@ -429,7 +429,7 @@ class TestGameOverEnforcement:
 
         # Set up victory condition
         board.create_and_place_unit(5, 5, 'INFANTRY', 'NORTH')
-        board.check_victory()
+        board._check_victory()
 
         assert board.is_game_over()
 

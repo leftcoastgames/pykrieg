@@ -80,10 +80,10 @@ def test_resolve_retreats_returns_captured_units():
     board.create_and_place_unit(1, 1, 'CAVALRY', 'SOUTH')
 
     # Mark for retreat
-    board.add_pending_retreat(0, 0)
+    board._add_pending_retreat(0, 0)
 
     # Resolve retreats
-    captured_units = board.resolve_retreats()
+    captured_units = board._resolve_retreats()
 
     # Should return info about captured unit
     assert len(captured_units) == 1
@@ -105,10 +105,10 @@ def test_resolve_retreats_marks_valid_retreats():
     board.create_and_place_unit(5, 5, 'CAVALRY', 'NORTH')
 
     # Mark for retreat
-    board.add_pending_retreat(5, 5)
+    board._add_pending_retreat(5, 5)
 
     # Resolve retreats
-    captured_units = board.resolve_retreats()
+    captured_units = board._resolve_retreats()
 
     # Should not capture unit (has valid moves)
     assert len(captured_units) == 0
@@ -133,7 +133,7 @@ def test_end_turn_returns_captured_units():
     board.create_and_place_unit(1, 1, 'CAVALRY', 'NORTH')
 
     # Mark for retreat
-    board.add_pending_retreat(0, 0)
+    board._add_pending_retreat(0, 0)
 
     # It's currently NORTH's turn (default)
     assert board.turn == 'NORTH'
@@ -175,7 +175,7 @@ def test_get_valid_retreat_positions():
     board.create_and_place_unit(10, 10, 'CAVALRY', 'NORTH')
 
     # Get valid retreat positions
-    valid_moves = board.get_valid_retreat_positions(10, 10)
+    valid_moves = board._get_valid_retreat_positions(10, 10)
 
     # Cavalry can move up to 3 squares in any direction
     # Should have many valid moves
@@ -236,7 +236,7 @@ def test_pending_retreats_names_the_owed_retreat_after_the_turn_turns():
     board = Board()
     for row, col, owner in ((5, 10, 'SOUTH'), (12, 12, 'NORTH'), (0, 0, 'NORTH')):
         board.create_and_place_unit(row, col, 'INFANTRY', owner)
-    board.add_pending_retreat(5, 10)
+    board._add_pending_retreat(5, 10)
     board.end_turn()
 
     assert board.pending_retreats == [(5, 10)]

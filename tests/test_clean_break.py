@@ -3,6 +3,8 @@ The deprecated shims, the dict-shaped pieces and the Fen static class are pinned
 The curated surface is pinned too. The phase 3.5 acceptance reads these.
 """
 
+import pytest
+
 import pykrieg
 from pykrieg import Board
 from pykrieg.fen import board_to_fen, fen_to_board
@@ -58,6 +60,37 @@ class TestRemovedShims:
         import importlib.metadata
 
         assert pykrieg.__version__ == importlib.metadata.version("pykrieg")
+
+
+class TestDeprecatedSpellings:
+    """The legacy verbs warn and still answer; the canonical surface stays silent."""
+
+    def test_make_turn_move_warns_and_still_works(self):
+        """The old move verb warns and returns the moved unit and the arsenal flag."""
+        board = Board()
+        board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
+        with pytest.warns(DeprecationWarning):
+            unit, destroyed = board.make_turn_move(5, 10, 5, 11)
+        assert getattr(unit, 'unit_type', None) == 'INFANTRY'
+        assert destroyed is False
+
+    def test_get_unit_warns_and_still_works(self):
+        """The old unit query warns and returns the unit."""
+        board = Board()
+        unit = board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
+        with pytest.warns(DeprecationWarning):
+            assert board.get_unit(5, 10) is unit
+
+    def test_the_private_implementations_do_not_warn(self):
+        """Engine internals on the private impls stay silent."""
+        import warnings as warnings_module
+
+        board = Board()
+        board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
+        with warnings_module.catch_warnings():
+            warnings_module.simplefilter('error')
+            assert board._get_unit(5, 10) is not None
+            assert board.pending_retreats == []
 
     def test_the_removed_names_are_absent_from_the_namespace(self):
         """Fen, the KFEN dataclasses and RULE_OPTIONS left the namespace outright."""

@@ -151,7 +151,7 @@ class TestMoveGeneration:
         agrees(board)
         board.set_arsenal(5, 5, 'SOUTH')
         agrees(board)
-        board.destroy_arsenal(5, 5)
+        board._destroy_arsenal(5, 5)
         agrees(board)
         board.enable_networks()
         agrees(board)
@@ -537,7 +537,7 @@ class TestCopy:
         clone.push(Move.to_battle_phase())
         clone.push(Move.pass_attack())
         clone.push(Move.end_turn())
-        free = [sq for sq in SQUARES if clone.unit_at(sq) is None and clone.get_terrain(*divmod(sq, 25)) is None]
+        free = [sq for sq in SQUARES if clone.unit_at(sq) is None and clone._get_terrain(*divmod(sq, 25)) is None]
         row, col = divmod(free[len(free) // 2], 25)
         clone.create_and_place_unit(row, col, 'INFANTRY', 'SOUTH')
         clone._units_must_retreat.add((row, col))
@@ -578,7 +578,7 @@ class TestCopy:
         clone = board.copy(stack=False)
         assert self._state(clone)[:-3] == self._state(board)[:-3]  # the position travels
         assert not clone.can_undo() and not clone.can_redo() and clone.move_stack == []
-        assert clone.undo_redo_manager.max_history == board.undo_redo_manager.max_history
+        assert clone._undo_redo_manager.max_history == board._undo_redo_manager.max_history
 
         before = clone.fen()
         move = next(iter(clone.legal_moves))
@@ -628,7 +628,7 @@ class TestOutcome:
             unit = board.unit_at(square)
             if unit.owner == 'SOUTH':
                 board.remove_unit(square)
-        board.check_victory()
+        board._check_victory()
         outcome = board.outcome()
         assert outcome is not None
         assert outcome.winner == 'NORTH'
@@ -640,8 +640,8 @@ class TestOutcome:
         """An arsenal capture is distinguished from an army collapse."""
         board = create_default_game()
         for square in CLASSIC_ARSENALS['SOUTH']:
-            board.destroy_arsenal(square[0], square[1])
-        board.check_victory()
+            board._destroy_arsenal(square[0], square[1])
+        board._check_victory()
         outcome = board.outcome()
         assert outcome is not None
         assert outcome.winner == 'NORTH'
@@ -675,7 +675,7 @@ class TestStatus:
         """An owed retreat with no unit left to retreat is flagged in the status."""
         board = Board()
         board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
-        board.add_pending_retreat(5, 10)
+        board._add_pending_retreat(5, 10)
         board.remove_unit((5, 10))
         assert Status.INCONSISTENT_RETREAT in board.status()
 

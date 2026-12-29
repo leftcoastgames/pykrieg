@@ -86,7 +86,7 @@ def check_total_annihilation(board: Board, player: str) -> bool:
     Returns:
         True if player has no units (any type), False otherwise
     """
-    total_units = len(board.get_units_by_owner(player))
+    total_units = len(board._get_units_by_owner(player))
     return total_units == 0
 
 
@@ -111,7 +111,7 @@ def check_network_collapse(board: Board, player: str) -> bool:
         True if network collapse condition met, False otherwise
     """
     # Rule 1: both arsenals have been taken
-    if board.has_lost_all_arsenals(player):
+    if board._has_lost_all_arsenals(player):
         return True
 
     # The house rule needs the network system
@@ -120,7 +120,7 @@ def check_network_collapse(board: Board, player: str) -> bool:
         return False
 
     # If player has no units, this is total annihilation, not network collapse
-    total_units = len(board.get_units_by_owner(player))
+    total_units = len(board._get_units_by_owner(player))
     if total_units == 0:
         return False
 

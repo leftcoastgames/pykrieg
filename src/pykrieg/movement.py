@@ -42,7 +42,7 @@ def generate_moves(board: Board, from_row: int, from_col: int) -> List[Tuple[int
         True
     """
     # Get unit at position
-    unit = board.get_unit(from_row, from_col)
+    unit = board._get_unit(from_row, from_col)
     if unit is None:
         raise ValueError(f"No unit at position ({from_row}, {from_col})")
 
@@ -109,7 +109,7 @@ def is_valid_move(board: Board, from_row: int, from_col: int,
         False
     """
     # Check source has unit
-    unit = board.get_unit(from_row, from_col)
+    unit = board._get_unit(from_row, from_col)
     if unit is None:
         return False
 
@@ -128,7 +128,7 @@ def is_valid_move(board: Board, from_row: int, from_col: int,
         return False
 
     # Check target not occupied
-    if board.get_unit(to_row, to_col) is not None:
+    if board._get_unit(to_row, to_col) is not None:
         return False
 
     # Check if path exists through passable squares
@@ -167,13 +167,13 @@ def execute_move(board: Board, from_row: int, from_col: int,
         >>> board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
         Infantry('NORTH')
         >>> moved_unit = execute_move(board, 5, 10, 6, 11)
-        >>> moved_unit is board.get_unit(6, 11)
+        >>> moved_unit is board._get_unit(6, 11)
         True
-        >>> board.get_unit(5, 10) is None
+        >>> board._get_unit(5, 10) is None
         True
     """
     # Get unit to determine player
-    unit = board.get_unit(from_row, from_col)
+    unit = board._get_unit(from_row, from_col)
     if unit is None:
         raise ValueError(f"No unit at ({from_row}, {from_col})")
 
@@ -273,7 +273,7 @@ def can_reach_square(board: Board, from_row: int, from_col: int,
         return False
 
     # Get unit at source to determine movement range
-    unit = board.get_unit(from_row, from_col)
+    unit = board._get_unit(from_row, from_col)
     if unit is None:
         return False
 
@@ -321,10 +321,10 @@ def can_reach_square(board: Board, from_row: int, from_col: int,
             # Check if square is passable
             # Passable if: empty OR friendly unit AND not mountain terrain
             # Blocked if: enemy unit OR mountain terrain
-            unit_at_square = board.get_unit(next_row, next_col)
+            unit_at_square = board._get_unit(next_row, next_col)
             if unit_at_square is None:
                 # Empty square - check terrain
-                terrain = board.get_terrain(next_row, next_col)
+                terrain = board._get_terrain(next_row, next_col)
                 if terrain == 'MOUNTAIN':
                     # Mountain terrain - impassable
                     passable = False
@@ -335,7 +335,7 @@ def can_reach_square(board: Board, from_row: int, from_col: int,
                 unit_owner = getattr(unit_at_square, 'owner', None)
                 if unit_owner == player:
                     # Friendly unit - check terrain
-                    terrain = board.get_terrain(next_row, next_col)
+                    terrain = board._get_terrain(next_row, next_col)
                     if terrain == 'MOUNTAIN':
                         # Mountain terrain - impassable (even for friendly units)
                         passable = False

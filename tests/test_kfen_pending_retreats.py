@@ -29,9 +29,9 @@ class TestPendingRetreats:
         board.create_and_place_unit(12, 3, 'INFANTRY', 'NORTH')
 
         # Add pending retreats
-        board.add_pending_retreat(5, 10)
-        board.add_pending_retreat(7, 15)
-        board.add_pending_retreat(12, 3)
+        board._add_pending_retreat(5, 10)
+        board._add_pending_retreat(7, 15)
+        board._add_pending_retreat(12, 3)
 
         # Write to KFEN
         with tempfile.NamedTemporaryFile(mode='w', suffix='.kfen', delete=False) as f:
@@ -48,7 +48,7 @@ class TestPendingRetreats:
             # The dislodged units of the side to move are dealt with when
             # its turn begins (rule 3): they must retreat first. The
             # opponent's wait for its own turn.
-            assert list(restored_board.get_pending_retreats()) == [(7, 15)]
+            assert list(restored_board._get_pending_retreats()) == [(7, 15)]
             assert restored_board.is_unit_in_retreat(5, 10) is True
             assert restored_board.is_unit_in_retreat(12, 3) is True
         finally:
@@ -75,7 +75,7 @@ class TestPendingRetreats:
 
             # Reconstruct board and verify no pending retreats
             restored_board = reconstruct_board_from_history(document)
-            pending = list(restored_board.get_pending_retreats())
+            pending = list(restored_board._get_pending_retreats())
             assert len(pending) == 0, f"Expected 0 pending retreats, got {len(pending)}"
         finally:
             Path(filename).unlink(missing_ok=True)
@@ -105,7 +105,7 @@ class TestPendingRetreats:
 
         board = Board()
         board.create_and_place_unit(2, 5, 'INFANTRY', 'NORTH')
-        board.add_pending_retreat(2, 5)
+        board._add_pending_retreat(2, 5)
 
         fen_string = board_to_fen(board, include_turn_state=False)
 
@@ -139,8 +139,8 @@ class TestPendingRetreats:
         board = Board()
         board.create_and_place_unit(3, 7, 'INFANTRY', 'NORTH')
         board.create_and_place_unit(8, 12, 'CAVALRY', 'SOUTH')
-        board.add_pending_retreat(3, 7)
-        board.add_pending_retreat(8, 12)
+        board._add_pending_retreat(3, 7)
+        board._add_pending_retreat(8, 12)
 
         # Write to KFEN
         with tempfile.NamedTemporaryFile(mode='w', suffix='.kfen', delete=False) as f:
@@ -158,11 +158,11 @@ class TestPendingRetreats:
             # North's dislodged unit must retreat first; South's is still
             # pending until its own turn begins
             assert restored_board.is_unit_in_retreat(3, 7) is True
-            assert list(restored_board.get_pending_retreats()) == [(8, 12)]
+            assert list(restored_board._get_pending_retreats()) == [(8, 12)]
 
             # Verify other game state
             assert board.turn == restored_board.turn
             assert board.turn_number == restored_board.turn_number
-            assert board.current_phase == restored_board.current_phase
+            assert board.phase == restored_board.phase
         finally:
             Path(filename).unlink(missing_ok=True)

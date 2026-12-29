@@ -7,7 +7,7 @@ import logging
 import os
 from typing import Optional, Tuple
 
-from pykrieg import Move, describe_rejection, square_name
+from pykrieg import Move, describe_rejection, square, square_name
 from pykrieg.board import Board
 from pykrieg.layout import create_default_game
 
@@ -696,7 +696,7 @@ class ConsoleGame:
 
         # Execute move
         try:
-            move = Move((from_row, from_col), (to_row, to_col))
+            move = Move(square(from_row, from_col), square(to_row, to_col))
             rejection = self.board.rejection_for(move)
             if rejection is not None:
                 raise ValueError(describe_rejection(rejection))

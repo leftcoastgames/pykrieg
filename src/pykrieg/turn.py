@@ -33,7 +33,7 @@ class TurnState:
                  pending_retreats: List[Tuple[int, int]]):
         self.moved_units = moved_units
         self.attacks_this_turn = attacks_this_turn
-        self.current_phase = current_phase
+        self.phase = current_phase
         self.pending_retreats = pending_retreats
 
     def to_dict(self) -> Dict[str, object]:
@@ -41,7 +41,7 @@ class TurnState:
         return {
             'moved_units': list(self.moved_units),
             'attacks_this_turn': self.attacks_this_turn,
-            'current_phase': self.current_phase,
+            'current_phase': self.phase,
             'pending_retreats': self.pending_retreats,
         }
 
@@ -88,7 +88,7 @@ def get_turn_state(board: Board) -> TurnState:
         moved_units=set(board._moved_units),
         attacks_this_turn=board._attacks_this_turn,
         current_phase=board._current_phase,
-        pending_retreats=board.get_pending_retreats(),
+        pending_retreats=board._get_pending_retreats(),
     )
 
 
@@ -173,7 +173,7 @@ def can_end_turn(board: Board) -> bool:
         - In battle phase, must attack or pass before ending turn
         - Never while one of the player's units still has to retreat
     """
-    return board.validate_end_turn()
+    return board._validate_end_turn()
 
 
 def get_turn_summary(board: Board) -> Dict:
@@ -188,10 +188,10 @@ def get_turn_summary(board: Board) -> Dict:
     return {
         'turn_number': board.turn_number,
         'current_player': board.turn,
-        'current_phase': board.current_phase,
+        'current_phase': board.phase,
         'moves_made': len(board._moved_unit_ids),
         'moves_remaining': 5 - len(board._moved_unit_ids),
         'attacks_made': board._attacks_this_turn,
         'attacks_remaining': 1 - board._attacks_this_turn,
-        'pending_retreats': len(board.get_pending_retreats()),
+        'pending_retreats': len(board._get_pending_retreats()),
     }

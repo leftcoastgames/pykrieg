@@ -363,13 +363,13 @@ class TestArsenalDestructionWithTerrain:
         board.set_arsenal(10, 10, PLAYER_NORTH)
 
         # Verify terrain is set
-        assert board.get_terrain(10, 10) == TERRAIN_ARSENAL  # Arsenals have ARSENAL terrain type
+        assert board._get_terrain(10, 10) == TERRAIN_ARSENAL  # Arsenals have ARSENAL terrain type
 
         # Destroy it
-        board.destroy_arsenal(10, 10)
+        board._destroy_arsenal(10, 10)
 
         # Terrain should be cleared
-        assert board.get_terrain(10, 10) is None
+        assert board._get_terrain(10, 10) is None
 
         # Owner should be removed
         assert board.get_arsenal_owner(10, 10) is None
@@ -380,7 +380,7 @@ class TestArsenalDestructionWithTerrain:
 
         # Place and destroy arsenal
         board.set_arsenal(10, 10, PLAYER_NORTH)
-        board.destroy_arsenal(10, 10)
+        board._destroy_arsenal(10, 10)
 
         # Unit should be able to move there
         board.create_and_place_unit(9, 9, "INFANTRY", PLAYER_NORTH)

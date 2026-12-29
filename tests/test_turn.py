@@ -19,10 +19,10 @@ class TestTurnStateTracking:
 
         assert board.turn_number == 1
         assert board.turn == 'NORTH'
-        assert board.current_phase == 'M'
+        assert board.phase == 'M'
         assert board.get_moves_this_turn() == 0
         assert board.get_attacks_this_turn() == 0
-        assert len(board.get_pending_retreats()) == 0
+        assert len(board._get_pending_retreats()) == 0
 
     def test_moved_units_tracking(self):
         """Test that moved units are tracked correctly."""
@@ -37,9 +37,9 @@ class TestTurnStateTracking:
         board.make_turn_move(5, 11, 6, 11)
 
         assert board.get_moves_this_turn() == 2
-        assert board.has_moved_this_turn(5, 10) is True
-        assert board.has_moved_this_turn(6, 10) is False  # New position not tracked
-        assert board.has_moved_this_turn(5, 11) is True
+        assert board._has_moved_this_turn(5, 10) is True
+        assert board._has_moved_this_turn(6, 10) is False  # New position not tracked
+        assert board._has_moved_this_turn(5, 11) is True
 
     def test_moved_units_cleared_on_end_turn(self):
         """Test that moved units are cleared when turn ends."""
@@ -51,7 +51,7 @@ class TestTurnStateTracking:
 
         board.end_turn()
         assert board.get_moves_this_turn() == 0
-        assert board.has_moved_this_turn(5, 10) is False
+        assert board._has_moved_this_turn(5, 10) is False
 
     def test_attack_tracking(self):
         """Test that attacks are tracked correctly."""
@@ -91,7 +91,7 @@ class TestTurnStateTracking:
         assert len(state.moved_units) == 1
         assert (5, 10) in state.moved_units
         assert state.attacks_this_turn == 0
-        assert state.current_phase == 'M'
+        assert state.phase == 'M'
 
     def test_turn_state_dict_conversion(self):
         """Test TurnState to/from dict conversion."""
@@ -111,7 +111,7 @@ class TestTurnStateTracking:
         restored = TurnState.from_dict(data)
         assert restored.moved_units == state.moved_units
         assert restored.attacks_this_turn == state.attacks_this_turn
-        assert restored.current_phase == state.current_phase
+        assert restored.phase == state.phase
         assert restored.pending_retreats == state.pending_retreats
 
     def test_turn_summary(self):
@@ -255,13 +255,13 @@ class TestPhaseManagement:
     def test_initial_phase_is_movement(self):
         """Test board starts in movement phase."""
         board = Board()
-        assert board.current_phase == 'M'
+        assert board.phase == 'M'
 
     def test_switch_to_battle_phase(self):
         """Test switching to battle phase."""
         board = Board()
         board.switch_to_battle_phase()
-        assert board.current_phase == 'B'
+        assert board.phase == 'B'
 
     def test_cannot_switch_from_battle_to_movement_directly(self):
         """Test cannot switch from battle to movement directly."""
@@ -275,11 +275,11 @@ class TestPhaseManagement:
         """Test that end_turn resets phase to movement."""
         board = ongoing_board()
         board.switch_to_battle_phase()
-        assert board.current_phase == 'B'
+        assert board.phase == 'B'
 
         board.pass_attack()
         board.end_turn()
-        assert board.current_phase == 'M'
+        assert board.phase == 'M'
 
     def test_make_move_requires_movement_phase(self):
         """Test make_turn_move requires movement phase."""
@@ -364,14 +364,14 @@ class TestRetreatResolution:
         board.create_and_place_unit(5, 12, "INFANTRY", "SOUTH")
 
         # Simulate combat forcing retreat
-        board.add_pending_retreat(5, 12)
+        board._add_pending_retreat(5, 12)
 
         # Switch to SOUTH's turn
         board.end_turn()  # NORTH ends turn, SOUTH's turn begins
 
         # NEW: Unit is marked as must retreat, not moved
         assert board.is_unit_in_retreat(5, 12) is True
-        assert board.has_moved_this_turn(5, 12) is False
+        assert board._has_moved_this_turn(5, 12) is False
 
     def test_retreat_captured_if_no_valid_move(self):
         """Test that unit is captured if no valid retreat."""
@@ -382,7 +382,7 @@ class TestRetreatResolution:
         board.create_and_place_unit(1, 1, "INFANTRY", "NORTH")
 
         # Unit surrounded, no valid moves
-        board.add_pending_retreat(0, 0)
+        board._add_pending_retreat(0, 0)
 
         # Switch to SOUTH's turn
         board.end_turn()
@@ -396,8 +396,8 @@ class TestRetreatResolution:
         board.create_and_place_unit(5, 10, "INFANTRY", "SOUTH")
         board.create_and_place_unit(5, 12, "CAVALRY", "SOUTH")
 
-        board.add_pending_retreat(5, 10)
-        board.add_pending_retreat(5, 12)
+        board._add_pending_retreat(5, 10)
+        board._add_pending_retreat(5, 12)
 
         # Switch to SOUTH's turn
         board.end_turn()
@@ -405,21 +405,21 @@ class TestRetreatResolution:
         # NEW: Both units marked as must retreat (NOT moved)
         assert board.is_unit_in_retreat(5, 10) is True
         assert board.is_unit_in_retreat(5, 12) is True
-        assert board.has_moved_this_turn(5, 10) is False
-        assert board.has_moved_this_turn(5, 12) is False
+        assert board._has_moved_this_turn(5, 10) is False
+        assert board._has_moved_this_turn(5, 12) is False
 
     def test_retreat_cleared_after_resolution(self):
         """Test that pending retreats are cleared after resolution."""
         board = Board()
         board.create_and_place_unit(5, 12, "INFANTRY", "SOUTH")
 
-        board.add_pending_retreat(5, 12)
-        assert len(board.get_pending_retreats()) == 1
+        board._add_pending_retreat(5, 12)
+        assert len(board._get_pending_retreats()) == 1
 
         # Switch to SOUTH's turn
         board.end_turn()
 
-        assert len(board.get_pending_retreats()) == 0
+        assert len(board._get_pending_retreats()) == 0
 
     def test_retreat_move_clears_retreat_flag(self):
         """Test that moving retreating unit clears retreat flag (NEW in 0.1.5)."""
@@ -429,8 +429,8 @@ class TestRetreatResolution:
         board.create_and_place_unit(5, 12, "INFANTRY", "SOUTH")
 
         # Add pending retreat
-        board.add_pending_retreat(5, 12)
-        assert len(board.get_pending_retreats()) == 1
+        board._add_pending_retreat(5, 12)
+        assert len(board._get_pending_retreats()) == 1
 
         # Switch to SOUTH's turn - retreat should be resolved
         board.end_turn()
@@ -444,7 +444,7 @@ class TestRetreatResolution:
         # Retreat flag should be cleared after move
         assert board.is_unit_in_retreat(5, 12) is False
         # But unit should be marked as moved
-        assert board.has_moved_this_turn(5, 12) is True
+        assert board._has_moved_this_turn(5, 12) is True
 
     def test_non_retreat_move_blocked_when_retreats_pending(self):
         """Test non-retreat moves are blocked when retreats pending (NEW in 0.1.5)."""
@@ -453,7 +453,7 @@ class TestRetreatResolution:
         board.create_and_place_unit(5, 12, "INFANTRY", "SOUTH")  # Must retreat
         board.create_and_place_unit(5, 13, "CAVALRY", "SOUTH")  # Normal unit
 
-        board.add_pending_retreat(5, 12)
+        board._add_pending_retreat(5, 12)
         board.end_turn()  # SOUTH's turn, retreat resolved
 
         assert board.is_unit_in_retreat(5, 12) is True
@@ -499,7 +499,7 @@ class TestFullTurnSequence:
         # Note: If SOUTH had a pending retreat, it would be marked as moved
         assert board.turn == 'SOUTH'
         assert board.turn_number == 2
-        assert board.current_phase == 'M'
+        assert board.phase == 'M'
         assert board.get_attacks_this_turn() == 0
 
     def test_turn_with_pass_attack(self):
@@ -619,13 +619,13 @@ class TestEdgeCases:
 
         assert board.get_moves_this_turn() == 1
         assert board.get_attacks_this_turn() == 1
-        assert board.current_phase == 'B'
+        assert board.phase == 'B'
 
-        board.reset_turn_state()
+        board._reset_turn_state()
 
         assert board.get_moves_this_turn() == 0
         assert board.get_attacks_this_turn() == 0
-        assert board.current_phase == 'M'
+        assert board.phase == 'M'
         assert board.turn_number == 1  # Not changed
         assert board.turn == 'NORTH'  # Not changed
 
@@ -758,7 +758,7 @@ class TestTurnManagementUtilities:
 
         assert restored.moved_units == state.moved_units
         assert restored.attacks_this_turn == state.attacks_this_turn
-        assert restored.current_phase == state.current_phase
+        assert restored.phase == state.phase
         assert restored.pending_retreats == state.pending_retreats
 
     def test_turn_summary_completeness(self):
@@ -831,14 +831,14 @@ class TestStateInvariants:
 
         valid_phases = ['M', 'B']
 
-        assert board.current_phase in valid_phases
+        assert board.phase in valid_phases
 
         board.switch_to_battle_phase()
-        assert board.current_phase in valid_phases
+        assert board.phase in valid_phases
 
         board.pass_attack()
         board.end_turn()
-        assert board.current_phase in valid_phases
+        assert board.phase in valid_phases
 
     def test_moves_counter_range(self):
         """Test moves counter is always 0-5."""
@@ -900,7 +900,7 @@ class TestStateInvariants:
 
         assert len(board._moved_unit_ids) == 0
         assert board._attacks_this_turn == 0
-        assert board.current_phase == 'M'
+        assert board.phase == 'M'
 
     def test_pending_retreats_contain_valid_positions(self):
         """Test pending retreats always contain valid positions."""
@@ -908,9 +908,9 @@ class TestStateInvariants:
 
         for i in range(3):
             board.create_and_place_unit(5, i, "INFANTRY", "SOUTH")
-            board.add_pending_retreat(5, i)
+            board._add_pending_retreat(5, i)
 
-        retreats = board.get_pending_retreats()
+        retreats = board._get_pending_retreats()
 
         for row, col in retreats:
             assert 0 <= row < 20

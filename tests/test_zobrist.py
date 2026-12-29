@@ -63,7 +63,7 @@ class TestIdentity:
     def test_the_turn_number_is_not_the_position(self):
         """Two boards differing only in turn number hash the same."""
         a, b = create_default_game(), create_default_game()
-        b.turn_number = 99
+        b._turn_number = 99
         assert zobrist_hash(a) == zobrist_hash(b)
 
     def test_a_mirror_is_another_position(self):

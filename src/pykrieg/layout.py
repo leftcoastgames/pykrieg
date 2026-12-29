@@ -120,7 +120,7 @@ def apply_classic_terrain(board: Board) -> None:
         ValueError: If a unit stands on a square that becomes a mountain.
     """
     for row, col, terrain in CLASSIC_TERRAIN:
-        if terrain == constants.TERRAIN_MOUNTAIN and board.get_unit(row, col) is not None:
+        if terrain == constants.TERRAIN_MOUNTAIN and board._get_unit(row, col) is not None:
             raise ValueError(
                 f"cannot place a mountain under the unit at ({row}, {col})"
             )
@@ -143,8 +143,8 @@ def apply_default_deployment(board: Board) -> None:
     """
     for owner, units in DEFAULT_DEPLOYMENT.items():
         for unit_type, square in units:
-            row, col = Board.spreadsheet_to_tuple(square)
-            if board.get_unit(row, col) is not None:
+            row, col = Board._spreadsheet_to_tuple(square)
+            if board._get_unit(row, col) is not None:
                 raise ValueError(f"square {square} is already occupied")
             board.create_and_place_unit(row, col, unit_type, owner)
 

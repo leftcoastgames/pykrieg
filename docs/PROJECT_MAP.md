@@ -19,84 +19,80 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
 - **class Board** — Represents 20x25 game board with territory divisions.
   - `rows` — Return number of rows.
   - `cols` — Return number of columns.
-  - `undo_redo_manager` — Return the undo/redo manager.
   - `ruleset` — Return the rule options in force (see :mod:`pykrieg.ruleset`).
   - `set_rule(name, value)` — Change one rule option, keeping every other option as it is.
   - `get_kfen_metadata()` — Get KFEN metadata for this board.
   - `set_kfen_metadata(metadata)` — Set KFEN metadata for this board.
   - `turn` — Return current player.
-  - `turn_side()` — Return current turn side (NORTH/SOUTH).
+  - `_turn_side()` — Return current turn side (NORTH/SOUTH).
   - `territory_boundary` — Return row number that separates territories.
   - `is_valid_square(row, col)` — Check if coordinates are within board bounds.
   - `clear_square(row, col)` — Remove piece from square.
   - `place_unit(row, col, unit)` — Place a unit — place_unit(square, unit) or place_unit(row, col, unit).
   - `_place_unit_at(row, col, unit)` — Set the board cell once the public forms have resolved their coordinates.
   - `create_and_place_unit(row, col, unit_type, owner)` — Create and place a unit on board in one step.
-  - `get_unit(row, col)` — Get Unit object at given coordinates.
-  - `get_unit_type(row, col)` — Get unit type string at given coordinates.
-  - `get_unit_owner(row, col)` — Get unit owner at given coordinates.
+  - `_get_unit(row, col)` — Get Unit object at given coordinates.
+  - `_get_unit_type(row, col)` — Get unit type string at given coordinates.
+  - `_get_unit_owner(row, col)` — Get unit owner at given coordinates.
   - `count_units(unit_type, owner)` — Count units on the board with optional filters.
-  - `get_units_by_type(unit_type)` — Get all coordinates containing a specific unit type.
-  - `get_units_by_owner(owner)` — Get all coordinates containing units owned by a player.
-  - `get_all_units()` — Get all units on the board.
+  - `_get_units_by_type(unit_type)` — Get all coordinates containing a specific unit type.
+  - `_get_units_by_owner(owner)` — Get all coordinates containing units owned by a player.
+  - `_get_all_units()` — Get all units on the board.
   - `is_valid_unit_type(unit_type)` — Check if unit type is valid.
   - `is_valid_owner(owner)` — Check if owner is valid.
   - `get_territory(row, col)` — Determine which territory a square belongs to.
   - `is_north_territory(row, col)` — Check if square is in North territory.
   - `is_south_territory(row, col)` — Check if square is in South territory.
   - `get_territory_squares(territory)` — Get all squares belonging to a territory.
-  - `spreadsheet_to_tuple(coord)` — Convert spreadsheet-style coordinate to internal (row, col) tuple.
-  - `tuple_to_spreadsheet(row, col)` — Convert internal (row, col) tuple to spreadsheet-style coordinate.
+  - `_spreadsheet_to_tuple(coord)` — Convert spreadsheet-style coordinate to internal (row, col) tuple.
+  - `_tuple_to_spreadsheet(row, col)` — Convert internal (row, col) tuple to spreadsheet-style coordinate.
   - `tuple_to_index(row, col, board_cols)` — Convert row, col to square index (row-major order).
   - `index_to_tuple(index, board_cols, board_rows)` — Convert square index to row, col tuple.
-  - `get_legal_moves(row, col)` — Get all legal moves for unit at given position.
-  - `is_legal_move(from_row, from_col, to_row, to_col)` — Check if a move is legal.
-  - `make_move(from_row, from_col, to_row, to_col)` — Make a move on the board.
-  - `calculate_combat(target_row, target_col, attacker, defender)` — Calculate complete combat scenario.
-  - `execute_capture(target_row, target_col)` — Execute a capture (remove target unit from board).
-  - `add_pending_retreat(row, col)` — Add unit to pending retreats.
-  - `get_pending_retreats()` — Get all pending retreats.
-  - `get_retreats_owed()` — Get every retreat still owed, whichever list holds it.
-  - `clear_pending_retreats()` — Clear all pending retreats after resolution.
-  - `has_pending_retreat(row, col)` — Check if unit at position must retreat.
-  - `get_units_must_retreat()` — Get all units that must retreat this turn.
-  - `is_unit_in_retreat(row, col)` — Check if unit is currently in retreat mode.
-  - `get_valid_retreat_positions(row, col)` — Get valid retreat positions for a unit.
+  - `_get_legal_moves(row, col)` — Get all legal moves for unit at given position.
+  - `_is_legal_move(from_row, from_col, to_row, to_col)` — Check if a move is legal.
+  - `_make_move(from_row, from_col, to_row, to_col)` — Make a move on the board.
+  - `_calculate_combat(target_row, target_col, attacker, defender)` — Calculate complete combat scenario.
+  - `_execute_capture(target_row, target_col)` — Execute a capture (remove target unit from board).
+  - `_add_pending_retreat(row, col)` — Add unit to pending retreats.
+  - `_get_pending_retreats()` — Get all pending retreats.
+  - `_get_retreats_owed()` — Get every retreat still owed, whichever list holds it.
+  - `_clear_pending_retreats()` — Clear all pending retreats after resolution.
+  - `_has_pending_retreat(row, col)` — Check if unit at position must retreat.
+  - `_get_units_must_retreat()` — Get all units that must retreat this turn.
+  - `_is_unit_in_retreat(row, col)` — Check if unit is currently in retreat mode.
+  - `_get_valid_retreat_positions(row, col)` — Get valid retreat positions for a unit.
   - `_legal_retreat_squares(row, col)` — List the squares the unit on (row, col) may retreat to right now.
-  - `is_unit_retreated(row, col)` — Check whether the unit on a square retreated earlier in this turn.
-  - `get_units_retreated_this_turn()` — Get the units that retreated earlier in this turn, by move or by staying.
-  - `get_dislodged_units()` — Get the units dislodged this turn that stay where they are.
-  - `mark_dislodged(row, col)` — Mark the unit on a square as dislodged this turn, staying in place.
+  - `_is_unit_retreated(row, col)` — Check whether the unit on a square retreated earlier in this turn.
+  - `_get_units_retreated_this_turn()` — Get the units that retreated earlier in this turn, by move or by staying.
+  - `_get_dislodged_units()` — Get the units dislodged this turn that stay where they are.
+  - `_mark_dislodged(row, col)` — Mark the unit on a square as dislodged this turn, staying in place.
   - `_unit_in_communication(row, col, unit)` — Check whether a unit may act, as far as communication goes.
   - `_opponent(player)` — Return the other player.
-  - `has_moved_this_turn(row, col)` — Check if a move originated from this position this turn.
-  - `get_moves_this_turn()` — Get number of units moved this turn.
-  - `can_move_more()` — Check if player can move more units this turn.
-  - `get_attacks_this_turn()` — Get number of attacks made this turn.
-  - `get_attack_target()` — Get attack target square for current turn.
-  - `can_attack_more()` — Check if player can attack more this turn.
+  - `_has_moved_this_turn(row, col)` — Check if a move originated from this position this turn.
+  - `_get_moves_this_turn()` — Get number of units moved this turn.
+  - `_can_move_more()` — Check if player can move more units this turn.
+  - `_get_attacks_this_turn()` — Get number of attacks made this turn.
+  - `_get_attack_target()` — Get attack target square for current turn.
+  - `_can_attack_more()` — Check if player can attack more this turn.
   - `move_rejection(from_row, from_col, to_row, to_col)` — Return why a move cannot be made now, or None when it can.
-  - `validate_move(from_row, from_col, to_row, to_col)` — Validate a move according to turn rules.
-  - `make_turn_move(from_row, from_col, to_row, to_col)` — Make a move with turn validation and tracking.
+  - `_validate_move(from_row, from_col, to_row, to_col)` — Validate a move according to turn rules.
+  - `_make_turn_move(from_row, from_col, to_row, to_col)` — Make a move with turn validation and tracking.
   - `attack_rejection(target_row, target_col)` — Return why the current player cannot attack a square now, or None.
   - `attack_unit_rejection(target_row, target_col, attacker)` — Check the target of an attack, apart from whose turn and phase it is.
-  - `validate_attack(target_row, target_col)` — Validate an attack according to turn rules.
-  - `make_turn_attack(target_row, target_col)` — Make an attack with turn validation and tracking.
+  - `_validate_attack(target_row, target_col)` — Validate an attack according to turn rules.
+  - `_make_turn_attack(target_row, target_col)` — Make an attack with turn validation and tracking.
   - `pass_rejection()` — Return why the attack cannot be passed now, or None when it can.
-  - `validate_pass()` — Check whether the attack may be passed right now.
+  - `_validate_pass()` — Check whether the attack may be passed right now.
   - `pass_attack()` — Pass attack phase.
   - `end_turn_rejection()` — Return why the turn cannot be ended now, or None when it can.
-  - `validate_end_turn()` — Check whether the turn may be ended right now.
+  - `_validate_end_turn()` — Check whether the turn may be ended right now.
   - `phase_switch_rejection()` — Return why the turn cannot switch to its battle phase now, or None when it can.
   - `switch_to_battle_phase()` — Switch from movement phase to battle phase.
-  - `resolve_retreats()` — Resolve pending retreats at the start of a turn.
+  - `_resolve_retreats()` — Resolve pending retreats at the start of a turn.
   - `end_turn()` — End current turn and switch to next player.
-  - `reset_turn_state()` — Reset turn state without changing turn number or player.
+  - `_reset_turn_state()` — Reset turn state without changing turn number or player.
   - `turn_number` — Return current turn number.
-  - `turn_number(value)` — Set turn number.
-  - `current_phase` — Return current turn phase.
-  - `current_phase(value)` — Set current turn phase.
-  - `increment_turn()` — Increment turn number and switch player.
+  - `_increment_turn()` — Increment turn number and switch player.
   - `can_undo()` — Check if undo is available.
   - `can_redo()` — Check if redo is available.
   - `undo(count)` — Undo one or more actions.
@@ -108,7 +104,7 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `_record_phase_change(from_phase, to_phase)` — Record a switch of phase for undo/redo.
   - `_record_pass_action()` — Record a passed attack for undo/redo.
   - `set_terrain(row, col, terrain)` — Set terrain type for a square.
-  - `get_terrain(row, col)` — Get terrain type for a square.
+  - `_get_terrain(row, col)` — Get terrain type for a square.
   - `_mark_square_covered(row, col, player)` — Mark a square as covered by a player's network.
   - `_mark_unit_active(row, col, player)` — Mark a unit as active in the network.
   - `_is_unit_active(row, col, player)` — Check if a unit is active in the network.
@@ -129,11 +125,11 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `_is_relay_at(row, col)` — Check whether a communications unit stands on a square.
   - `_run_adjacency_to_fixed_point(player)` — Repeat the proximity step until it activates no further unit.
   - `_step4_relay_propagation_from_proximity(player)` — Step 4: Ray-based propagation from relays/swift relays activated by proximity.
-  - `calculate_network(player, enable_step4)` — Calculate lines of communication network for specified player.
+  - `_calculate_network(player, enable_step4)` — Calculate lines of communication network for specified player.
   - `_recalculate_networks()` — Recalculate both networks, honouring the rule options in force.
   - `_ensure_network_calculated()` — Ensure network is up-to-date before querying network state.
-  - `set_adjacency_relay_propagation(enable)` — Enable/disable adjacency-based relay propagation (Step 4).
-  - `get_adjacency_relay_propagation()` — Check if adjacency-based relay propagation is enabled.
+  - `_set_adjacency_relay_propagation(enable)` — Enable/disable adjacency-based relay propagation (Step 4).
+  - `_get_adjacency_relay_propagation()` — Check if adjacency-based relay propagation is enabled.
   - `enable_networks()` — Enable network rules for both players.
   - `is_unit_online(row, col, player)` — Check if a square is covered by network for a player.
   - `is_relay_online(row, col)` — Check if a relay/swift relay is online.
@@ -141,14 +137,12 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `get_offline_units(player)` — Get all offline units for a player.
   - `get_network_active_relays(player)` — Get all relays/swift relays that are online and can propagate.
   - `is_ray_covered(row, col, player)` — Check if a square is covered by arsenal/relay rays only (for display).
-  - `game_state` — Return current game state.
-  - `victory_result` — Return victory result if game has ended, None otherwise.
   - `is_game_over()` — Check if game has ended.
-  - `check_victory()` — Check victory conditions and update game state.
+  - `_check_victory()` — Check victory conditions and update game state.
   - `handle_surrender(player)` — Handle a player's surrender.
-  - `has_lost_all_arsenals(player)` — Check whether a player has lost every arsenal they had.
-  - `destroy_arsenal(row, col)` — Destroy an arsenal at the specified position.
-  - `restore_arsenal(row, col, owner)` — Put back an eliminated arsenal, as undo of its capture requires.
+  - `_has_lost_all_arsenals(player)` — Check whether a player has lost every arsenal they had.
+  - `_destroy_arsenal(row, col)` — Destroy an arsenal at the specified position.
+  - `_restore_arsenal(row, col, owner)` — Put back an eliminated arsenal, as undo of its capture requires.
   - `phase` — Return the current phase — 'M' (movement) or 'B' (battle).
   - `moves_left` — Return how many units the side to move may still move this turn.
   - `attacks_left` — Return how many attacks the side to move still has this turn.
@@ -171,6 +165,7 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `unit_at(square)` — Return the unit on a square given in any accepted form, or None.
   - `remove_unit(square)` — Remove and return the unit on a square given in any accepted form, or None.
   - `unit_map()` — Return every unit on the board, keyed by its Square.
+  - `terrain_at(square)` — Return the terrain of a square given in any accepted form, or None.
   - `copy(stack)` — Return an independent copy of the board.
   - `transform(function)` — Remap every square through function, in place — units, terrain and arsenals travel.
   - `mirror()` — Swap North and South in place: squares flip across the midline, owners swap.
@@ -181,6 +176,31 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `set_kfen(kfen_text)` — Replace the board's state with the game a KFEN document describes.
   - `from_kfen(kfen_text)` — Build a board from the JSON text of a KFEN document.
   - `_adopt(other)` — Take over another board's state wholesale; its objects are shareable.
+  - `get_unit(row, col)` — Deprecated spelling of unit_at(); warns and delegates.
+  - `get_unit_type(row, col)` — Deprecated spelling of unit_at().unit_type; warns and delegates.
+  - `get_unit_owner(row, col)` — Deprecated spelling of unit_at().owner; warns and delegates.
+  - `get_all_units()` — Deprecated spelling of unit_map(); warns and delegates.
+  - `get_units_by_type(unit_type)` — Deprecated spelling of unit_map(); warns and delegates.
+  - `get_units_by_owner(owner)` — Deprecated spelling of unit_map(); warns and delegates.
+  - `get_units_must_retreat()` — Deprecated spelling of pending_retreats; warns and delegates.
+  - `has_pending_retreat(row, col)` — Deprecated spelling of pending_retreats; warns and delegates.
+  - `is_unit_in_retreat(row, col)` — Deprecated spelling of pending_retreats; warns and delegates.
+  - `get_moves_this_turn()` — Deprecated spelling of moves_left; warns and delegates.
+  - `get_attacks_this_turn()` — Deprecated spelling of attacks_left; warns and delegates.
+  - `get_legal_moves(row, col)` — Deprecated spelling of legal_moves; warns and delegates.
+  - `get_attack_target()` — Deprecated spelling of move_stack; warns and delegates.
+  - `can_move_more()` — Deprecated spelling of moves_left; warns and delegates.
+  - `can_attack_more()` — Deprecated spelling of attacks_left; warns and delegates.
+  - `is_legal_move(from_row, from_col, to_row, to_col)` — Deprecated spelling of is_legal(); warns and delegates.
+  - `make_move(from_row, from_col, to_row, to_col)` — Deprecated spelling of push(); warns and delegates.
+  - `validate_move(from_row, from_col, to_row, to_col)` — Deprecated spelling of move_rejection(); warns and delegates.
+  - `validate_attack(target_row, target_col)` — Deprecated spelling of attack_rejection(); warns and delegates.
+  - `validate_pass()` — Deprecated spelling of pass_rejection(); warns and delegates.
+  - `validate_end_turn()` — Deprecated spelling of end_turn_rejection(); warns and delegates.
+  - `spreadsheet_to_tuple(coord)` — Deprecated spelling of parse_square(); warns and delegates.
+  - `tuple_to_spreadsheet(row, col)` — Deprecated spelling of square_name(); warns and delegates.
+  - `make_turn_move(from_row, from_col, to_row, to_col)` — Deprecated spelling of push(); warns and delegates.
+  - `make_turn_attack(target_row, target_col)` — Deprecated spelling of push(Move.attack()); warns and delegates.
 - `_cloned(value)` — Return a copy's own container for a nested value; an immutable value is shared.
 - `_square_pair(move)` — Return the from and to squares of a Move in a square form; an order names none.
 - `_is_relay_type(unit_type)` — Check whether a unit type is a communications unit.

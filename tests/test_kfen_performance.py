@@ -55,7 +55,7 @@ class TestKFENSerializationPerformance(unittest.TestCase):
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         # Time serialization
         metadata = KFENMetadata(
@@ -88,20 +88,20 @@ class TestKFENSerializationPerformance(unittest.TestCase):
                     board.make_turn_move(5, 10, 5, 11)
                     board.make_turn_move(5, 11, 5, 12)  # Move back
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
             else:
                 try:
                     board.make_turn_move(10, 10, 10, 11)
                     board.make_turn_move(10, 11, 10, 12)  # Move back
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
 
             try:
                 board.switch_to_battle_phase()
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         metadata = KFENMetadata(
             save_date="2026-01-17T12:00:00Z",
@@ -133,20 +133,20 @@ class TestKFENSerializationPerformance(unittest.TestCase):
                     board.make_turn_move(5, 10, 5, 11)
                     board.make_turn_move(5, 11, 5, 12)  # Move back
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
             else:
                 try:
                     board.make_turn_move(10, 10, 10, 11)
                     board.make_turn_move(10, 11, 10, 12)  # Move back
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
 
             try:
                 board.switch_to_battle_phase()
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         metadata = KFENMetadata(
             save_date="2026-01-17T12:00:00Z",
@@ -211,20 +211,20 @@ class TestKFENDeserializationPerformance(unittest.TestCase):
                     board.make_turn_move(5, 10, 5, 11)
                     board.make_turn_move(5, 11, 5, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
             else:
                 try:
                     board.make_turn_move(10, 10, 10, 11)
                     board.make_turn_move(10, 11, 10, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
 
             try:
                 board.switch_to_battle_phase()
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         metadata = KFENMetadata(
             save_date="2026-01-17T12:00:00Z",
@@ -257,20 +257,20 @@ class TestKFENDeserializationPerformance(unittest.TestCase):
                     board.make_turn_move(5, 10, 5, 11)
                     board.make_turn_move(5, 11, 5, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
             else:
                 try:
                     board.make_turn_move(10, 10, 10, 11)
                     board.make_turn_move(10, 11, 10, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
 
             try:
                 board.switch_to_battle_phase()
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         metadata = KFENMetadata(
             save_date="2026-01-17T12:00:00Z",
@@ -332,7 +332,7 @@ class TestKFENReconstructionPerformance(unittest.TestCase):
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         metadata = KFENMetadata(
             save_date="2026-01-17T12:00:00Z",
@@ -367,20 +367,20 @@ class TestKFENReconstructionPerformance(unittest.TestCase):
                     board.make_turn_move(5, 10, 5, 11)
                     board.make_turn_move(5, 11, 5, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
             else:
                 try:
                     board.make_turn_move(10, 10, 10, 11)
                     board.make_turn_move(10, 11, 10, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
 
             try:
                 board.switch_to_battle_phase()
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         metadata = KFENMetadata(
             save_date="2026-01-17T12:00:00Z",
@@ -414,20 +414,20 @@ class TestKFENReconstructionPerformance(unittest.TestCase):
                     board.make_turn_move(5, 10, 5, 11)
                     board.make_turn_move(5, 11, 5, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
             else:
                 try:
                     board.make_turn_move(10, 10, 10, 11)
                     board.make_turn_move(10, 11, 10, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
 
             try:
                 board.switch_to_battle_phase()
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         metadata = KFENMetadata(
             save_date="2026-01-17T12:00:00Z",
@@ -489,7 +489,7 @@ class TestKFENRoundTripPerformance(unittest.TestCase):
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         metadata = KFENMetadata(
             save_date="2026-01-17T12:00:00Z",
@@ -525,20 +525,20 @@ class TestKFENRoundTripPerformance(unittest.TestCase):
                     board.make_turn_move(5, 10, 5, 11)
                     board.make_turn_move(5, 11, 5, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
             else:
                 try:
                     board.make_turn_move(10, 10, 10, 11)
                     board.make_turn_move(10, 11, 10, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
 
             try:
                 board.switch_to_battle_phase()
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         metadata = KFENMetadata(
             save_date="2026-01-17T12:00:00Z",
@@ -577,20 +577,20 @@ class TestKFENFileSize(unittest.TestCase):
                     board.make_turn_move(5, 10, 5, 11)
                     board.make_turn_move(5, 11, 5, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
             else:
                 try:
                     board.make_turn_move(10, 10, 10, 11)
                     board.make_turn_move(10, 11, 10, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
 
             try:
                 board.switch_to_battle_phase()
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         metadata = KFENMetadata(
             save_date="2026-01-17T12:00:00Z",
@@ -622,20 +622,20 @@ class TestKFENFileSize(unittest.TestCase):
                     board.make_turn_move(5, 10, 5, 11)
                     board.make_turn_move(5, 11, 5, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
             else:
                 try:
                     board.make_turn_move(10, 10, 10, 11)
                     board.make_turn_move(10, 11, 10, 12)
                 except Exception:
-                    board.reset_turn_state()
+                    board._reset_turn_state()
 
             try:
                 board.switch_to_battle_phase()
                 board.pass_attack()
                 board.end_turn()
             except Exception:
-                board.reset_turn_state()
+                board._reset_turn_state()
 
         metadata = KFENMetadata(
             save_date="2026-01-17T12:00:00Z",
