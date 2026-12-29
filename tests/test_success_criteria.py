@@ -45,7 +45,7 @@ def test_board_can_be_created_and_loaded():
     for row, col, piece_type, owner in test_positions:
         if piece_type == 'ARSENAL':
             # ARSENAL is terrain, check terrain and owner
-            terrain = board2.get_terrain(row, col)
+            terrain = board2._get_terrain(row, col)
             arsenal_owner = board2.get_arsenal_owner(row, col)
             assert terrain == 'ARSENAL', f"Wrong terrain at ({row}, {col})"
             assert arsenal_owner == owner, f"Wrong arsenal owner at ({row}, {col})"
@@ -119,9 +119,9 @@ def test_all_core_data_structures_implemented():
     assert board3.get_unit(19, 24).unit_type == 'CANNON'
 
     # Test turn tracking
-    assert board.turn_side() == 'NORTH'
+    assert board._turn_side() == 'NORTH'
     board._turn = 'SOUTH'
-    assert board.turn_side() == 'SOUTH'
+    assert board._turn_side() == 'SOUTH'
 
 
 def test_documentation_framework_functional():

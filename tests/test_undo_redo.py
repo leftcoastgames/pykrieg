@@ -820,13 +820,13 @@ class TestArsenalDestructionUndo:
         board.make_turn_move(9, 10, 11, 10)
 
         # Verify arsenal destroyed
-        assert board.get_terrain(11, 10) is None
+        assert board._get_terrain(11, 10) is None
 
         # Undo the move that destroyed arsenal
         board.undo()
 
         # Verify arsenal recreated
-        terrain = board.get_terrain(11, 10)
+        terrain = board._get_terrain(11, 10)
         assert terrain == 'ARSENAL'
         # Owner is stored separately in _arsenal_owners
         assert (11, 10) in board._arsenal_owners
@@ -846,17 +846,17 @@ class TestArsenalDestructionUndo:
 
         # Move onto arsenal directly (distance 2)
         board.make_turn_move(9, 10, 11, 10)
-        assert board.get_terrain(11, 10) is None
+        assert board._get_terrain(11, 10) is None
 
         # Undo the move that destroyed arsenal
         board.undo()
-        assert board.get_terrain(11, 10) is not None
+        assert board._get_terrain(11, 10) is not None
 
         # Redo
         board.redo()
 
         # Verify arsenal destroyed again
-        assert board.get_terrain(11, 10) is None
+        assert board._get_terrain(11, 10) is None
 
 
 class TestRetreatTrackingUndo:
@@ -1110,7 +1110,7 @@ class TestHistoryTrimming:
 
         rng = random.Random(5)
         board = create_default_game()
-        assert board.undo_redo_manager.max_history == 0
+        assert board._undo_redo_manager.max_history == 0
         boundaries = 0
         for _ in range(300):
             if board.is_game_over():

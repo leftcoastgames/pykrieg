@@ -97,9 +97,9 @@ def test_get_unit_invalid_coordinates():
 def test_turn_side():
     """Test turn_side method returns current turn."""
     board = Board()
-    assert board.turn_side() == 'NORTH'
+    assert board._turn_side() == 'NORTH'
     board._turn = 'SOUTH'
-    assert board.turn_side() == 'SOUTH'
+    assert board._turn_side() == 'SOUTH'
 
 
 def test_territory_boundary():
@@ -327,7 +327,7 @@ def test_turn_mutation():
     # Direct mutation (not recommended but possible)
     board._turn = 'SOUTH'
     assert board.turn == 'SOUTH'
-    assert board.turn_side() == 'SOUTH'
+    assert board._turn_side() == 'SOUTH'
 
     # Change back
     board._turn = 'NORTH'

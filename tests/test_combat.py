@@ -646,10 +646,10 @@ class TestRetreatTracking:
         board = Board()
         board.create_and_place_unit(5, 12, "INFANTRY", "SOUTH")
 
-        board.add_pending_retreat(5, 12)
+        board._add_pending_retreat(5, 12)
 
         assert board.has_pending_retreat(5, 12) is True
-        assert (5, 12) in board.get_pending_retreats()
+        assert (5, 12) in board._get_pending_retreats()
 
     def test_add_multiple_pending_retreats(self):
         """Test adding multiple units to pending retreats."""
@@ -658,11 +658,11 @@ class TestRetreatTracking:
         board.create_and_place_unit(5, 12, "CAVALRY", "SOUTH")
         board.create_and_place_unit(6, 10, "CANNON", "SOUTH")
 
-        board.add_pending_retreat(5, 10)
-        board.add_pending_retreat(5, 12)
-        board.add_pending_retreat(6, 10)
+        board._add_pending_retreat(5, 10)
+        board._add_pending_retreat(5, 12)
+        board._add_pending_retreat(6, 10)
 
-        retreats = board.get_pending_retreats()
+        retreats = board._get_pending_retreats()
         assert len(retreats) == 3
         assert (5, 10) in retreats
         assert (5, 12) in retreats
@@ -673,11 +673,11 @@ class TestRetreatTracking:
         board = Board()
         board.create_and_place_unit(5, 12, "INFANTRY", "SOUTH")
 
-        board.add_pending_retreat(5, 12)
-        board.add_pending_retreat(5, 12)  # Try to add again
-        board.add_pending_retreat(5, 12)  # And again
+        board._add_pending_retreat(5, 12)
+        board._add_pending_retreat(5, 12)  # Try to add again
+        board._add_pending_retreat(5, 12)  # And again
 
-        retreats = board.get_pending_retreats()
+        retreats = board._get_pending_retreats()
         assert len(retreats) == 1  # Only one entry
         assert retreats.count((5, 12)) == 1
 
@@ -687,12 +687,12 @@ class TestRetreatTracking:
         board.create_and_place_unit(5, 10, "INFANTRY", "SOUTH")
         board.create_and_place_unit(5, 12, "CAVALRY", "SOUTH")
 
-        board.add_pending_retreat(5, 10)
-        board.add_pending_retreat(5, 12)
-        assert len(board.get_pending_retreats()) == 2
+        board._add_pending_retreat(5, 10)
+        board._add_pending_retreat(5, 12)
+        assert len(board._get_pending_retreats()) == 2
 
-        board.clear_pending_retreats()
-        assert len(board.get_pending_retreats()) == 0
+        board._clear_pending_retreats()
+        assert len(board._get_pending_retreats()) == 0
         assert board.has_pending_retreat(5, 10) is False
         assert board.has_pending_retreat(5, 12) is False
 
@@ -705,7 +705,7 @@ class TestRetreatTracking:
         assert board.has_pending_retreat(5, 10) is False
         assert board.has_pending_retreat(5, 12) is False
 
-        board.add_pending_retreat(5, 10)
+        board._add_pending_retreat(5, 10)
 
         assert board.has_pending_retreat(5, 10) is True
         assert board.has_pending_retreat(5, 12) is False
@@ -715,36 +715,36 @@ class TestRetreatTracking:
         board = Board()
 
         with pytest.raises(ValueError, match="Invalid coordinates"):
-            board.add_pending_retreat(-1, 0)
+            board._add_pending_retreat(-1, 0)
 
         with pytest.raises(ValueError, match="Invalid coordinates"):
-            board.add_pending_retreat(20, 0)
+            board._add_pending_retreat(20, 0)
 
         with pytest.raises(ValueError, match="Invalid coordinates"):
-            board.add_pending_retreat(0, -1)
+            board._add_pending_retreat(0, -1)
 
         with pytest.raises(ValueError, match="Invalid coordinates"):
-            board.add_pending_retreat(0, 25)
+            board._add_pending_retreat(0, 25)
 
     def test_add_retreat_empty_square(self):
         """Test adding retreat on empty square raises error."""
         board = Board()
 
         with pytest.raises(ValueError, match="No unit at"):
-            board.add_pending_retreat(5, 12)
+            board._add_pending_retreat(5, 12)
 
     def test_get_pending_retreats_returns_list(self):
         """Test that get_pending_retreats returns a list, not reference."""
         board = Board()
         board.create_and_place_unit(5, 12, "INFANTRY", "SOUTH")
 
-        board.add_pending_retreat(5, 12)
-        retreats1 = board.get_pending_retreats()
-        retreats2 = board.get_pending_retreats()
+        board._add_pending_retreat(5, 12)
+        retreats1 = board._get_pending_retreats()
+        retreats2 = board._get_pending_retreats()
 
         # Modifying returned list shouldn't affect internal state
         retreats1.append((0, 0))
-        assert (0, 0) not in board.get_pending_retreats()
+        assert (0, 0) not in board._get_pending_retreats()
         assert len(retreats2) == 1
 
 
@@ -759,19 +759,19 @@ class TestTurnTracking:
     def test_turn_number_setter(self):
         """Test setting turn number."""
         board = Board()
-        board.turn_number = 42
+        board._turn_number = 42
         assert board.turn_number == 42
 
     def test_current_phase_initialization(self):
         """Test current phase initializes to MOVEMENT."""
         board = Board()
-        assert board.current_phase == "M"  # Using constant
+        assert board.phase == "M"  # Using constant
 
     def test_current_phase_setter(self):
-        """Test setting current phase."""
+        """The phase is not writable from the outside; only actions change it."""
         board = Board()
-        board.current_phase = "B"
-        assert board.current_phase == "B"
+        with pytest.raises(AttributeError):
+            board.phase = "B"  # type: ignore[attr-defined]
 
     def test_increment_turn(self):
         """Test increment_turn increments and switches player."""
@@ -779,30 +779,30 @@ class TestTurnTracking:
         initial_turn = board.turn_number
         initial_player = board.turn
 
-        board.increment_turn()
+        board._increment_turn()
 
         assert board.turn_number == initial_turn + 1
         assert board.turn != initial_player
-        assert board.current_phase == "M"  # Resets to movement
+        assert board.phase == "M"  # Resets to movement
 
     def test_multiple_increment_turn(self):
         """Test multiple turn increments."""
         board = Board()
 
         for i in range(5):
-            board.increment_turn()
+            board._increment_turn()
             assert board.turn_number == i + 2
 
     def test_phase_persistence_within_turn(self):
         """Test phase persists when not incrementing turn."""
         board = Board()
-        board.current_phase = "B"
+        board.switch_to_battle_phase()
 
-        assert board.current_phase == "B"
+        assert board.phase == "B"
 
         # Phase should remain B until turn is incremented
-        board.turn_number = 10
-        assert board.current_phase == "B"
+        board._turn_number = 10
+        assert board.phase == "B"
 
 
 class TestSwiftUnits:
@@ -863,7 +863,7 @@ class TestBoardCombatMethods:
         board.create_and_place_unit(5, 11, "CAVALRY", "NORTH")
         board.create_and_place_unit(5, 12, "INFANTRY", "SOUTH")
 
-        result = board.calculate_combat(5, 12, "NORTH", "SOUTH")
+        result = board._calculate_combat(5, 12, "NORTH", "SOUTH")
 
         assert result['attack_power'] == 7
         assert result['defense_power'] == 6
@@ -874,7 +874,7 @@ class TestBoardCombatMethods:
         board = Board()
         board.create_and_place_unit(5, 12, "INFANTRY", "SOUTH")
 
-        captured = board.execute_capture(5, 12)
+        captured = board._execute_capture(5, 12)
 
         assert captured.unit_type == "INFANTRY"
         assert board.get_unit(5, 12) is None

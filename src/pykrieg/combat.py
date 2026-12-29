@@ -146,7 +146,7 @@ def get_line_units(board: Board, target_row: int, target_col: int,
     current_col = target_col + col_offset
 
     while board.is_valid_square(current_row, current_col):
-        unit = board.get_unit(current_row, current_col)
+        unit = board._get_unit(current_row, current_col)
         if unit is not None:
             if getattr(unit, 'owner', None) == owner:
                 units.append((current_row, current_col, unit))
@@ -190,7 +190,7 @@ def _may_attack(board: Board, row: int, col: int, unit: object) -> Tuple[bool, s
     """
     if not _in_communication(board, row, col, unit):
         return False, "Out of communication"
-    if board.is_unit_retreated(row, col):
+    if board._is_unit_retreated(row, col):
         return False, "Retreated this turn"
     return True, ""
 
@@ -223,8 +223,8 @@ def _resolve_powers(board: Board, target_row: int, target_col: int,
     """
     board._ensure_network_calculated()
 
-    target_unit = board.get_unit(target_row, target_col)
-    target_terrain = board.get_terrain(target_row, target_col)
+    target_unit = board._get_unit(target_row, target_col)
+    target_terrain = board._get_terrain(target_row, target_col)
     charge_allowed = target_terrain not in CHARGE_EXCLUDED_TERRAIN
     breaks_at_fortress = board.ruleset.fortress_cavalry_breaks_charge
 
@@ -284,7 +284,7 @@ def _can_charge(board: Board, row: int, col: int, unit: object) -> bool:
     A cavalry unit charges only when it is in communication, has not retreated
     this turn and is not standing in a fortress.
     """
-    if board.get_terrain(row, col) == constants.TERRAIN_FORTRESS:
+    if board._get_terrain(row, col) == constants.TERRAIN_FORTRESS:
         return False
     allowed, _reason = _may_attack(board, row, col, unit)
     return allowed
@@ -303,9 +303,9 @@ def _resolve_attack_line(board: Board, target_row: int, target_col: int,
     column_size = 0
 
     while board.is_valid_square(row, col):
-        if board.get_terrain(row, col) == constants.TERRAIN_MOUNTAIN:
+        if board._get_terrain(row, col) == constants.TERRAIN_MOUNTAIN:
             break  # Mountains completely obstruct fire
-        unit = board.get_unit(row, col)
+        unit = board._get_unit(row, col)
 
         if unit is None:
             column_open = False  # A gap breaks "aligned without a break"
@@ -318,7 +318,7 @@ def _resolve_attack_line(board: Board, target_row: int, target_col: int,
             break  # An enemy unit obstructs the fire of everything behind it
 
         is_cavalry = _unit_type(unit) == constants.UNIT_CAVALRY
-        in_fortress = board.get_terrain(row, col) == constants.TERRAIN_FORTRESS
+        in_fortress = board._get_terrain(row, col) == constants.TERRAIN_FORTRESS
 
         if column_open and is_cavalry and in_fortress and not breaks_at_fortress:
             # Reading "does not take part in a charge": the alignment is not
@@ -386,9 +386,9 @@ def _resolve_defense_line(board: Board, target_row: int, target_col: int,
     distance = 1
 
     while board.is_valid_square(row, col):
-        if board.get_terrain(row, col) == constants.TERRAIN_MOUNTAIN:
+        if board._get_terrain(row, col) == constants.TERRAIN_MOUNTAIN:
             break  # Mountains completely obstruct fire
-        unit = board.get_unit(row, col)
+        unit = board._get_unit(row, col)
 
         if unit is None:
             row += row_offset
@@ -530,7 +530,7 @@ def is_unit_in_range(board: Board, unit_row: int, unit_col: int,
     Returns:
         True if unit is within range, False otherwise
     """
-    unit = board.get_unit(unit_row, unit_col)
+    unit = board._get_unit(unit_row, unit_col)
     if unit is None:
         return False
 
@@ -596,7 +596,7 @@ def is_path_blocked_by_enemy(board: Board, unit_row: int, unit_col: int,
             # Should not happen if units are on valid squares
             break
 
-        unit_in_path = board.get_unit(current_row, current_col)
+        unit_in_path = board._get_unit(current_row, current_col)
         if unit_in_path is not None:
             unit_owner = getattr(unit_in_path, 'owner', None)
             # Check if this is an enemy unit
@@ -831,7 +831,7 @@ def execute_capture(board: Board, target_row: int, target_col: int) -> object:
     Note:
         Retreat execution is handled in turn management (0.1.4).
     """
-    unit = board.get_unit(target_row, target_col)
+    unit = board._get_unit(target_row, target_col)
     if unit is None:
         raise ValueError(f"No unit to capture at ({target_row}, {target_col})")
 

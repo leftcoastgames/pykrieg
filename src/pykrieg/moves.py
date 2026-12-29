@@ -285,9 +285,9 @@ class LegalMoveGenerator:
         moves: List[Move] = []
         if board.is_game_over():
             return moves
-        if board.current_phase == constants.PHASE_MOVEMENT:
-            for from_row, from_col in board.get_units_by_owner(board.turn):
-                for to_row, to_col in board.get_legal_moves(from_row, from_col):
+        if board.phase == constants.PHASE_MOVEMENT:
+            for from_row, from_col in board._get_units_by_owner(board.turn):
+                for to_row, to_col in board._get_legal_moves(from_row, from_col):
                     rejected = board.move_rejection(from_row, from_col, to_row, to_col)
                     if pseudo or rejected is None:
                         moves.append(Move(square(from_row, from_col), square(to_row, to_col)))
@@ -300,7 +300,7 @@ class LegalMoveGenerator:
                 if board.turn == constants.PLAYER_NORTH
                 else constants.PLAYER_NORTH
             )
-            for row, col in board.get_units_by_owner(enemy):
+            for row, col in board._get_units_by_owner(enemy):
                 if pseudo or board.attack_rejection(row, col) is None:
                     moves.append(Move.attack(square(row, col)))
             # The battle phase's attack may be declined

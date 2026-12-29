@@ -96,7 +96,7 @@ def _coordinate(board: 'Board', text: str, what: str) -> Tuple[int, int]:
         ValueError: If the text is not a coordinate of this board.
     """
     try:
-        row, col = board.spreadsheet_to_tuple(text)
+        row, col = board._spreadsheet_to_tuple(text)
     except ValueError as err:
         raise ValueError(f"Invalid {what}: {text}") from err
     if not board.is_valid_square(row, col):
@@ -130,8 +130,8 @@ def board_to_fen(board: 'Board', include_turn_state: bool = True) -> str:
     for row in range(board.rows):
         row_fen = []
         for col in range(board.cols):
-            piece = board.get_unit(row, col)
-            terrain = board.get_terrain(row, col)
+            piece = board._get_unit(row, col)
+            terrain = board._get_terrain(row, col)
 
             if terrain == constants.TERRAIN_MOUNTAIN:
                 # Mountains are impassable: a unit on one is not a position
@@ -175,23 +175,23 @@ def board_to_fen(board: 'Board', include_turn_state: bool = True) -> str:
 
     # Build turn info
     turn_char = 'N' if board.turn == constants.PLAYER_NORTH else 'S'
-    phase = board.current_phase
+    phase = board.phase
     turn_number = str(board.turn_number)
 
     # Build actions based on current phase
     if phase == constants.PHASE_MOVEMENT:
         # Movement phase: [(from,to),(from,to),...] from _moves_made
         moves = [
-            (board.tuple_to_spreadsheet(from_row, from_col),
-             board.tuple_to_spreadsheet(to_row, to_col))
+            (board._tuple_to_spreadsheet(from_row, from_col),
+             board._tuple_to_spreadsheet(to_row, to_col))
             for from_row, from_col, to_row, to_col in board._moves_made
         ]
         actions_str = '[' + ','.join(f'({frm},{to})' for frm, to in moves) + ']'
     elif phase == constants.PHASE_BATTLE:
         # Battle phase: <target> or 'pass'
-        attack_target = board.get_attack_target()
+        attack_target = board._get_attack_target()
         if attack_target is not None:
-            actions_str = board.tuple_to_spreadsheet(attack_target[0], attack_target[1])
+            actions_str = board._tuple_to_spreadsheet(attack_target[0], attack_target[1])
         else:
             actions_str = 'pass'
     else:
@@ -201,7 +201,7 @@ def board_to_fen(board: 'Board', include_turn_state: bool = True) -> str:
     # A unit of the side to move that still owes its retreat is in the
     # file too, not only the units waiting for their own turn.
     retreat_list: List[str] = []
-    for row, col in board.get_retreats_owed():
+    for row, col in board._get_retreats_owed():
         retreat_list.extend([str(row), str(col)])
     retreats_str = f"[{','.join(retreat_list)}]"
 
@@ -209,7 +209,7 @@ def board_to_fen(board: 'Board', include_turn_state: bool = True) -> str:
     # of the turn, and the format has no mark for it: a retreat move is
     # written like any move, and a unit that stays in place made no move
     # at all. Loaded, the unit would add attack power again this turn.
-    retreated = board.get_units_retreated_this_turn()
+    retreated = board._get_units_retreated_this_turn()
     if retreated:
         row, col = retreated[0]
         raise ValueError(
@@ -357,7 +357,7 @@ def fen_to_board(fen_string: str, ruleset: Optional['RuleSet'] = None) -> 'Board
             to_pos = _coordinate(board, to, "move destination")
             if from_pos == to_pos:
                 raise ValueError(f"Invalid move format: ({frm},{to}) goes nowhere")
-            moved = board.get_unit(*to_pos)
+            moved = board._get_unit(*to_pos)
             if getattr(moved, 'owner', None) != board.turn:
                 raise ValueError(
                     f"Invalid move format: no unit of the side to move on {to}"
@@ -383,13 +383,13 @@ def fen_to_board(fen_string: str, ruleset: Optional['RuleSet'] = None) -> 'Board
             row, col = numbers[index], numbers[index + 1]
             if not board.is_valid_square(row, col):
                 raise ValueError(f"Invalid retreat position: ({row}, {col})")
-            board.add_pending_retreat(row, col)
+            board._add_pending_retreat(row, col)
 
     # A dislodged unit of the side to move retreats before anything else.
     # A unit with nowhere to retreat to would have been destroyed at the
     # start of the turn, so a file that still shows one is not a position
     # play can reach: it is refused rather than quietly changed.
-    destroyed = board.resolve_retreats()
+    destroyed = board._resolve_retreats()
     if destroyed:
         row, col = destroyed[0][0], destroyed[0][1]
         raise ValueError(

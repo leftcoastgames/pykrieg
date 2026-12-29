@@ -37,7 +37,7 @@ def state(board):
     """Units, player, phase and the counters of the turn, in a comparable form."""
     units = sorted(
         (row, col, board.get_unit_type(row, col), board.get_unit_owner(row, col),
-         board.has_moved_this_turn(row, col), board.is_unit_retreated(row, col))
+         board._has_moved_this_turn(row, col), board._is_unit_retreated(row, col))
         for row in range(board.rows)
         for col in range(board.cols)
         if board.get_unit(row, col) is not None
@@ -46,19 +46,19 @@ def state(board):
         units,
         board.turn,
         board.turn_number,
-        board.current_phase,
+        board.phase,
         board.get_moves_this_turn(),
         board.get_attacks_this_turn(),
         board.get_attack_target(),
         sorted(board.get_units_must_retreat()),
-        sorted(board.get_pending_retreats()),
+        sorted(board._get_pending_retreats()),
         board.is_game_over(),
     )
 
 
 def stack_types(board):
     """The actions on the undo stack, oldest first."""
-    return [type(action).__name__ for action in board.undo_redo_manager.undo_stack]
+    return [type(action).__name__ for action in board._undo_redo_manager.undo_stack]
 
 
 def north_before_a_charge():
@@ -119,7 +119,7 @@ class TestPhaseSwitchUndo:
         board = ongoing_board()
         board.switch_to_battle_phase()
         assert stack_types(board) == ["PhaseChange"]
-        action = board.undo_redo_manager.undo_stack[0]
+        action = board._undo_redo_manager.undo_stack[0]
         assert (action.from_phase, action.to_phase) == ("M", "B")
 
     def test_undo_returns_to_the_movement_phase(self):
@@ -130,11 +130,11 @@ class TestPhaseSwitchUndo:
         board.make_turn_move(5, 5, 6, 5)
 
         board.switch_to_battle_phase()
-        assert board.current_phase == "B"
+        assert board.phase == "B"
         board.undo()
 
         # The move still stands; only the switch is taken back
-        assert board.current_phase == "M"
+        assert board.phase == "M"
         assert board.get_moves_this_turn() == 1
         assert board.get_unit(6, 5) is not None
         assert board.move_rejection(6, 5, 7, 5) is REASON.UNIT_ALREADY_MOVED
@@ -150,7 +150,7 @@ class TestPhaseSwitchUndo:
         board.switch_to_battle_phase()
         board.undo()
         board.redo()
-        assert board.current_phase == "B"
+        assert board.phase == "B"
         assert stack_types(board) == ["PhaseChange"]
 
     def test_a_new_action_clears_the_redo_of_a_switch(self):
@@ -172,7 +172,7 @@ class TestPassUndo:
         board.switch_to_battle_phase()
         board.pass_attack()
         assert stack_types(board) == ["PhaseChange", "PassAction"]
-        assert board.undo_redo_manager.undo_stack[1].attacker == NORTH
+        assert board._undo_redo_manager.undo_stack[1].attacker == NORTH
 
     def test_undo_gives_the_attack_back(self):
         """Undoing the pass gives the attack back."""
@@ -181,7 +181,7 @@ class TestPassUndo:
         board.undo()
 
         # Battle phase, the attack not spent: it has to be declared or passed
-        assert board.current_phase == "B"
+        assert board.phase == "B"
         assert board.get_attacks_this_turn() == 0
         assert board.pass_rejection() is None
         assert board.end_turn_rejection() is REASON.ATTACK_OR_PASS_REQUIRED
@@ -342,16 +342,16 @@ class TestSavedTurnState:
         """A loaded passed turn still undoes to the movement phase."""
         board = load(save(north_after_a_pass(), tmp_path))
 
-        assert board.current_phase == "B"
+        assert board.phase == "B"
         assert board.get_attacks_this_turn() == 1
         assert board.end_turn_rejection() is None
         assert stack_types(board) == ["MoveAction", "PhaseChange", "PassAction"]
 
         board.undo()
-        assert board.current_phase == "B"
+        assert board.phase == "B"
         assert board.get_attacks_this_turn() == 0
         board.undo()
-        assert board.current_phase == "M"
+        assert board.phase == "M"
         assert board.get_moves_this_turn() == 1
         board.undo()
         assert board.get_moves_this_turn() == 0
@@ -359,7 +359,7 @@ class TestSavedTurnState:
         assert board.can_undo() is False
 
         board.redo(3)
-        assert board.current_phase == "B"
+        assert board.phase == "B"
         assert board.get_attacks_this_turn() == 1
 
     def test_switch_without_attack_or_pass_is_saved(self, tmp_path):
@@ -368,11 +368,11 @@ class TestSavedTurnState:
         board.switch_to_battle_phase()
         board = load(save(board, tmp_path))
 
-        assert board.current_phase == "B"
+        assert board.phase == "B"
         assert board.get_attacks_this_turn() == 0
         assert stack_types(board) == ["PhaseChange"]
         board.undo()
-        assert board.current_phase == "M"
+        assert board.phase == "M"
 
     def test_attack_is_saved_with_its_switch(self, tmp_path):
         """The attack saves together with its switch."""
@@ -384,9 +384,9 @@ class TestSavedTurnState:
         assert stack_types(board) == ["PhaseChange", "AttackAction"]
         board.undo()
         assert board.get_attacks_this_turn() == 0
-        assert board.get_pending_retreats() == []
+        assert board._get_pending_retreats() == []
         board.undo()
-        assert board.current_phase == "M"
+        assert board.phase == "M"
 
     def test_saved_again_after_loading(self, tmp_path):
         """A loaded turn saves again identically."""
@@ -406,11 +406,11 @@ class TestSavedTurnState:
         board = load(path)
 
         # The attack can only have been made in the battle phase
-        assert board.current_phase == "B"
+        assert board.phase == "B"
         assert stack_types(board) == ["PhaseChange", "AttackAction"]
         board.undo()
         board.undo()
-        assert board.current_phase == "M"
+        assert board.phase == "M"
 
     def test_passed_turn_saved_in_the_movement_phase_is_refused(self, tmp_path):
         """A passed turn saved in the movement phase is refused."""
@@ -507,7 +507,7 @@ class TestHistoryInForce:
 
         # Ten actions were recorded; the log keeps the last six, which begin
         # with South's move of turn 2
-        assert board.undo_redo_manager.get_history_size() == 6
+        assert board._undo_redo_manager.get_history_size() == 6
         path = save(board, tmp_path)
         turns = read_kfen(str(path)).turn_history
         assert [(turn.turn_number, turn.player) for turn in turns] == [
@@ -520,7 +520,7 @@ class TestHistoryInForce:
         assert turns[1].phase_change is not None
 
         loaded = load(path)
-        assert (loaded.turn_number, loaded.current_phase) == (3, "B")
+        assert (loaded.turn_number, loaded.phase) == (3, "B")
         assert stack_types(loaded) == ["MoveAction", "PhaseChange"]
 
 
@@ -543,7 +543,7 @@ def refuses_everything_but_the_retreat(board):
         board.switch_to_battle_phase()
     assert board.move_rejection(7, 6, 6, 5) is None
     board.make_turn_move(7, 6, 6, 5)
-    assert board.get_retreats_owed() == []
+    assert board._get_retreats_owed() == []
     assert board.get_units_must_retreat() == []
 
 
@@ -558,18 +558,18 @@ class TestOwedRetreats:
     def test_the_two_lists_are_told_apart(self):
         """The pending list stays empty while the owed obligation stands."""
         board = south_owes_a_retreat()
-        assert board.get_pending_retreats() == []
+        assert board._get_pending_retreats() == []
         assert board.get_units_must_retreat() == [(7, 6)]
-        assert board.get_retreats_owed() == [(7, 6)]
+        assert board._get_retreats_owed() == [(7, 6)]
 
     def test_pending_and_owed_are_both_listed(self):
         """The pending list and the owed obligation can both be listed."""
         board = south_owes_a_retreat()
         # North's infantry at (10, 10) dislodged, waiting for North's turn
-        board.add_pending_retreat(10, 10)
-        assert board.get_pending_retreats() == [(10, 10)]
+        board._add_pending_retreat(10, 10)
+        assert board._get_pending_retreats() == [(10, 10)]
         # The pending ones come first, then those owed this turn
-        assert board.get_retreats_owed() == [(10, 10), (7, 6)]
+        assert board._get_retreats_owed() == [(10, 10), (7, 6)]
 
     def test_undone_retreat_move_gives_the_obligation_back(self):
         """Undoing the retreat move restores the obligation."""
@@ -578,8 +578,8 @@ class TestOwedRetreats:
         board.undo()
         assert board.get_units_must_retreat() == [(7, 6)]
         # It is owed now, not pending: nothing waits for a later turn
-        assert board.get_pending_retreats() == []
-        assert board.get_retreats_owed() == [(7, 6)]
+        assert board._get_pending_retreats() == []
+        assert board._get_retreats_owed() == [(7, 6)]
 
     def test_kfen_keeps_the_obligation(self, tmp_path):
         """KFEN keeps the owed obligation across a save."""
@@ -598,11 +598,11 @@ class TestOwedRetreats:
     def test_both_lists_survive_a_kfen_round_trip(self, tmp_path):
         """Both lists survive a KFEN round trip."""
         board = south_owes_a_retreat()
-        board.add_pending_retreat(10, 10)
+        board._add_pending_retreat(10, 10)
         loaded = load(save(board, tmp_path))
         assert loaded.get_units_must_retreat() == [(7, 6)]
-        assert loaded.get_pending_retreats() == [(10, 10)]
-        assert loaded.get_retreats_owed() == [(10, 10), (7, 6)]
+        assert loaded._get_pending_retreats() == [(10, 10)]
+        assert loaded._get_retreats_owed() == [(10, 10), (7, 6)]
 
 
 def south_has_a_dislodged_unit():
@@ -624,7 +624,7 @@ def south_has_a_dislodged_unit():
     ):
         board.create_and_place_unit(row, col, kind, owner)
     board.enable_networks()
-    board.add_pending_retreat(1, 2)
+    board._add_pending_retreat(1, 2)
     board.end_turn()
     return board
 
@@ -676,7 +676,7 @@ class TestDislodgedUnits:
         """A dislodged unit stays listed and adds nothing new."""
         board = south_has_a_dislodged_unit()
         assert board.get_units_must_retreat() == []
-        assert board.get_dislodged_units() == [(1, 2)]
+        assert board._get_dislodged_units() == [(1, 2)]
         assert board.is_unit_online(1, 2, SOUTH) is False
         close_the_gap(board)
         assert board.is_unit_online(1, 2, SOUTH) is True
@@ -686,15 +686,15 @@ class TestDislodgedUnits:
         """The dislodged marking clears with the turn."""
         board = south_has_a_dislodged_unit()
         board.end_turn()
-        assert board.get_dislodged_units() == []
-        assert board.is_unit_retreated(1, 2) is False
+        assert board._get_dislodged_units() == []
+        assert board._is_unit_retreated(1, 2) is False
 
     def test_a_retreat_by_move_is_not_one(self):
         """A retreat made by move stops being a pending retreat."""
         board = south_owes_a_retreat()
         board.make_turn_move(7, 6, 6, 5)
-        assert board.is_unit_retreated(6, 5) is True
-        assert board.get_dislodged_units() == []
+        assert board._is_unit_retreated(6, 5) is True
+        assert board._get_dislodged_units() == []
 
     def test_kfen_round_trip(self, tmp_path):
         """The dislodged marking survives a KFEN round trip."""
@@ -712,7 +712,7 @@ class TestDislodgedUnits:
         """A file written before the key existed cannot say; nothing is marked."""
         path = rewrite(save(south_has_a_dislodged_unit(), tmp_path), drop_dislodged_units)
         loaded = load(path)
-        assert loaded.is_unit_retreated(1, 2) is False
+        assert loaded._is_unit_retreated(1, 2) is False
         close_the_gap(loaded)
         assert attack_on_north_infantry(loaded) == 4
 
@@ -740,12 +740,12 @@ class TestDislodgedUnits:
         """Only a unit still standing on its square can be marked dislodged."""
         board = north_after_a_pass()
         with pytest.raises(ValueError, match="has moved this turn"):
-            board.mark_dislodged(6, 5)
+            board._mark_dislodged(6, 5)
         board = south_owes_a_retreat()
         with pytest.raises(ValueError, match="has to retreat first"):
-            board.mark_dislodged(7, 6)
+            board._mark_dislodged(7, 6)
         with pytest.raises(ValueError, match="Invalid coordinates"):
-            board.mark_dislodged(20, 0)
+            board._mark_dislodged(20, 0)
 
     def test_fen_refuses_rather_than_lose_it(self):
         """The plain FEN has no field for it, so it does not write the game."""
@@ -786,7 +786,7 @@ class TestUnitsPutBack:
             board.create_and_place_unit(row, col, INF, owner)
         board.enable_networks()
         unit = board.get_unit(0, 0)
-        board.add_pending_retreat(0, 0)
+        board._add_pending_retreat(0, 0)
         board.end_turn()
         assert board.get_unit(0, 0) is None
         board.undo()
@@ -809,9 +809,9 @@ class TestUnitsPutBack:
         # Back over the capture, North's switch, the end of the turn, the pass
         # and the switch
         board.undo(5)
-        assert (board.turn, board.current_phase) == (SOUTH, "M")
+        assert (board.turn, board.phase) == (SOUTH, "M")
         assert board.get_unit(6, 5) is unit
-        assert board.is_unit_retreated(6, 5) is True
+        assert board._is_unit_retreated(6, 5) is True
         assert board.move_rejection(6, 5, 5, 5) is REASON.UNIT_ALREADY_MOVED
         # Before the retreat was made, the same move was legal
         board.undo()
@@ -830,11 +830,11 @@ class TestRetreatMoveMark:
         """The retreat move undoes and redoes coherently."""
         board = south_owes_a_retreat()
         board.make_turn_move(7, 6, 6, 5)
-        assert board.get_units_retreated_this_turn() == [(6, 5)]
+        assert board._get_units_retreated_this_turn() == [(6, 5)]
         board.undo()
-        assert board.get_units_retreated_this_turn() == []
+        assert board._get_units_retreated_this_turn() == []
         board.redo()
-        assert board.get_units_retreated_this_turn() == [(6, 5)]
+        assert board._get_units_retreated_this_turn() == [(6, 5)]
 
     def test_kfen_keeps_the_mark_and_fen_refuses(self, tmp_path):
         """KFEN keeps the moved dislodged mark while FEN refuses it."""
@@ -845,7 +845,7 @@ class TestRetreatMoveMark:
         assert calculate_attack_power(board, 6, 7, SOUTH) == 0
 
         loaded = load(save(board, tmp_path))
-        assert loaded.is_unit_retreated(6, 5) is True
+        assert loaded._is_unit_retreated(6, 5) is True
         assert calculate_attack_power(loaded, 6, 7, SOUTH) == 0
 
         # The plain format has no mark for it and says so; the board alone,

@@ -416,7 +416,7 @@ class UndoRedoManager:
 
             # The game state follows from the position: undoing the action
             # that won the game reopens it
-            board.check_victory()
+            board._check_victory()
         finally:
             self._recording_during_undo_redo = False
 
@@ -465,7 +465,7 @@ class UndoRedoManager:
             board._network_dirty = True
 
             # The game state follows from the position
-            board.check_victory()
+            board._check_victory()
         finally:
             self._recording_during_undo_redo = False
 
@@ -626,7 +626,7 @@ class UndoRedoManager:
         to_pos = action.to_pos
 
         # Get unit from destination
-        unit = board.get_unit(to_pos[0], to_pos[1])
+        unit = board._get_unit(to_pos[0], to_pos[1])
         if unit is None:
             raise ValueError(f"No unit at destination {to_pos} to undo move")
 
@@ -659,7 +659,7 @@ class UndoRedoManager:
         # attack of the turn, so that attack is available again.
         if action.destroyed_arsenal:
             row, col, owner = action.destroyed_arsenal
-            board.restore_arsenal(row, col, owner)
+            board._restore_arsenal(row, col, owner)
             board._attacks_this_turn = max(0, board._attacks_this_turn - 1)
 
     def _undo_attack(self, board: Any, action: AttackAction) -> None:
@@ -769,7 +769,7 @@ class UndoRedoManager:
         # objects the turn change removed when the record holds them
         for index, captured in enumerate(action.captured_units):
             row, col = captured['row'], captured['col']
-            if board.get_unit(row, col) is not None:
+            if board._get_unit(row, col) is not None:
                 continue
             kept = (
                 action.captured_unit_objects[index]
@@ -796,7 +796,7 @@ class UndoRedoManager:
 
         # Call make_turn_move to re-execute the move
         # This will handle all of tracking and state updates
-        board.make_turn_move(from_pos[0], from_pos[1], to_pos[0], to_pos[1])
+        board._make_turn_move(from_pos[0], from_pos[1], to_pos[0], to_pos[1])
 
     def _redo_attack(self, board: Any, action: AttackAction) -> None:
         """Redo an attack action.
@@ -809,7 +809,7 @@ class UndoRedoManager:
 
         # Call make_turn_attack to re-execute the attack
         # This will handle all of tracking and state updates
-        board.make_turn_attack(target_pos[0], target_pos[1])
+        board._make_turn_attack(target_pos[0], target_pos[1])
 
     def _redo_phase_change(self, board: Any, action: PhaseChange) -> None:
         """Redo a switch to the battle phase.

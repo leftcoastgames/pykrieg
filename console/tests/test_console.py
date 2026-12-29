@@ -301,7 +301,7 @@ class TestCommandValidation:
         board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
 
         # Calculate networks so that infantry is online
-        board.calculate_network('NORTH')
+        board._calculate_network('NORTH')
 
         command = Command(CommandType.MOVE, {
             'from_row': 5,
@@ -579,7 +579,7 @@ class TestConsoleGameIntegration:
         game.board.create_and_place_unit(5, 12, "INFANTRY", "NORTH")
 
         # Calculate networks so that infantry is online
-        game.board.calculate_network('NORTH')
+        game.board._calculate_network('NORTH')
 
         # Use new spreadsheet format (e.g., "13F 13G" - column 13, row F=5 to G=6)
         command = parse_command("13F 13G")

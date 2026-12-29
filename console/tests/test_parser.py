@@ -294,7 +294,7 @@ class TestRefusalMessages:
         board = Board()
         for row, col, owner in ((5, 10, "SOUTH"), (12, 12, "NORTH"), (0, 0, "NORTH")):
             board.create_and_place_unit(row, col, "INFANTRY", owner)
-        board.add_pending_retreat(5, 10)
+        board._add_pending_retreat(5, 10)
         board.end_turn()
         return board
 

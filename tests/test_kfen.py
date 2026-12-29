@@ -594,7 +594,7 @@ class TestKFENBoardIntegration(unittest.TestCase):
         # Verify board state
         self.assertEqual(loaded_board.turn_number, board.turn_number)
         self.assertEqual(loaded_board.turn, board.turn)
-        self.assertEqual(loaded_board.current_phase, board.current_phase)
+        self.assertEqual(loaded_board.phase, board.phase)
 
         # Clean up
         if os.path.exists(kfen_file):

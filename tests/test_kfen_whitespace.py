@@ -98,8 +98,8 @@ class TestKFENWhitespace(unittest.TestCase):
         self.assertEqual(piece2_1924.owner, 'SOUTH')
 
         # Verify terrain
-        self.assertEqual(board1.get_terrain(5, 5), 'MOUNTAIN')
-        self.assertEqual(board2.get_terrain(5, 5), 'MOUNTAIN')
+        self.assertEqual(board1._get_terrain(5, 5), 'MOUNTAIN')
+        self.assertEqual(board2._get_terrain(5, 5), 'MOUNTAIN')
 
         # Clean up
         os.remove(kfen_file)
@@ -127,10 +127,10 @@ class TestKFENWhitespace(unittest.TestCase):
         board2 = reconstruct_board_from_history(document)
 
         # Verify all terrain types preserved
-        self.assertEqual(board2.get_terrain(2, 2), 'MOUNTAIN')
-        self.assertEqual(board2.get_terrain(3, 3), 'MOUNTAIN_PASS')
-        self.assertEqual(board2.get_terrain(4, 4), 'FORTRESS')
-        self.assertEqual(board2.get_terrain(5, 5), 'ARSENAL')
+        self.assertEqual(board2._get_terrain(2, 2), 'MOUNTAIN')
+        self.assertEqual(board2._get_terrain(3, 3), 'MOUNTAIN_PASS')
+        self.assertEqual(board2._get_terrain(4, 4), 'FORTRESS')
+        self.assertEqual(board2._get_terrain(5, 5), 'ARSENAL')
         self.assertEqual(board2.get_arsenal_owner(5, 5), 'SOUTH')
 
         # Verify pieces
@@ -186,9 +186,9 @@ class TestKFENWhitespace(unittest.TestCase):
 
         # Verify terrain
         # Row 2: "_________mmmm____________" - mountains at cols 9,10,11,12
-        self.assertEqual(board.get_terrain(2, 9), 'MOUNTAIN')
+        self.assertEqual(board._get_terrain(2, 9), 'MOUNTAIN')
         # Row 5: "____X____(I)_______________" - (I) is at col 9 (4 + 1 + 4 spaces)
-        self.assertEqual(board.get_terrain(5, 9), 'MOUNTAIN_PASS')
+        self.assertEqual(board._get_terrain(5, 9), 'MOUNTAIN_PASS')
 
     def test_multiple_roundtrip_preserves_state(self):
         """Test that multiple save/load cycles preserve all state."""
@@ -215,8 +215,8 @@ class TestKFENWhitespace(unittest.TestCase):
         self.assertEqual(piece_00.unit_type, 'INFANTRY')
         self.assertEqual(piece_00.owner, 'NORTH')
 
-        self.assertEqual(board1.get_terrain(3, 3), 'MOUNTAIN')
-        self.assertEqual(board1.get_terrain(7, 7), 'FORTRESS')
+        self.assertEqual(board1._get_terrain(3, 3), 'MOUNTAIN')
+        self.assertEqual(board1._get_terrain(7, 7), 'FORTRESS')
         self.assertEqual(board1.get_arsenal_owner(12, 12), 'NORTH')
 
         # Clean up

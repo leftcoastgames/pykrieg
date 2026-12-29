@@ -13,30 +13,30 @@ class TestAdjacencyRelayPropagation:
     def test_default_value_is_false(self):
         """The adjacency-relay rule is a named variant, off by default."""
         board = Board()
-        assert board.get_adjacency_relay_propagation() is False
-        assert Board(enable_adjacency_relay_propagation=True).get_adjacency_relay_propagation() is True
+        assert board._get_adjacency_relay_propagation() is False
+        assert Board(enable_adjacency_relay_propagation=True)._get_adjacency_relay_propagation() is True
 
     def test_constructor_sets_true_by_default(self):
         """Test constructor sets True when not specified."""
         board = Board(enable_adjacency_relay_propagation=True)
-        assert board.get_adjacency_relay_propagation() is True
+        assert board._get_adjacency_relay_propagation() is True
 
     def test_constructor_sets_false_when_specified(self):
         """Test constructor sets False when specified."""
         board = Board(enable_adjacency_relay_propagation=False)
-        assert board.get_adjacency_relay_propagation() is False
+        assert board._get_adjacency_relay_propagation() is False
 
     def test_setter_can_enable(self):
         """Test setter can enable Step 4."""
         board = Board(enable_adjacency_relay_propagation=False)
-        board.set_adjacency_relay_propagation(True)
-        assert board.get_adjacency_relay_propagation() is True
+        board._set_adjacency_relay_propagation(True)
+        assert board._get_adjacency_relay_propagation() is True
 
     def test_setter_can_disable(self):
         """Test setter can disable Step 4."""
         board = Board(enable_adjacency_relay_propagation=True)
-        board.set_adjacency_relay_propagation(False)
-        assert board.get_adjacency_relay_propagation() is False
+        board._set_adjacency_relay_propagation(False)
+        assert board._get_adjacency_relay_propagation() is False
 
     def test_setting_marks_network_dirty(self):
         """Test that setting the flag marks network as dirty."""
@@ -44,7 +44,7 @@ class TestAdjacencyRelayPropagation:
         board.enable_networks()
         assert not board._network_dirty  # Clean after enable
 
-        board.set_adjacency_relay_propagation(False)
+        board._set_adjacency_relay_propagation(False)
         assert board._network_dirty is True  # Dirty after change
 
         board.enable_networks()
