@@ -2,6 +2,29 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-28 — the release prep: both distributions in the pipeline (for #5)
+
+- Correction of record: the 2026-12-24 entry says the tag `v0.4.0` cuts at
+  the merge. It never did — no v0.4.0 tag, no release, PyPI still at 0.3.0.
+  The ship happens as a deliberate act under #5: `release.sh cut` on green
+  `main`, `release.yml` taking the rest.
+- `release.yml` carries both distributions now: the gate job runs the full
+  `make check` (it ran a lone engine pytest on 3.13), and the publish job
+  builds engine and console separately, attaches both to the GitHub
+  Release, and publishes engine-then-console to PyPI — two
+  trusted-publishing steps, one project each. The release body is the
+  helper's sanctioned shape: the version and the two PyPI links.
+- `pykrieg-console` comes to PyPI through a pending publisher (owner
+  `leftcoastgames`, repo `pykrieg`, workflow `release.yml`, no environment
+  — matching the workflow, which declares none); the first publish creates
+  the project. `pykrieg`'s publisher is configured but unproven: 0.3.0 was
+  uploaded with twine, so the 0.4.0 run is its first live use.
+- The engine's vestigial `console` extra leaves `pyproject.toml` — it was
+  only `windows-curses`, and `pip install pykrieg[console]` has delivered
+  no console since the split (the 0.3.0 PyPI page still advertised it).
+- instructions.md and the ROADMAP lose the stale `0.4.0`-branch framing:
+  the series is closed, `main` is the trunk, tags are cut on `main`.
+
 ## 2026-12-24 — the version closes
 
 - `main` merged in (`1e581a3`): the flat-tree law wins on `AGENTS.md`/
