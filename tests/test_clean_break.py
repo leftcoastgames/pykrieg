@@ -1,6 +1,6 @@
 """Tests for the clean break — the names the 0.4.0 API retired stay retired.
-The deprecated shims, the dict-shaped pieces, the Fen static class and the curated surface are pinned here.
-The phase-3.5 acceptance reads these.
+The deprecated shims, the dict-shaped pieces and the Fen static class are pinned here.
+The curated surface is pinned too. The phase 3.5 acceptance reads these.
 """
 
 import pykrieg
@@ -40,15 +40,19 @@ RETIRED_NAMES = (
 
 
 class TestRemovedShims:
+    """The retired shims stay gone from the Board."""
     def test_get_piece_and_set_piece_are_gone(self):
+        """get_piece and set_piece are no longer Board attributes."""
         assert not hasattr(Board, 'get_piece')
         assert not hasattr(Board, 'set_piece')
 
     def test_the_retired_names_are_not_exported(self):
+        """The retired names never appear in pykrieg.__all__."""
         for name in RETIRED_NAMES:
             assert name not in pykrieg.__all__
 
     def test_the_removed_names_are_absent_from_the_namespace(self):
+        """Fen, the KFEN dataclasses and RULE_OPTIONS left the namespace outright."""
         # Fen, the KFEN dataclasses and RULE_OPTIONS left the namespace
         # outright; GameState & co. stay importable, only out of __all__.
         for name in ('Fen', 'KFENDocument', 'KFENMetadata', 'RULE_OPTIONS'):
@@ -56,29 +60,37 @@ class TestRemovedShims:
 
 
 class TestDictPiecesGone:
+    """The dict-shaped piece API is gone from the types module."""
     def test_the_piece_typed_dict_is_gone(self):
+        """The Piece TypedDict no longer exists in pykrieg.types."""
         import pykrieg.types
 
         assert not hasattr(pykrieg.types, 'Piece')
 
 
 class TestFenClassGone:
+    """The Fen static class is gone from the fen module."""
     def test_the_fen_class_is_gone(self):
+        """pykrieg.fen no longer carries a Fen class."""
         import pykrieg.fen
 
         assert not hasattr(pykrieg.fen, 'Fen')
         assert 'Fen' not in pykrieg.__all__
 
     def test_the_module_functions_remain(self):
+        """The module-level board_to_fen function remains available."""
         board = Board()
         text = board_to_fen(board)
         assert fen_to_board(text).unit_map() == board.unit_map()
 
 
 class TestCuratedSurface:
+    """The curated surface: the vocabulary is pinned and every exported name exists."""
     def test_the_vocabulary_is_pinned(self):
+        """__all__ is exactly the expected vocabulary."""
         assert sorted(pykrieg.__all__) == sorted(EXPECTED_ALL)
 
     def test_every_exported_name_exists(self):
+        """Every name in __all__ resolves to a real attribute."""
         for name in pykrieg.__all__:
             assert getattr(pykrieg, name) is not None

@@ -1,4 +1,7 @@
-"""Test victory condition detection for Pykrieg 0.2.2."""
+"""Tests for the victory condition detection (Pykrieg 0.2.2).
+The victory conditions, the game states, and the winner determination run against configured boards.
+Runs against a fresh classic board per test.
+"""
 
 import pytest
 
@@ -168,8 +171,7 @@ class TestBoardIntegration:
     """Test victory condition integration with Board class."""
 
     def test_victory_checked_after_every_action(self) -> None:
-        """Rule 1: the game is won the moment the position is won, not at the
-        end of the turn."""
+        """Victory is checked after every action, not only at the turn's end."""
         board = Board()
 
         # Two North cannons (5 each) in reach of South's only infantry (6)

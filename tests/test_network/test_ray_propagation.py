@@ -1,4 +1,7 @@
-"""Tests for ray-based propagation (Step 1 & 2)."""
+"""Tests for the ray-based propagation (steps 1 and 2).
+The arsenal's rays bring squares online; terrain blocks the rays.
+Runs against a fresh classic board per test.
+"""
 
 
 from pykrieg.board import Board

@@ -1,7 +1,6 @@
-"""
-Unit tests for undo/redo functionality.
-
-Tests UndoRedoManager class and its integration with Board class.
+"""Unit tests for the undo/redo functionality.
+The UndoRedoManager and its integration with the Board hold across every action kind.
+The engine supports them all.
 """
 
 import pytest

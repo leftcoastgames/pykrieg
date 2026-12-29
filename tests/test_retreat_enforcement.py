@@ -1,4 +1,7 @@
-"""Tests for retreat enforcement (0.1.5)."""
+"""Tests for the retreat enforcement (0.1.5).
+The dislodged unit's obligations hold across the moves and the attacks.
+Runs against a fresh classic board per test.
+"""
 
 import pytest
 

@@ -12,9 +12,9 @@ Frontends import from this package; the console demo is the separate pykrieg-con
 
 ## src/pykrieg/board.py
 
-The Board — the 20x25 field with territories, terrain, units and the communication network.
-Owns coordinate checks, unit placement, move and attack validation, turn state and the undo hooks.
-Rule modules read it; the console, the protocol and the save formats all serialize it.
+The Board — the 20x25 field with territories, terrain, units, and the network.
+Owns coordinate checks, placement, move and attack validation, turn state, and the undo hooks.
+Rule modules read it; the console, the protocol, and the saves serialize it.
 
 - **class Board** — Represents 20x25 game board with territory divisions.
   - `rows` — Return number of rows.

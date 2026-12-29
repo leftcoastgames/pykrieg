@@ -1,12 +1,6 @@
-"""Comprehensive test suite for Pykrieg unit type system.
-
-Tests cover all 6 unit types with correct statistics from official rules:
-- Infantry: Atk 4 / Def 6 / Move 1 / Range 2
-- Cavalry: Atk 4 / Def 5 / Move 2 / Range 2
-- Cannon: Atk 5 / Def 8 / Move 1 / Range 3
-- Relay: Atk 0 / Def 1 / Move 1 / Range 0
-- Swift Cannon: Atk 5 / Def 8 / Move 2 / Range 3
-- Swift Relay: Atk 0 / Def 1 / Move 2 / Range 0
+"""Comprehensive test suite for the Pykrieg unit type system.
+All six unit types carry the official statistics from the rules.
+Infantry, cavalry, cannon, relay, swift cannon, and swift relay are all covered.
 """
 
 import pytest

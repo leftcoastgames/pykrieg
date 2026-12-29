@@ -1,4 +1,7 @@
-"""Tests for turn management system (0.1.4)."""
+"""Tests for the turn management system (0.1.4).
+The turn state, the summaries, and the phase transitions hold per the rules.
+Runs against a fresh classic board per test.
+"""
 
 import pytest
 

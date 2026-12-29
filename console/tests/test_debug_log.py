@@ -1,10 +1,6 @@
 """The opt-in debug log and the regenerated opening position.
-
-The demo used to write ``pykrieg_debug.log`` into the installed package
-directory on every start, and used to ship a KFEN file as its opening
-position. Both are gone: the log is written under the system cache directory
-only with ``--debug``, and the opening position is built from the engine's
-``pykrieg.layout`` tables.
+The log writes only under --debug, into the system cache directory.
+The opening position builds from the engine's layout tables, not a shipped file.
 """
 
 import logging
@@ -38,6 +34,7 @@ def console_logger() -> Iterator[logging.Logger]:
 
 
 class TestDebugLog:
+    """The opt-in debug log: nothing writes unless --debug asks."""
     def test_nothing_is_written_unless_asked(self, tmp_path, monkeypatch, console_logger):
         """A game started without --debug attaches no handler and writes no file."""
         monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
@@ -84,6 +81,7 @@ class TestDebugLog:
 
 
 class TestOpeningPosition:
+    """The demo opens on the engine's own default game, not on a shipped file."""
     def test_the_demo_opens_on_the_engines_default_game(self):
         """The opening position is pykrieg.layout's, with lines of communication on."""
         game = ConsoleGame(display_mode="compatibility")

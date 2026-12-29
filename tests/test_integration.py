@@ -1,5 +1,6 @@
-"""
-Integration tests for Pykrieg - testing complete workflows and scenarios.
+"""Integration tests for Pykrieg: complete workflows and scenarios.
+The workflows cross the movement, the combat, and the serialization layers.
+Runs against fresh classic boards.
 """
 
 from pykrieg import Board

@@ -1,6 +1,6 @@
-"""Test suite for parser edge cases.
-
-Tests parsing and validation with various edge conditions.
+"""Test suite for the parser's edge cases.
+Covers parsing and validation under the awkward conditions.
+Ranges, retreats, and the refused commands are all exercised.
 """
 
 import re
@@ -275,6 +275,7 @@ class TestRefusalMessages:
     """A refused command names the rule that refused it, then what to do."""
 
     def test_move_by_a_unit_out_of_communication(self):
+        """A unit out of communication is refused its move."""
         board = Board()
         board.set_arsenal(5, 5, "NORTH")
         board.create_and_place_unit(5, 9, "INFANTRY", "NORTH")
@@ -298,6 +299,7 @@ class TestRefusalMessages:
         return board
 
     def test_move_by_another_unit_while_a_retreat_is_owed(self):
+        """While a retreat is owed, another unit's move is refused."""
         board = self.south_owes_a_retreat()
         board.create_and_place_unit(18, 18, "INFANTRY", "SOUTH")
         command = Command(CommandType.MOVE, {
@@ -309,12 +311,14 @@ class TestRefusalMessages:
                          "unit moves (move the dislodged unit first)")
 
     def test_end_turn_while_a_retreat_is_owed(self):
+        """Ending the turn is refused while a retreat is owed."""
         is_valid, error = validate_command(self.south_owes_a_retreat(), Command(CommandType.END_TURN))
         assert is_valid is False
         assert error == ("Cannot end the turn: a dislodged unit must retreat before its "
                          "side does anything else (move the dislodged unit first)")
 
     def test_switch_to_battle_while_a_retreat_is_owed(self):
+        """Switching to battle is refused while a retreat is owed."""
         board = self.south_owes_a_retreat()
         command = Command(CommandType.PHASE, {'phase': 'battle'})
         is_valid, error = validate_command(board, command)
@@ -323,6 +327,7 @@ class TestRefusalMessages:
                          "before its side does anything else (move the dislodged unit first)")
 
     def test_attack_in_the_movement_phase(self):
+        """An attack command is refused in the movement phase."""
         board = Board()
         command = Command(CommandType.ATTACK, {'target_row': 5, 'target_col': 10})
         is_valid, error = validate_command(board, command)
@@ -331,6 +336,7 @@ class TestRefusalMessages:
                          "(use 'phase battle' to switch)")
 
     def test_attack_after_the_attack_of_the_turn(self):
+        """A second attack after the turn's attack is refused."""
         board = Board()
         board.switch_to_battle_phase()
         board._attacks_this_turn = 1
@@ -341,6 +347,7 @@ class TestRefusalMessages:
                          "(end the turn to continue)")
 
     def test_pass_after_the_attack_of_the_turn(self):
+        """A pass after the turn's attack is refused."""
         board = Board()
         board.switch_to_battle_phase()
         board._attacks_this_turn = 1
@@ -350,12 +357,14 @@ class TestRefusalMessages:
                          "(end the turn to continue)")
 
     def test_pass_in_the_movement_phase(self):
+        """A pass is refused in the movement phase."""
         is_valid, error = validate_command(Board(), Command(CommandType.PASS))
         assert is_valid is False
         assert error == ("Cannot pass: attacks are declared in the battle phase "
                          "(use 'phase battle' to switch)")
 
     def test_attack_on_an_empty_square(self):
+        """An attack on an empty square is refused."""
         board = Board()
         board.switch_to_battle_phase()
         command = Command(CommandType.ATTACK, {'target_row': 5, 'target_col': 10})
@@ -364,6 +373,7 @@ class TestRefusalMessages:
         assert error == "Cannot attack: there is no unit on the target square"
 
     def test_attack_on_an_enemy_out_of_range(self):
+        """An attack on an enemy out of range is refused."""
         board = Board()
         board.create_and_place_unit(5, 10, "INFANTRY", "NORTH")
         board.create_and_place_unit(15, 20, "INFANTRY", "SOUTH")

@@ -1,5 +1,6 @@
-"""
-Tests for FEN (Forsyth-Edwards Notation) serialization and deserialization.
+"""Tests for the FEN serialization and deserialization.
+Positions roundtrip through the FEN string forms.
+Includes the serializer's refusals and the piece stand-ins.
 """
 
 import pytest
@@ -357,6 +358,7 @@ class TestFenSerialization:
 
         # Create an invalid piece object (not a dict, no unit_type attribute)
         class InvalidPiece:
+            """A piece-shaped stand-in the serializer must refuse."""
             def __init__(self):
                 self.name = "invalid"
 

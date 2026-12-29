@@ -1,5 +1,6 @@
-"""
-Additional gap tests - stress, error paths, validation, compliance, performance, and docs.
+"""Additional gap tests: stress, error paths, validation, compliance, performance, and the docs.
+The cases cover what the main batteries leave open.
+Runs headless against the engine and the docs tree.
 """
 
 import time

@@ -1,9 +1,6 @@
-"""Tests for special rules and edge cases from 0.2.3.
-
-This module tests special rules including:
-- Cavalry charge restrictions (cannot attack fortress/pass)
-- Fortress occupation neutrality rules
-- Other edge cases
+"""Tests for the special rules and the edge cases from 0.2.3.
+Covers the cavalry charge restrictions and the fortress occupation neutrality.
+The other edge cases the rules matrix cites are exercised too.
 """
 
 

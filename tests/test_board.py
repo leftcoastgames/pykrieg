@@ -1,4 +1,7 @@
-"""Tests for the Board class."""
+"""Tests for the Board class.
+The board's basics: dimensions, placement, and the piece access.
+Runs against a fresh classic board per test.
+"""
 
 import pytest
 

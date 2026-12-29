@@ -1,4 +1,7 @@
-"""Tests for proximity-based propagation (Step 3)."""
+"""Tests for the proximity-based propagation (step 3).
+Friendly adjacency brings squares online without a relay.
+Runs against a fresh classic board per test.
+"""
 
 
 from pykrieg.board import Board

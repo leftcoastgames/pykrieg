@@ -1,6 +1,6 @@
-"""Tests for the python-chess surface — legality, push/pop, outcome, status and transforms.
-Every path runs against the classic default game; the old coordinate API keeps its own suite.
-The phase-3.2 acceptance reads these.
+"""The python-chess surface's battery: legality, the push/pop stack, outcome and status reads.
+Unit access, transforms, and the curated exports run against the classic default game.
+The retired coordinate API keeps its own suite.
 """
 
 import pytest
@@ -18,27 +18,33 @@ from pykrieg.board import Board
 
 
 class TestMoveGeneration:
+    """The legal move list's contract: presence, ownership, sizing, and the superset."""
     def test_default_game_has_legal_moves(self):
+        """The default game's legal move list is populated."""
         board = create_default_game()
         assert len(board.legal_moves) > 0
 
     def test_legal_moves_belongs_to_the_side_to_move(self):
+        """Every legal move moves the side to move's own unit."""
         board = create_default_game()
         for move in board.legal_moves:
             unit = board.unit_at(move.from_square)
             assert unit is not None and unit.owner == board.turn
 
     def test_len_matches_iteration(self):
+        """The length of the legal move list matches its iteration."""
         board = create_default_game()
         assert len(list(board.legal_moves)) == len(board.legal_moves)
 
     def test_membership(self):
+        """Legal moves answer membership tests."""
         board = create_default_game()
         first = next(iter(board.legal_moves))
         assert first in board.legal_moves
         assert Move('1A', '25T') not in board.legal_moves
 
     def test_five_moves_exhaust_the_movement_phase(self):
+        """The movement phase allows exactly five moves."""
         board = create_default_game()
         assert board.moves_left == 5
         for _ in range(5):
@@ -47,12 +53,15 @@ class TestMoveGeneration:
         assert len(board.legal_moves) == 0
 
     def test_pseudo_legal_is_never_smaller_than_legal(self):
+        """The pseudo-legal list is never smaller than the legal one."""
         board = create_default_game()
         assert len(board.pseudo_legal_moves) >= len(board.legal_moves)
 
 
 class TestPushAndPop:
+    """The push/pop undo stack: pushes apply, pops rewind, peeks preview, empties raise."""
     def test_push_moves_the_unit_and_grows_the_stack(self):
+        """A push moves the unit and grows the undo stack."""
         board = create_default_game()
         move = next(iter(board.legal_moves))
         from_square = move.from_square
@@ -62,6 +71,7 @@ class TestPushAndPop:
         assert board.move_stack == [move]
 
     def test_push_pop_restores_the_position(self):
+        """A push then a pop restores the exact position."""
         board = create_default_game()
         before = board.unit_map()
         move = next(iter(board.legal_moves))
@@ -70,6 +80,7 @@ class TestPushAndPop:
         assert board.unit_map() == before
 
     def test_peek_returns_the_last_push(self):
+        """A peek returns the last pushed move without consuming it."""
         board = create_default_game()
         first = next(iter(board.legal_moves))
         board.push(first)
@@ -80,6 +91,7 @@ class TestPushAndPop:
         assert board.pop() == first
 
     def test_pop_and_peek_on_empty_stack_raise(self):
+        """A pop or a peek on an empty stack raises IndexError."""
         board = create_default_game()
         with pytest.raises(IndexError):
             board.pop()
@@ -87,6 +99,7 @@ class TestPushAndPop:
             board.peek()
 
     def test_pop_rewinds_to_before_the_pushed_move(self):
+        """A pop rewinds the position to before the pushed move."""
         board = create_default_game()
         move = next(iter(board.legal_moves))
         board.push(move)
@@ -97,6 +110,7 @@ class TestPushAndPop:
         assert board.phase == 'M'
 
     def test_illegal_push_consumes_nothing(self):
+        """An illegal push raises and consumes no turn state."""
         from pykrieg.validation import IllegalActionError
 
         board = create_default_game()
@@ -105,13 +119,16 @@ class TestPushAndPop:
         assert board.move_stack == []
 
     def test_rejection_agrees_with_is_legal(self):
+        """The push's rejection agrees with is_legal on every legal move."""
         board = create_default_game()
         for move in board.legal_moves:
             assert board.is_legal(move)
 
 
 class TestAttackPhase:
+    """Attack legality per phase: battle yields attacks only, one attack per turn."""
     def test_battle_phase_yields_attacks_only(self):
+        """In the battle phase every legal move is an attack."""
         board = Board()
         board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
         board.create_and_place_unit(5, 12, 'INFANTRY', 'SOUTH')
@@ -122,6 +139,7 @@ class TestAttackPhase:
         assert any(move.target_square == SQUARES[5 * 25 + 12] for move in attacks)
 
     def test_attack_push_consumes_the_turns_attack(self):
+        """An attack push consumes the turn's single attack."""
         board = Board()
         board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
         board.create_and_place_unit(5, 12, 'INFANTRY', 'SOUTH')
@@ -133,6 +151,7 @@ class TestAttackPhase:
         assert board.move_stack == [attack]
 
     def test_a_move_form_in_battle_phase_raises(self):
+        """A move-form push in the battle phase raises IllegalActionError."""
         board = Board()
         board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
         board.switch_to_battle_phase()
@@ -142,6 +161,7 @@ class TestAttackPhase:
             board.push(Move('11F', '11G'))
 
     def test_an_attack_form_in_movement_phase_raises(self):
+        """An attack-form push in the movement phase raises IllegalActionError."""
         board = create_default_game()
         from pykrieg.validation import IllegalActionError
 
@@ -150,12 +170,15 @@ class TestAttackPhase:
 
 
 class TestOutcome:
+    """Outcome classification: ongoing is None with a star score; captures and draws too."""
     def test_ongoing_is_none_and_star(self):
+        """An ongoing game's outcome is None and its score carries the star."""
         board = create_default_game()
         assert board.outcome() is None
         assert board.result() == '*'
 
     def test_annihilation_maps_and_scores(self):
+        """Annihilation maps the wiped side and scores the termination."""
         board = create_default_game()
         for square in list(board.unit_map()):
             unit = board.unit_at(square)
@@ -170,6 +193,7 @@ class TestOutcome:
         assert board.result() == '1-0'
 
     def test_arsenals_captured_is_distinguished_from_collapse(self):
+        """An arsenal capture is distinguished from an army collapse."""
         board = create_default_game()
         for square in CLASSIC_ARSENALS['SOUTH']:
             board.destroy_arsenal(square[0], square[1])
@@ -180,6 +204,7 @@ class TestOutcome:
         assert outcome.termination == Termination.ARSENALS_CAPTURED
 
     def test_draw_carries_no_termination(self):
+        """A draw carries no termination marker."""
         from pykrieg import Outcome
 
         outcome = Outcome(None, None)
@@ -188,11 +213,14 @@ class TestOutcome:
 
 
 class TestStatus:
+    """Status flags: the default game is valid, and mountain stands and owed retreats flag."""
     def test_the_default_game_is_valid(self):
+        """The default game's status is VALID."""
         board = create_default_game()
         assert board.status() == Status.VALID
 
     def test_a_unit_on_a_mountain_is_flagged(self):
+        """A unit standing on a mountain is flagged in the status."""
         from pykrieg import create_classic_board
 
         board = create_classic_board()
@@ -200,6 +228,7 @@ class TestStatus:
         assert Status.UNIT_ON_MOUNTAIN in board.status()
 
     def test_an_owed_retreat_without_a_unit_is_flagged(self):
+        """An owed retreat with no unit left to retreat is flagged in the status."""
         board = Board()
         board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
         board.add_pending_retreat(5, 10)
@@ -208,13 +237,16 @@ class TestStatus:
 
 
 class TestUnitAccess:
+    """Unit access: name, pair, and index resolve; removal, placement, and the count hold."""
     def test_unit_at_accepts_every_form(self):
+        """unit_at accepts the name, the coordinate pair, and the square index alike."""
         board = create_default_game()
         forms = ('11F', (4, 10), SQUARES[135])
         units = [board.unit_at(form) for form in forms]
         assert units[0] is units[1] is units[2]
 
     def test_remove_unit_roundtrips(self):
+        """A removed unit is erased, and re-placing it restores the same unit."""
         board = Board()
         board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
         removed = board.remove_unit((5, 10))
@@ -222,10 +254,12 @@ class TestUnitAccess:
         assert board.unit_at((5, 10)) is None
 
     def test_unit_map_counts_the_default_army(self):
+        """The default army's unit map counts 34 units."""
         board = create_default_game()
         assert len(board.unit_map()) == 34
 
     def test_place_unit_takes_both_forms(self):
+        """place_unit takes the coordinate pair and the square index alike."""
         board = Board()
         board.place_unit((0, 0), Infantry('NORTH'))
         assert board.unit_at((0, 0)) is not None
@@ -234,13 +268,16 @@ class TestUnitAccess:
 
 
 class TestTransforms:
+    """Board transforms: copies are independent, mirrors swap sides, and renders work."""
     def test_copy_is_independent(self):
+        """A copy mutates independently of its original."""
         board = create_default_game()
         twin = board.copy()
         twin.remove_unit(next(iter(twin.unit_map())))
         assert len(twin.unit_map()) == len(board.unit_map()) - 1
 
     def test_mirror_twice_restores_the_position(self):
+        """Mirroring twice restores the exact position."""
         board = create_default_game()
         before = {sq: (u.unit_type, u.owner) for sq, u in board.unit_map().items()}
         board.mirror()
@@ -249,17 +286,20 @@ class TestTransforms:
         assert after == before
 
     def test_mirror_swaps_the_side_to_move(self):
+        """A mirror swaps the side to move."""
         board = create_default_game()
         assert board.turn == 'NORTH'
         board.mirror()
         assert board.turn == 'SOUTH'
 
     def test_transform_rejects_collisions(self):
+        """A transform onto an occupied square is rejected with a ValueError."""
         board = create_default_game()
         with pytest.raises(ValueError):
             board.transform(lambda square: 0)
 
     def test_str_renders_the_grid(self):
+        """str renders the twenty-row grid."""
         board = create_default_game()
         lines = str(board).split('\n')
         assert len(lines) == 20
@@ -269,13 +309,16 @@ class TestTransforms:
         assert set(str(empty).replace('\n', '')) == {'.'}
 
     def test_repr_carries_the_state(self):
+        """repr carries the position's state."""
         board = create_default_game()
         text = repr(board)
         assert 'NORTH' in text and 'M' in text and 'turn_number=1' in text
 
 
 class TestOutcomeStatusExports:
+    """The outcome and status names ride the package's curated exports."""
     def test_exported(self):
+        """Outcome and Status ride the package's curated exports."""
         import pykrieg
 
         for name in ('Outcome', 'Termination', 'Status'):

@@ -1,4 +1,7 @@
-"""Additional tests to increase console module coverage to 70%+."""
+"""Additional tests raising the console module's coverage past 70%.
+Covers the display, the game loop, and the integration seams the main suite under-exercises.
+Runs under the console package's own test harness.
+"""
 
 from io import StringIO
 from unittest.mock import MagicMock, patch

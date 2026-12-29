@@ -1,4 +1,7 @@
-"""Tests for terrain movement restrictions."""
+"""Tests for the terrain movement restrictions.
+The terrain forbids entry per its kind while the open field stays free.
+Runs against a fresh classic board per test.
+"""
 
 
 from pykrieg.board import Board

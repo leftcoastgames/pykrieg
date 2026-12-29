@@ -1,8 +1,6 @@
-"""
-Tests for KFEN whitespace handling in FEN strings.
-
-Tests that KFEN files can be saved with formatted FEN strings
-(newlines after each "/" for readability) and loaded correctly.
+"""Tests for the whitespace handling in the KFEN FEN strings.
+Files save with the formatted FEN strings — newlines after each slash — and load back correctly.
+Runs headless with the temp-file fixtures.
 """
 
 import os

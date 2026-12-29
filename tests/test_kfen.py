@@ -1,8 +1,6 @@
-"""
-Unit tests for KFEN (Krieg Forsyth-Edwards Notation) module.
-
-This module tests KFEN serialization, deserialization, validation,
-and board reconstruction.
+"""Unit tests for the KFEN module.
+Covers the serialization, the deserialization, the validation, and the reconstruction.
+The format's promises are the test's contract.
 """
 
 import json
