@@ -25,6 +25,13 @@ Append-only. Dated entries: what changed and why — evidence, not law.
   role died with the reconstructed `v*` history). `2-console-demo-split`
   stays: its 22 pre-merge SHAs are unreachable from `main`, and deleting
   the ref would orphan them — pinned for the post-release sweep.
+- Follow-up, same session: the pin resolved — `2-console-demo-split`
+  deleted (origin; the mirror follows its pull cycle) at the owner's call.
+  Tip `e75ec9ae2f7a9459c36293b7256cd2e2152c6831`
+  ("refactor(console): the console demo becomes its own distribution
+  (phase 2)", 2026-12-20) recorded here for provenance; its content had
+  already landed through the `0.4.0` branch's own phase-2 commits, so the
+  orphaned SHAs are the superseded pre-merge copies.
 
 ## 2026-12-28 — the release prep: both distributions in the pipeline (for #5)
 
