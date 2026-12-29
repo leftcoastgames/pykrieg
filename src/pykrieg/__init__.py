@@ -3,7 +3,7 @@ Exposes the board, the rules, the save formats and the protocol; every public na
 Frontends import from this package; the console demo is the separate pykrieg-console distribution.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.4.2"
 __author__ = "Corey Dunaway"
 __license__ = "GPL-3.0"
 

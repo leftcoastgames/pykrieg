@@ -53,6 +53,12 @@ class TestRemovedShims:
         for name in RETIRED_NAMES:
             assert name not in pykrieg.__all__
 
+    def test_the_package_version_matches_the_manifest(self):
+        """pykrieg.__version__ agrees with the installed distribution."""
+        import importlib.metadata
+
+        assert pykrieg.__version__ == importlib.metadata.version("pykrieg")
+
     def test_the_removed_names_are_absent_from_the_namespace(self):
         """Fen, the KFEN dataclasses and RULE_OPTIONS left the namespace outright."""
         # Fen, the KFEN dataclasses and RULE_OPTIONS left the namespace

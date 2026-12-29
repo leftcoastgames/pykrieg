@@ -3280,6 +3280,11 @@ class Board:
             for (row, col), unit in self.get_all_units().items()
         }
 
+    def terrain_at(self, square: IntoSquare) -> Optional[str]:
+        """Return the terrain of a square given in any accepted form, or None."""
+        square_value = coerce_square(square)
+        return self.get_terrain(square_row(square_value), square_col(square_value))
+
     def copy(self, stack: bool = True) -> 'Board':
         """Return an independent copy of the board.
 
