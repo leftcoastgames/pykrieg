@@ -1,7 +1,9 @@
 name: Release
 
-# Tag v* -> test, build, GitHub Release, PyPI (trusted publishing —
-# configured on PyPI for this repo under the leftcoastgames account).
+# Tag v* -> the gate, build both distributions, GitHub Release, PyPI for
+# both (trusted publishing — `pykrieg` is configured on the PyPI project;
+# `pykrieg-console` publishes through its pending publisher, which creates
+# the project on first use).
 
 on:
   push:
@@ -16,11 +18,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: leftcoastgames/standards/.github/actions/sibling-tools@main
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pip install -e ".[dev]"
-      - run: python -m pytest tests/ -p no:cacheprovider
+      - run: pip install -e ".[dev]" -e ./console ruff mypy
+      - run: make check
 
   publish:
     name: GitHub Release + PyPI
@@ -35,8 +38,31 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install build
-      - run: python -m build
+      - name: Build both distributions
+        run: |
+          python -m build --outdir dist .
+          python -m build --outdir console-dist console
+      - name: Write the release notes
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          {
+            echo "Release $ver."
+            echo ""
+            echo "PyPI: https://pypi.org/project/pykrieg/"
+            echo "PyPI: https://pypi.org/project/pykrieg-console/"
+          } > notes.md
       - uses: softprops/action-gh-release@v3
         with:
-          files: dist/*
-      - uses: pypa/gh-action-pypi-publish@release/v1
+          files: |
+            dist/*
+            console-dist/*
+          body_path: notes.md
+      - name: Publish the engine to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+      - name: Publish the console distribution to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: console-dist/
+
