@@ -317,8 +317,18 @@ class UndoRedoManager:
         self.action_history: List[Action] = []
         self.undo_stack: List[Action] = []
         self.redo_stack: List[Action] = []
+        # The sequence number of every action, beside its stack entry: a stamp
+        # that survives undo, redo and trimming, so a push can name the exact
+        # record it must later be unwound to.
+        self._next_seq: int = 1
+        self._undo_seqs: List[int] = []
+        self._redo_seqs: List[int] = []
         self.max_history: int = max_history
         self._recording_during_undo_redo: bool = False
+
+    def current_seq(self) -> int:
+        """Return the sequence number of the action on top of the undo stack; 0 when empty."""
+        return self._undo_seqs[-1] if self._undo_seqs else 0
 
     def record_action(self, action: Action) -> None:
         """Record an action for undo/redo.
@@ -330,14 +340,19 @@ class UndoRedoManager:
         if self._recording_during_undo_redo:
             return
 
+        seq = self._next_seq
+        self._next_seq += 1
+
         # Add to action history
         self.action_history.append(action)
 
         # Push to undo stack
         self.undo_stack.append(action)
+        self._undo_seqs.append(seq)
 
         # Clear redo stack
         self.redo_stack.clear()
+        self._redo_seqs.clear()
 
         # Trim history if needed
         if self.max_history > 0 and len(self.action_history) > self.max_history:
@@ -355,6 +370,7 @@ class UndoRedoManager:
         for index, stacked in enumerate(self.undo_stack):
             if stacked is oldest_action:
                 del self.undo_stack[index]
+                del self._undo_seqs[index]
                 return
 
     def undo(self, board: Any) -> Action:
@@ -374,6 +390,7 @@ class UndoRedoManager:
 
         # Pop action from undo stack
         action = self.undo_stack.pop()
+        seq = self._undo_seqs.pop()
 
         # Set flag to prevent clearing redo stack during undo
         self._recording_during_undo_redo = True
@@ -402,6 +419,7 @@ class UndoRedoManager:
 
         # Push action to redo stack
         self.redo_stack.append(action)
+        self._redo_seqs.append(seq)
 
         return action
 
@@ -422,6 +440,7 @@ class UndoRedoManager:
 
         # Pop action from redo stack
         action = self.redo_stack.pop()
+        seq = self._redo_seqs.pop()
 
         # Set flag to prevent clearing redo stack during redo
         self._recording_during_undo_redo = True
@@ -449,6 +468,7 @@ class UndoRedoManager:
 
         # Push action back to undo stack
         self.undo_stack.append(action)
+        self._undo_seqs.append(seq)
 
         return action
 
@@ -536,6 +556,30 @@ class UndoRedoManager:
         self.action_history.clear()
         self.undo_stack.clear()
         self.redo_stack.clear()
+        self._undo_seqs.clear()
+        self._redo_seqs.clear()
+
+    def restore(self, history: List[Action], undoable: List[Action]) -> None:
+        """Adopt a history rebuilt from a file in place of the current one.
+
+        Every action of ``history`` is stamped in order, as play would have stamped
+        it. The actions named in ``undoable`` (by identity) take their place on the
+        undo stack; the rest are history only. Nothing can be redone afterwards.
+
+        Args:
+            history: The complete action history, oldest first
+            undoable: The actions that may still be undone, each one also in history
+        """
+        self.clear()
+        wanted = {id(action) for action in undoable}
+        seq = self._next_seq
+        for action in history:
+            self.action_history.append(action)
+            if id(action) in wanted:
+                self.undo_stack.append(action)
+                self._undo_seqs.append(seq)
+            seq += 1
+        self._next_seq = seq
 
     def get_history_size(self) -> int:
         """Get current history size.
