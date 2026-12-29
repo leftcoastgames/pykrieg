@@ -14,7 +14,7 @@ from pykrieg import (
     zobrist_hash,
 )
 
-START_KEY = 0x1B1173A0916A3149
+START_KEY = 0x398D8F2BAA605F10  # gitleaks:allow — the pinned start-position hash, not a credential
 """The default game's key, networks off. Pinned: a key must outlive the process that drew it."""
 
 

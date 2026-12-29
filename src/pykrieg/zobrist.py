@@ -46,6 +46,7 @@ _TURN_SOUTH = _key()
 _PHASE_BATTLE = _key()
 _ATTACK_MADE = _key()
 _NETWORKS_ON = _key()
+_GAME_OVER = _key()
 _RULES: Dict[str, int] = {}
 
 
@@ -63,10 +64,10 @@ def zobrist_hash(board: 'Board') -> int:
     Every field the rules read goes into the key: the units and their squares,
     the terrain and the arsenals standing and destroyed, the retreats owed, the
     side to move, the phase, the units that have moved or retreated this turn,
-    the attack spent, whether the lines of communication are in force, and the
-    rule options. Nothing else does — the turn number and the metadata are
-    not the position — so two boards holding the same position hash the same,
-    however they came by it.
+    the attack spent, whether the lines of communication are in force, the
+    rule options, and whether the game is over. Nothing else does — the turn
+    number and the metadata are not the position — so two boards holding the
+    same position hash the same, however they came by it.
 
     The table is fixed: a key is the same in every process and every release,
     so an opening book or a saved table loads against it.
@@ -107,6 +108,8 @@ def zobrist_hash(board: 'Board') -> int:
         key ^= _ATTACK_MADE
     if board._network_calculated:
         key ^= _NETWORKS_ON
+    if board._game_state != 'ONGOING':
+        key ^= _GAME_OVER
     rules = _rule_keys(board)
     for name, value in board.ruleset.to_dict().items():
         if value:

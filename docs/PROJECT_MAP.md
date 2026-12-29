@@ -154,6 +154,7 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `attacks_left` — Return how many attacks the side to move still has this turn.
   - `pending_retreats` — Return the squares of the units that must retreat before anything else moves.
   - `move_stack` — Return the moves pushed so far, oldest first.
+  - `_cached_moves(pseudo)` — Return the side to move's moves, generated once per position and kept under its key.
   - `legal_moves` — Return every action the side to move may play now.
   - `pseudo_legal_moves` — Return every action that is sound apart from the turn law.
   - `rejection_for(move)` — Return why the side to move may not play this move now, or None when it may.
@@ -338,6 +339,7 @@ Board.push() consumes every form; parsers build them with Move.parse_notation().
   - `_order_key()` — Steps first by their squares, then attacks by theirs, then the orders by kind.
 - **class LegalMoveGenerator** — The actions the side to move may play — iterable, sized and membership-testable.
   - `_generate()` — Compute every action the board's phase and this generator's mode allow.
+  - `_moves()` — The moves, asked of the board, which keeps them under the position's key.
 
 ## src/pykrieg/pieces.py
 
