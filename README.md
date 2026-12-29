@@ -1,10 +1,12 @@
 # Pykrieg
 
+A Pythonic wargame engine for Guy Debord's *Le Jeu de la Guerre* (A Game of War).
+
+    pip install pykrieg
+
 [![PyPI Version](https://img.shields.io/pypi/v/pykrieg?style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/pykrieg/)
 [![Documentation Status](https://readthedocs.org/projects/pykrieg/badge/?version=latest)](https://pykrieg.readthedocs.io/)
 [![License](https://img.shields.io/badge/License-GPL%20v3-blue?style=for-the-badge)](LICENSE)
-
-A Pythonic wargame engine for Guy Debord's *Le Jeu de la Guerre* (A Game of War).
 
 Status: shipped · v0.3.0 on PyPI; 0.4.0 in development — the console demo split landed, the engine API overhaul underway.
 
