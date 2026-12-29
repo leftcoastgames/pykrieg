@@ -1,24 +1,38 @@
 # Pykrieg Roadmap
 
-`main` is the trunk (AGENTS.md §9). The 0.4.0 series is complete — all
-three phases done and merged (#13) — and ships as the `v0.4.0` release
-under #5: the tag on `main`, the GitHub Release, both PyPI projects.
+`main` is the trunk (AGENTS.md §9). 0.4.0 shipped (the three phases below,
+the `v0.4.0` release under #5); 0.4.1 and 0.4.2 followed as patches. 0.4.2
+(the search primitives, the console on the intended surface, the internals
+private) is in flight on the `0.4.2` branch under #38, gate green, PR held.
+The ladder to 0.5.0 is sequenced at the bottom of this file and filed as
+epics #52, #54, #53 and #55.
 
 ## Now
 
 - [x] close the 0.4.0 series — phase 2 (the console demo split) + phase 3 (the engine API) (#2)
 - [x] ship 0.4.0: the tag, the GitHub Release, `pykrieg` and `pykrieg-console` on PyPI (#5)
+- [x] ship 0.4.1: the KFEN round trip (#30)
+- [ ] land 0.4.2: the search primitives, the console migration, the
+  privatization wave (#38) — gate green on `0.4.2` @ `7b42df1`, PR held
+- [ ] cut `v0.4.2` by `release.sh` once merged: the tag, the GitHub
+  Release, both PyPI publishes
 
 ## Next
 
-- the gitea mirror catch-up on tags (the `2-console-demo-split` cleanup
-  resolved: deleted at the owner's call; the tip is recorded in the
-  dev_log's 2026-12-29 entry)
+- 0.4.3 — the review backlog (#52): the LOC extraction (#34), the shim
+  migration (#41), the typed accessors (#33), the protocol coverage (#35)
+- 0.4.4 — the hot path (#54): the benchmark harness (#40), the incremental
+  position key (#42), move generation to target (#44) — an order of
+  magnitude, measured
 
 ## Later
 
-- 0.5: AI strength (the stated non-goal for 0.4.0)
-- bitboard-level performance; graphical frontends
+- 0.4.5 — UCI parity and the engine SDK (#53): async go (#46), the engine
+  client (#43), the first opponents (#45), the SPRT harness (#49), the
+  perft oracle (#39)
+- 0.5.0 — the engine and the ML experiment platform (#55): the encoding
+  design (#47), self-play data at scale (#48), the search engine (#50),
+  the robustness bar (#51), the clean break (#32)
 
 
 
@@ -327,16 +341,55 @@ Acceptance for phase 3: a frontend author can build a working client against
 the documented API and protocol alone; `help(pykrieg)` reads like
 python-chess; no deprecated name remains; every gate is green.
 
-## After 0.4.0
+## After 0.4.0 (scheduled: the ladder)
 
-Unscheduled, listed so the direction is visible:
+The unscheduled list grew into the ladder to 0.5.0, sequenced and filed:
 
-- Engines: random, then heuristic evaluation, then search — exposed through
-  the protocol so every frontend gets an opponent for free.
-- Performance: move generation and combat on the hot paths, benchmarked the
-  way python-chess benchmarks.
-- Ecosystem: a second frontend built against the documented API, to prove the
-  engine contract holds.
+- Engines: random, then heuristic, then search — #45 and #50, decided by
+  the SPRT harness (#49), exposed through the protocol so every frontend
+  gets an opponent for free (#43).
+- Performance: the hot path, benchmarked the python-chess way (#40) —
+  0.4.4's order of magnitude (#42, #44).
+- Ecosystem: a second frontend built against the documented API remains
+  the standing proof the engine contract holds; unscheduled still.
+
+## The ladder to 0.5.0
+
+Sequenced patches, each an epic with sub-issues. The bar for 0.5.0: a
+usable engine to play against, robust enough to power a research-grade ML
+experiment deriving the best engine we can — fast and bulletproof.
+
+| Patch | Epic | Scope | The exit |
+| --- | --- | --- | --- |
+| 0.4.3 | #52 | the review backlog: the LOC extraction (#34), the shim migration (#41), the typed accessors (#33), the protocol coverage (#35) | board.py materially smaller; the suite warning-free; the hot path a one-module job |
+| 0.4.4 | #54 | the benchmark harness (#40), the incremental position key (#42), movegen and LOC to target (#44) | an order of magnitude: movegen <= 2 ms developed, cached ops <= 50 us, self-play >= 400 actions/s |
+| 0.4.5 | #53 | UCI parity (#46), the engine client (#43), the first opponents (#45), the SPRT harness (#49), the perft oracle (#39) | a frontend drives a pykrieg engine from Python alone; changes decided by SPRT; movegen pinned by oracle counts |
+| 0.5.0 | #55 | the encoding design (#47), self-play data at scale (#48), the search engine (#50), the robustness bar (#51), the clean break (#32) | the SPRT-decided engine; reproducible training runs; the suite shim-free |
+
+The measured baseline (0.4.2, one machine, indicative — the benchmark
+harness (#40) is what makes these claims checkable):
+
+| Operation | Measured |
+| --- | --- |
+| zobrist_hash (full fold) | 376 us |
+| cached legal-move len/iterate/in | 425-540 us |
+| push + pop | 576 us |
+| copy / copy(stack=False) | 72 / 101 us |
+| fen | 1.58 ms |
+| fresh movegen | 5 ms start, 38.6 ms developed |
+| depth-2 search loop | ~3,990 leaves/s |
+| random self-play | ~39 actions/s |
+| is_game_over / outcome | 0.7 / 5.9 us |
+
+The research the ladder stands on (2026-12-29): python-chess's scope is
+the API bar (core, pgn, the chess.engine client, polyglot books, the
+tablebase probes; a fuzz directory and perft-pinned counts are the testing
+bar — plain unittest, the discipline not the framework). Stockfish-class
+engines need what the protocol lacks (async go, time controls, ponder,
+rich info) plus fast make/unmake, an incremental key and repetition
+detection from the library — 0.4.2 delivered the ground for the latter
+three. fishtest decides patches by SPRT with paired games and recorded
+bounds (0/5, alpha = beta = 0.05).
 
 ## How we work
 
