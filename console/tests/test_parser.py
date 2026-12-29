@@ -186,7 +186,7 @@ class TestValidationEdgeCases:
         assert "Invalid move" in error
 
     def test_validate_phase_switch_to_movement(self):
-        """Test validating switch to movement phase."""
+        """Taking the movement phase back is valid while the switch is undoable."""
         board = Board()
         board.switch_to_battle_phase()
 
@@ -194,9 +194,9 @@ class TestValidationEdgeCases:
 
         is_valid, error = validate_command(board, command)
 
-        # Should require attack or pass first
-        assert is_valid is False
-        assert "attack or pass" in error.lower()
+        # The switch to battle is undoable, so taking it back is valid
+        assert is_valid is True
+        assert error is None
 
     def test_validate_phase_switch_to_battle(self):
         """Test validating switch to battle phase."""

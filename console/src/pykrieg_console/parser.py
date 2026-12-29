@@ -6,6 +6,7 @@ ConsoleGame executes what it returns; the input buffer feeds it.
 from enum import Enum
 from typing import Dict, Optional, Tuple
 
+from pykrieg import parse_square, square_col, square_name, square_row
 from pykrieg.board import Board
 from pykrieg.validation import RejectionReason, describe_rejection
 
@@ -389,11 +390,10 @@ def _parse_coordinates(coord_str: str) -> Optional[Tuple[int, int]]:
     Returns:
         Tuple of (row, col) or None if invalid
     """
-    from pykrieg.board import Board
-
     # Try spreadsheet-style first (e.g., "1A", "10B", "25T")
     try:
-        row, col = Board.spreadsheet_to_tuple(coord_str)
+        index = parse_square(coord_str)
+        row, col = square_row(index), square_col(index)
         if 0 <= row < 20 and 0 <= col < 25:
             return (row, col)
     except (ValueError, TypeError):
@@ -566,21 +566,19 @@ def _validate_phase(board: Board, command: Command) -> Tuple[bool, Optional[str]
     phase = command.args.get('phase')
 
     if phase == 'movement':
-        # Can only switch to movement from battle phase
-        if board.current_phase != "B":
+        # Taking the movement phase back is undoing the switch to battle
+        if board.phase != "B":
             return False, "Already in movement phase"
-        # Must have attacked or passed before switching back
-        if board.get_attacks_this_turn() == 0:
-            return False, ("Cannot switch back to the movement phase: "
-                           "attack or pass before switching back")
+        if not board.can_undo():
+            return False, "Nothing to take back: no action has been played"
     elif phase == 'battle':
         # Can only switch to battle from movement phase
-        if board.current_phase != "M":
+        if board.phase != "M":
             return False, "Already in battle phase"
-        # A dislodged unit retreats before its side does anything else
-        if board.get_units_must_retreat():
-            return False, _refusal("Cannot switch to the battle phase",
-                                   RejectionReason.UNIT_MUST_RETREAT)
+        # The engine's own refusal is the law: a dislodged unit retreats first
+        reason = board.phase_switch_rejection()
+        if reason is not None:
+            return False, _refusal("Cannot switch to the battle phase", reason)
 
     return True, None
 
@@ -613,8 +611,8 @@ def format_move(from_row: int, from_col: int, to_row: int, to_col: int) -> str:
     Returns:
         Formatted string (spreadsheet-style, e.g., "11F → 11G")
     """
-    from_coord = Board.tuple_to_spreadsheet(from_row, from_col)
-    to_coord = Board.tuple_to_spreadsheet(to_row, to_col)
+    from_coord = square_name((from_row, from_col))
+    to_coord = square_name((to_row, to_col))
     return f"{from_coord} → {to_coord}"
 
 

@@ -231,5 +231,16 @@ def test_attack_blocked_only_for_current_player():
     assert not south_units_must_retreat
 
 
+def test_pending_retreats_names_the_owed_retreat_after_the_turn_turns():
+    """The taught property reads every retreat still owed, across the turn boundary."""
+    board = Board()
+    for row, col, owner in ((5, 10, 'SOUTH'), (12, 12, 'NORTH'), (0, 0, 'NORTH')):
+        board.create_and_place_unit(row, col, 'INFANTRY', owner)
+    board.add_pending_retreat(5, 10)
+    board.end_turn()
+
+    assert board.pending_retreats == [(5, 10)]
+
+
 if __name__ == '__main__':
     pytest.main([__file__])

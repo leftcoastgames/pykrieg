@@ -7,6 +7,7 @@ import logging
 import os
 from typing import Optional, Tuple
 
+from pykrieg import Move, describe_rejection, square_name
 from pykrieg.board import Board
 from pykrieg.layout import create_default_game
 
@@ -87,7 +88,7 @@ class ConsoleGame:
             "",
             "╔══════════════════════════════════════════════════╗",
             "║                                                  ║",
-            "║        PYKRIEG - Console Interface v0.4.0        ║",
+            "║        PYKRIEG - Console Interface v0.4.2        ║",
             "║         Guy Debord's Le Jeu de la Guerre         ║",
             "║                                                  ║",
             "╚══════════════════════════════════════════════════╝",
@@ -117,13 +118,13 @@ class ConsoleGame:
 
     def _display_retreat_warning(self) -> None:
         """Display warning for units that must retreat."""
-        retreats = self.board.get_units_must_retreat()
+        retreats = self.board.pending_retreats
         if retreats:
             retreat_units = []
             for row, col in retreats:
-                unit = self.board.get_unit(row, col)
+                unit = self.board.unit_at((row, col))
                 if unit:
-                    coord = self.board.tuple_to_spreadsheet(row, col)
+                    coord = square_name((row, col))
                     unit_type = getattr(unit, 'unit_type', 'Unit')
                     retreat_units.append(f"{unit_type} at {coord}")
 
@@ -152,7 +153,7 @@ class ConsoleGame:
         # Render selected cell status (if applicable)
         if self.selected_cell:
             row, col = self.selected_cell
-            coord = self.board.tuple_to_spreadsheet(row, col)
+            coord = square_name((row, col))
             print(f"[MOUSE ACTIVE] Selected: {coord} (Click destination or ESC to cancel)")
 
     def _get_input_curses(self, prompt: str) -> Optional[str]:
@@ -175,7 +176,7 @@ class ConsoleGame:
     def _prompt_for_command(self) -> None:
         """Prompt user for and execute a command."""
         # Build prompt
-        phase = "Movement" if self.board.current_phase == 'M' else "Battle"
+        phase = "Movement" if self.board.phase == 'M' else "Battle"
         prompt = f"{self.board.turn} [{phase}] > "
 
         # Get user input
@@ -232,10 +233,10 @@ class ConsoleGame:
         if not is_valid:
             # Check if it's an attack in movement phase with moves remaining
             if (command.command_type.name == "ATTACK" and
-                self.board.current_phase == "M" and
-                self.board.get_moves_this_turn() < 5):
+                self.board.phase == "M" and
+                self.board.moves_left > 0):
                 # Offer confirmation to skip to battle phase
-                moves_remaining = 5 - self.board.get_moves_this_turn()
+                moves_remaining = self.board.moves_left
                 confirm_msg = (f"You have {moves_remaining} move(s) remaining.\n"
                              f"Attack will end movement phase.\n\n"
                              f"Attack anyway? (y/n)")
@@ -295,13 +296,13 @@ class ConsoleGame:
         - Click on enemy unit: Execute attack
         - Click anywhere else: Ignore
         """
-        phase = self.board.current_phase
-        unit = self.board.get_unit(row, col)
+        phase = self.board.phase
+        unit = self.board.unit_at((row, col))
 
         if phase == 'M':  # Movement phase
             if unit and hasattr(unit, 'owner') and unit.owner == self.board.turn:
                 # Check if there are units that must retreat (NEW in 0.1.5)
-                must_retreat_units = self.board.get_units_must_retreat()
+                must_retreat_units = self.board.pending_retreats
                 if must_retreat_units:
                     # Only allow selecting/moving retreating units
                     if self.selected_cell is None:
@@ -310,10 +311,10 @@ class ConsoleGame:
                             # Show error about retreat enforcement
                             retreat_units_str = []
                             for r, c in must_retreat_units:
-                                unit_at = self.board.get_unit(r, c)
-                                if unit_at:
-                                    coord = self.board.tuple_to_spreadsheet(r, c)
-                                    unit_type = getattr(unit_at, 'unit_type', 'Unit')
+                                retreat_unit = self.board.unit_at((r, c))
+                                if retreat_unit:
+                                    coord = square_name((r, c))
+                                    unit_type = getattr(retreat_unit, 'unit_type', 'Unit')
                                     retreat_units_str.append(f"{unit_type} at {coord}")
 
                             message = "Cannot move! These units must retreat first:\n"
@@ -338,7 +339,7 @@ class ConsoleGame:
                 # No pending retreats - normal selection logic
                 # Check if unit must retreat (deprecated FEN check,
                 # should not happen with new system)
-                if self.board.has_pending_retreat(row, col):
+                if (row, col) in self.board.pending_retreats:
                     message = "This unit must retreat before making other moves!"
                     # Display error based on mode
                     if self.display_mode == DisplayMode.CURSES and self.curses_input:
@@ -368,14 +369,14 @@ class ConsoleGame:
                 self.display.set_highlight(row, col, 'attack')
 
                 # Generate attack command
-                target_sheet = self.board.tuple_to_spreadsheet(row, col)
+                target_sheet = square_name((row, col))
                 command_str = f"attack {target_sheet}"
                 command = parse_command(command_str)
 
                 # Check for early attack in movement phase with confirmation
-                if (self.board.get_moves_this_turn() < 5):
+                if self.board.moves_left > 0:
                     # Offer confirmation to skip to battle phase
-                    moves_remaining = 5 - self.board.get_moves_this_turn()
+                    moves_remaining = self.board.moves_left
                     confirm_msg = (f"You have {moves_remaining} move(s) remaining.\n"
                                      f"Attacking will end movement phase.  "
                                      f"Attack anyway? (y/n)")
@@ -408,15 +409,15 @@ class ConsoleGame:
                 from_row, from_col = self.selected_cell
 
                 # Check if selected unit must retreat (new 0.1.5 system)
-                if self.board.is_unit_in_retreat(from_row, from_col):
+                if (from_row, from_col) in self.board.pending_retreats:
                     # This is a retreat move
                     self.display.clear_highlights()
                     self.display.set_highlight(from_row, from_col, 'selected')
                     self.display.set_highlight(row, col, 'destination')
 
                     # Generate and execute move command
-                    from_sheet = self.board.tuple_to_spreadsheet(from_row, from_col)
-                    to_sheet = self.board.tuple_to_spreadsheet(row, col)
+                    from_sheet = square_name((from_row, from_col))
+                    to_sheet = square_name((row, col))
                     command_str = f"{from_sheet} {to_sheet}"
 
                     # Parse and execute command
@@ -442,8 +443,8 @@ class ConsoleGame:
                     self.display.set_highlight(row, col, 'destination')
 
                     # Generate and execute move command
-                    from_sheet = self.board.tuple_to_spreadsheet(from_row, from_col)
-                    to_sheet = self.board.tuple_to_spreadsheet(row, col)
+                    from_sheet = square_name((from_row, from_col))
+                    to_sheet = square_name((row, col))
                     command_str = f"{from_sheet} {to_sheet}"
 
                     # Parse and execute command
@@ -476,18 +477,17 @@ class ConsoleGame:
                 self.display.set_highlight(row, col, 'attack')
 
                 # Generate and execute attack command
-                target_sheet = self.board.tuple_to_spreadsheet(row, col)
+                target_sheet = square_name((row, col))
                 command_str = f"attack {target_sheet}"
 
                 command = parse_command(command_str)
 
                 # Check for early attack in movement phase with confirmation
                 if (command.command_type.name == "ATTACK" and
-                    self.board.current_phase == "M" and
-                    self.board.get_moves_this_turn() > 0 and
-                    self.board.get_moves_this_turn() < 5):
+                    self.board.phase == "M" and
+                    0 < self.board.moves_left < 5):
                     # Offer confirmation to skip to battle phase
-                    moves_remaining = 5 - self.board.get_moves_this_turn()
+                    moves_remaining = self.board.moves_left
                     confirm_msg = (f"You have {moves_remaining} move(s) remaining.\n"
                                      f"Attack will end movement phase.  "
                                      f"Attack anyway? (y/n)")
@@ -654,7 +654,7 @@ class ConsoleGame:
 
         # Check if unit is offline before attempting move
         try:
-            unit = self.board.get_unit(from_row, from_col)
+            unit = self.board.unit_at((from_row, from_col))
         except ValueError:
             message = f"Error: Invalid coordinates ({from_row}, {from_col})"
             if self.display_mode == DisplayMode.CURSES and self.curses_input:
@@ -673,7 +673,7 @@ class ConsoleGame:
 
             if not is_online and not is_relay:
                 # Unit is offline and cannot move
-                coord = self.board.tuple_to_spreadsheet(from_row, from_col)
+                coord = square_name((from_row, from_col))
 
                 if self.display_mode == DisplayMode.CURSES and self.curses_input:
                     message = (
@@ -696,7 +696,14 @@ class ConsoleGame:
 
         # Execute move
         try:
-            unit, arsenal_destroyed = self.board.make_turn_move(from_row, from_col, to_row, to_col)
+            move = Move((from_row, from_col), (to_row, to_col))
+            rejection = self.board.rejection_for(move)
+            if rejection is not None:
+                raise ValueError(describe_rejection(rejection))
+            arsenal_before = self.board.get_arsenal_owner(to_row, to_col)
+            unit = self.board.push(move)
+            arsenal_destroyed = (arsenal_before is not None
+                                 and self.board.get_arsenal_owner(to_row, to_col) is None)
             if not hasattr(unit, 'unit_type'):
                 raise ValueError("Invalid unit returned from move")
             from .parser import format_move
@@ -721,7 +728,7 @@ class ConsoleGame:
                     # Display capture notifications for units with no valid retreat
                     if captured_units:
                         for cap_row, cap_col, cap_unit, cap_reason in captured_units:
-                            cap_coord = self.board.tuple_to_spreadsheet(cap_row, cap_col)
+                            cap_coord = square_name((cap_row, cap_col))
                             cap_type = getattr(cap_unit, 'unit_type', 'Unit')
                             message += f"\n{cap_type} at {cap_coord} captured ({cap_reason})"
 
@@ -742,13 +749,8 @@ class ConsoleGame:
                     self._render()
                 return
 
-            # After successful move, recalculate networks for both players
-            # Moving units can change line-of-sight for both players
-            self.board.calculate_network('NORTH')
-            self.board.calculate_network('SOUTH')
-
             # Check if all moves used - auto-advance to battle phase
-            if self.board.get_moves_this_turn() >= 5:
+            if self.board.moves_left == 0:
                 try:
                     self.board.switch_to_battle_phase()
                     message += "\nAll moves used. Switched to Battle phase."
@@ -812,27 +814,22 @@ class ConsoleGame:
                 return
 
             # Execute attack
-            result = self.board.make_turn_attack(target_row, target_col)
+            self.board.push(Move.attack((target_row, target_col)))
 
-            # After attack, recalculate networks for both players
-            # Capture/retreat removes units, potentially breaking network chains
-            self.board.calculate_network('NORTH')
-            self.board.calculate_network('SOUTH')
-
-            target = self.board.get_unit(target_row, target_col)
+            target = self.board.unit_at((target_row, target_col))
             if target and hasattr(target, 'unit_type'):
                 target_type = target.unit_type
             else:
                 target_type = "Unknown"
 
             outcome_value = "UNKNOWN"
-            if 'outcome' in result and hasattr(result['outcome'], 'value'):
-                outcome_value = result['outcome'].value
+            if hasattr(preview['outcome'], 'value'):
+                outcome_value = preview['outcome'].value
 
             message = f"Attacked {target_type} at {target_row},{target_col}\n"
             message += f"Outcome: {outcome_value}\n"
-            message += f"Attack Power: {result['attack_power']}\n"
-            message += f"Defense Power: {result['defense_power']}"
+            message += f"Attack Power: {preview['attack_power']}\n"
+            message += f"Defense Power: {preview['defense_power']}"
 
             # Auto-advance to next turn after attack
             if self.board.is_game_over():
@@ -844,7 +841,7 @@ class ConsoleGame:
                 # Display capture notifications for units with no valid retreat
                 if captured_units:
                     for cap_row, cap_col, cap_unit, cap_reason in captured_units:
-                        cap_coord = self.board.tuple_to_spreadsheet(cap_row, cap_col)
+                        cap_coord = square_name((cap_row, cap_col))
                         cap_type = getattr(cap_unit, 'unit_type', 'Unit')
                         message += f"\n{cap_type} at {cap_coord} captured ({cap_reason})"
 
@@ -909,7 +906,7 @@ class ConsoleGame:
                 self.display.set_highlight(row, col, 'attack')
 
         # Highlight defending units (excluding target itself)
-        self.board.get_unit(target_row, target_col)
+        self.board.unit_at((target_row, target_col))
         for row, col, _unit, _contribution in preview['defense_units']:
             # Skip the target unit itself (use position comparison, not object identity)
             if row == target_row and col == target_col:
@@ -966,7 +963,7 @@ class ConsoleGame:
             # Display capture notifications for units with no valid retreat
             if captured_units:
                 for cap_row, cap_col, cap_unit, cap_reason in captured_units:
-                    cap_coord = self.board.tuple_to_spreadsheet(cap_row, cap_col)
+                    cap_coord = square_name((cap_row, cap_col))
                     cap_type = getattr(cap_unit, 'unit_type', 'Unit')
                     message += f"\n{cap_type} at {cap_coord} captured ({cap_reason})"
 
@@ -1009,7 +1006,7 @@ class ConsoleGame:
             # Display capture notifications for units with no valid retreat
             if captured_units:
                 for cap_row, cap_col, cap_unit, cap_reason in captured_units:
-                    cap_coord = self.board.tuple_to_spreadsheet(cap_row, cap_col)
+                    cap_coord = square_name((cap_row, cap_col))
                     cap_type = getattr(cap_unit, 'unit_type', 'Unit')
                     message += f"\n{cap_type} at {cap_coord} captured ({cap_reason})"
 
@@ -1093,9 +1090,6 @@ class ConsoleGame:
                     f.write(fen)
 
                 message = f"Game saved to {filename} (FEN format)"
-
-            # Clear undo/redo history after save
-            self.board._undo_redo_manager.clear()
 
             # Display message based on mode
             if self.display_mode == DisplayMode.CURSES and self.curses_input:
@@ -1227,13 +1221,13 @@ class ConsoleGame:
                     # Cannot switch to battle phase - units must retreat
                     message = f"Error: {e}"
             else:  # movement
-                # Switching back to movement phase resets turn state
-                # This allows undoing battle phase changes if needed
-                self.board.current_phase = "M"
+                # Back to the movement phase takes the switch to battle back;
+                # the raw phase is not writable from the outside any more.
+                self.board.undo()
                 # Update curses input board reference (phase changed)
                 if self.curses_input:
                     self.curses_input.update_board(self.board)
-                message = "Switched to Movement phase"
+                message = "Took the switch back: Movement phase"
 
             # Display message based on mode
             if self.display_mode == DisplayMode.CURSES and self.curses_input:
@@ -1346,11 +1340,6 @@ class ConsoleGame:
 
             message = f"Undid {count} {action_word}."
 
-            # After undo, recalculate networks for both players
-            # Undoing can restore units that were removed, affecting networks
-            self.board.calculate_network('NORTH')
-            self.board.calculate_network('SOUTH')
-
             # Update curses input board reference
             if self.curses_input:
                 self.curses_input.update_board(self.board)
@@ -1400,11 +1389,6 @@ class ConsoleGame:
             action_word = "action" if count == 1 else "actions"
 
             message = f"Redid {count} {action_word}."
-
-            # After redo, recalculate networks for both players
-            # Redoing can remove units that were restored, affecting networks
-            self.board.calculate_network('NORTH')
-            self.board.calculate_network('SOUTH')
 
             # Update curses input board reference
             if self.curses_input:
@@ -1481,18 +1465,14 @@ class ConsoleGame:
         Returns:
             Formatted victory message string
         """
-        result = self.board.victory_result
-        if not result:
+        outcome = self.board.outcome()
+        if outcome is None:
             return "Game Over!"
 
-        winner = result.get('winner', 'Unknown')
-        condition = result.get('victory_condition', 'Unknown')
-        details = result.get('details', 'Game ended')
-
         message = "GAME OVER\n"
-        message += f"\nWinner: {winner}"
+        message += f"\nWinner: {outcome.winner}"
+        condition = outcome.termination.name.lower() if outcome.termination else 'draw'
         message += f"\nCondition: {condition}"
-        message += f"\n\n{details}"
         message += "\n\nType 'quit' to exit."
 
         return message

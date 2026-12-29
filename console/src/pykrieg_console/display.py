@@ -148,8 +148,8 @@ class BoardDisplay:
         # Cells
         for col in range(board.cols):
             x_pos = 3 + (col * 2)
-            unit = board.get_unit(row, col)
-            terrain = board.get_terrain(row, col)
+            unit = board.unit_at((row, col))
+            terrain = board.terrain_at((row, col))
 
             highlights: dict = self.render_state.get('highlights', {})
             highlight = highlights.get((row, col))
@@ -288,9 +288,9 @@ class BoardDisplay:
         if board:
             for row in range(board.rows):
                 for col in range(board.cols):
-                    if (board.get_unit(row, col) == unit or
-                            (unit is None and board.get_terrain(row, col))):
-                        terrain = board.get_terrain(row, col)
+                    if (board.unit_at((row, col)) == unit or
+                            (unit is None and board.terrain_at((row, col)))):
+                        terrain = board.terrain_at((row, col))
                         break
                 if terrain is not None or unit is not None:
                     break
@@ -346,7 +346,7 @@ class BoardDisplay:
                 else:
                     for row in range(board.rows):
                         for col in range(board.cols):
-                            if board.get_unit(row, col) == unit:
+                            if board.unit_at((row, col)) == unit:
                                 is_online = board.is_unit_online(row, col, owner)
                                 break
                         if not is_online:  # Found unit and it's offline
@@ -708,8 +708,8 @@ class BoardDisplay:
         NOTE: Returns cell content. For occupied terrain, returns unit +
         closing bracket. The row renderer handles spacing appropriately.
         """
-        unit = board.get_unit(row, col)
-        terrain = board.get_terrain(row, col)
+        unit = board.unit_at((row, col))
+        terrain = board.terrain_at((row, col))
 
         # Handle terrain rendering
         if terrain:
@@ -744,9 +744,9 @@ class BoardDisplay:
         Returns:
             True if cell is occupied terrain with bracket
         """
-        terrain = board.get_terrain(row, col)
+        terrain = board.terrain_at((row, col))
         if terrain in ("MOUNTAIN_PASS", "FORTRESS", "ARSENAL"):
-            return board.get_unit(row, col) is not None
+            return board.unit_at((row, col)) is not None
         return False
 
     def _calculate_cell_positions(self, board: Board) -> None:
@@ -846,18 +846,18 @@ def render_game_state(board: Board, display_mode: DisplayMode) -> str:
     # Turn information
     lines.append(f"Turn: {board.turn_number}")
     lines.append(f"Current Player: {board.turn}")
-    lines.append(f"Phase: {'Movement' if board.current_phase == 'M' else 'Battle'}")
+    lines.append(f"Phase: {'Movement' if board.phase == 'M' else 'Battle'}")
     lines.append("")
 
     # Movement phase info
-    if board.current_phase == 'M':
+    if board.phase == 'M':
         moves_made = board.get_moves_this_turn()
         moves_remaining = 5 - moves_made
         lines.append(f"Moves: {moves_made}/5 (Remaining: {moves_remaining})")
         lines.append("")
 
     # Battle phase info
-    if board.current_phase == 'B':
+    if board.phase == 'B':
         attacks_made = board.get_attacks_this_turn()
         attacks_remaining = 1 - attacks_made
         lines.append(f"Attacks: {attacks_made}/1 (Remaining: {attacks_remaining})")
