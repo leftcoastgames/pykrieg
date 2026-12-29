@@ -7,12 +7,13 @@ under #5: the tag on `main`, the GitHub Release, both PyPI projects.
 ## Now
 
 - [x] close the 0.4.0 series — phase 2 (the console demo split) + phase 3 (the engine API) (#2)
-- [ ] ship 0.4.0: the tag, the GitHub Release, `pykrieg` and `pykrieg-console` on PyPI (#5)
+- [x] ship 0.4.0: the tag, the GitHub Release, `pykrieg` and `pykrieg-console` on PyPI (#5)
 
 ## Next
 
-- the post-release sweep: the stale branch cleanup (`2-console-demo-split`,
-  the gitea `0.4.0` mirror), the `pre-standardization` tag decision (#5)
+- the post-release sweep: the pinned `2-console-demo-split` decision
+  (keep — deleting the ref would orphan its 22 pre-merge SHAs; recorded at
+  #5), the gitea mirror catch-up on tags
 
 ## Later
 
