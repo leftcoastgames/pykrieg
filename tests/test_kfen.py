@@ -289,7 +289,7 @@ class TestKFENDeserialization(unittest.TestCase):
             },
             "turn_history": [],
             "undo_redo": {
-                "max_history": 100,
+                "max_history": 0,
                 "current_index": 0
             }
         }
@@ -342,7 +342,7 @@ class TestKFENDeserialization(unittest.TestCase):
                 }
             ],
             "undo_redo": {
-                "max_history": 100,
+                "max_history": 0,
                 "current_index": 1
             }
         }

@@ -1101,3 +1101,33 @@ class TestHistoryTrimming:
         board.push(move)
         assert board.pop() == move
         assert board.move_stack == []
+
+    def test_the_default_history_keeps_every_turn_of_a_long_game(self):
+        """Without a cap, a save written after many turns carries all of them."""
+        import random
+
+        from pykrieg import Game
+
+        rng = random.Random(5)
+        board = create_default_game()
+        assert board.undo_redo_manager.max_history == 0
+        boundaries = 0
+        for _ in range(300):
+            if board.is_game_over():
+                break
+            if board.phase == 'M':
+                moves = list(board.legal_moves)
+                if moves and rng.random() < 0.8:
+                    board.push(rng.choice(moves))
+                else:
+                    board.switch_to_battle_phase()
+            elif board.attacks_left:
+                board.pass_attack()
+            else:
+                board.end_turn()
+                boundaries += 1
+        assert boundaries > 30  # well past a hundred actions
+
+        game = Game.from_board(board)
+        # One record per turn played, the turn still in progress included
+        assert len(game.document.turn_history) == board.turn_number == boundaries + 1
