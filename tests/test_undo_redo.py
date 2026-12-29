@@ -7,6 +7,7 @@ import pytest
 
 from pykrieg.board import Board
 from pykrieg.constants import PLAYER_NORTH, PLAYER_SOUTH
+from pykrieg.layout import create_default_game
 from pykrieg.undo_redo import (
     AttackAction,
     MoveAction,
@@ -1035,3 +1036,68 @@ class TestSaveLoadClearsHistory:
 
         # Cleanup
         os.unlink(save_file)
+
+
+class TestHistoryTrimming:
+    """A capped history drops its oldest entry by identity, never the first equal one."""
+
+    def test_trimming_drops_the_expired_record_of_an_equal_action(self):
+        """An undone record stays in the history; its equal replacement stays undoable."""
+        board = Board()
+        manager = UndoRedoManager(max_history=1)
+        first = PhaseChange(from_phase='M', to_phase='B')
+        manager.record_action(first)
+        assert manager.undo(board) is first
+        assert manager.action_history == [first] and not manager.can_undo()
+
+        second = PhaseChange(from_phase='M', to_phase='B')  # same value, another record
+        assert second == first and second is not first
+        manager.record_action(second)
+
+        # The expired entry leaves; the just-recorded one keeps its place on the undo stack
+        assert manager.action_history == [second]
+        assert manager.undo_stack == [second]
+        assert manager.undo(board) is second
+
+    def test_set_max_history_trims_by_identity(self):
+        """Lowering the cap drops the oldest records, not equal live ones."""
+        board = Board()
+        manager = UndoRedoManager(max_history=0)
+        for _ in range(6):
+            manager.record_action(PhaseChange(from_phase='M', to_phase='B'))
+        manager.undo(board)  # the sixth is off the undo stack, still in the history
+        live = PhaseChange(from_phase='M', to_phase='B')
+        manager.record_action(live)
+
+        # A cap of one drops the six expired records, the undone sixth among them
+        manager.set_max_history(1)
+
+        assert manager.action_history == [live]
+        assert manager.action_history[0] is live
+        assert manager.undo_stack == [live] and manager.can_undo() is True
+
+    def test_push_pop_of_one_move_outlives_the_cap(self):
+        """A search that pushes and pops the same move keeps restoring the board."""
+        board = create_default_game()
+        board.set_max_undo_history(100)
+        move = next(iter(board.legal_moves))
+        before = board.fen()
+
+        for _ in range(150):
+            board.push(move)
+            board.pop()
+            assert board.fen() == before
+            assert board.move_stack == []
+
+    def test_a_real_move_after_many_cycles_still_pops(self):
+        """After the cycles, the same move played for real keeps its undo record."""
+        board = create_default_game()
+        board.set_max_undo_history(100)
+        move = next(iter(board.legal_moves))
+        for _ in range(150):
+            board.push(move)
+            board.pop()
+
+        board.push(move)
+        assert board.pop() == move
+        assert board.move_stack == []

@@ -583,6 +583,7 @@ Board delegates undo(), redo() and the history queries here.
   - `from_dict(data)` — Create PassAction from dictionary (KFEN deserialization).
 - **class UndoRedoManager** — Manages undo/redo functionality for game board.
   - `record_action(action)` — Record an action for undo/redo.
+  - `_drop_oldest()` — Drop the oldest history entry, and its undo record while it is still on the stack.
   - `undo(board)` — Undo most recent action.
   - `redo(board)` — Redo most recently undone action.
   - `undo_multiple(board, count)` — Undo multiple actions.

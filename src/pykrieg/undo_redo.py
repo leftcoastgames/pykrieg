@@ -341,10 +341,21 @@ class UndoRedoManager:
 
         # Trim history if needed
         if self.max_history > 0 and len(self.action_history) > self.max_history:
-            # Remove oldest action from history and undo stack
-            oldest_action = self.action_history.pop(0)
-            if oldest_action in self.undo_stack:
-                self.undo_stack.remove(oldest_action)
+            self._drop_oldest()
+
+    def _drop_oldest(self) -> None:
+        """Drop the oldest history entry, and its undo record while it is still on the stack.
+
+        The record is found by identity, never by value. An undone action stays in
+        the history, so a search that pushes and pops one move many times fills the
+        history with equal copies; matching by value would then evict the live
+        record of the move just played instead of the expired one.
+        """
+        oldest_action = self.action_history.pop(0)
+        for index, stacked in enumerate(self.undo_stack):
+            if stacked is oldest_action:
+                del self.undo_stack[index]
+                return
 
     def undo(self, board: Any) -> Action:
         """Undo most recent action.
@@ -513,12 +524,9 @@ class UndoRedoManager:
 
         # Trim action_history if needed
         if self.max_history > 0 and len(self.action_history) > self.max_history:
-            # Remove oldest actions
             excess = len(self.action_history) - self.max_history
             for _ in range(excess):
-                oldest_action = self.action_history.pop(0)
-                if oldest_action in self.undo_stack:
-                    self.undo_stack.remove(oldest_action)
+                self._drop_oldest()
 
     def clear(self) -> None:
         """Clear all undo/redo history.
