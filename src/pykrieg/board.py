@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tupl
 from . import constants
 from .fen import board_to_fen, fen_to_board
 from .moves import LegalMoveGenerator, Move
+from .pieces import Unit
 from .ruleset import RuleSet
 from .squares import (
     SQUARES,
@@ -29,6 +30,29 @@ from .validation import (
 if TYPE_CHECKING:
     from .undo_redo import UndoRedoManager
     from .victory import Outcome
+
+
+_IMMUTABLE = frozenset({str, int, float, bool, type(None), tuple})
+"""The builtin kinds a copy shares as they are."""
+
+
+def _cloned(value: Any) -> Any:
+    """Return a copy's own container for a nested value; an immutable value is shared.
+
+    Units and moves are immutable by contract and shared too. Anything else is
+    deep-copied, so a frontend's own object in the metadata still arrives whole.
+    """
+    kind = type(value)
+    if kind in _IMMUTABLE or isinstance(value, (Unit, Move)):
+        return value
+    if kind is list:
+        return [_cloned(item) for item in value]
+    if kind is set:
+        return {_cloned(item) for item in value}
+    if kind is dict:
+        return {key: _cloned(item) for key, item in value.items()}
+    import copy
+    return copy.deepcopy(value)
 
 
 def _square_pair(move: Move) -> Tuple[Square, Square]:
@@ -3256,10 +3280,40 @@ class Board:
             for (row, col), unit in self.get_all_units().items()
         }
 
-    def copy(self) -> 'Board':
-        """Return an independent deep copy of the board and its history."""
-        import copy
-        return copy.deepcopy(self)
+    def copy(self, stack: bool = True) -> 'Board':
+        """Return an independent copy of the board.
+
+        Units, moves and recorded actions are immutable and shared; every
+        container is the copy's own, so neither board's moves reach the other.
+        With ``stack=False`` the history stays behind — nothing to undo, redo or
+        pop — for a search that copies at a root and pushes below the copy, the
+        way python-chess's ``copy(stack=False)`` serves one.
+
+        Args:
+            stack: Whether the undo history and the move stack travel with the copy
+
+        Returns:
+            A new Board holding the same position, turn state and rules
+        """
+        from .undo_redo import UndoRedoManager
+
+        clone = Board.__new__(Board)
+        for name, value in self.__dict__.items():
+            if name in ('_board', '_terrain'):
+                # The two grids hold units, terrain names or None: a row of references is a copy
+                cloned: Any = [list(row) for row in value]
+            elif isinstance(value, UndoRedoManager):
+                cloned = value.copy()
+            else:
+                cloned = _cloned(value)
+            clone.__dict__[name] = cloned
+        if not stack:
+            clone._undo_redo_manager = UndoRedoManager(
+                max_history=self._undo_redo_manager.max_history
+            )
+            clone._move_stack = []
+            clone._move_seqs = []
+        return clone
 
     def transform(self, function: Callable[[Square], Square]) -> 'Board':
         """Remap every square through function, in place — units, terrain and arsenals travel.

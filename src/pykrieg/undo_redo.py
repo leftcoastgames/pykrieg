@@ -584,6 +584,27 @@ class UndoRedoManager:
             seq += 1
         self._next_seq = seq
 
+    def copy(self) -> 'UndoRedoManager':
+        """Return an independent manager over the same records.
+
+        The stacks are new lists and the counters travel; the records themselves
+        are shared, which is sound because a recorded action is never changed
+        afterwards — the undo paths copy a record's containers before the board
+        takes them. A board's copy() clones its history through here.
+
+        Returns:
+            A manager with the same history, undo and redo stacks as this one
+        """
+        clone = UndoRedoManager(max_history=self.max_history)
+        clone.action_history = list(self.action_history)
+        clone.undo_stack = list(self.undo_stack)
+        clone.redo_stack = list(self.redo_stack)
+        clone._undo_seqs = list(self._undo_seqs)
+        clone._redo_seqs = list(self._redo_seqs)
+        clone._next_seq = self._next_seq
+        clone._recording_during_undo_redo = self._recording_during_undo_redo
+        return clone
+
     def get_history_size(self) -> int:
         """Get current history size.
 

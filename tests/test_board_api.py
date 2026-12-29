@@ -510,6 +510,109 @@ class TestAttackPhase:
             board.push(Move.attack('25T'))
 
 
+class TestCopy:
+    """copy() gives a board its own containers and shares only what is immutable."""
+
+    @staticmethod
+    def _state(b: Board) -> tuple:
+        """Every rule-bearing field of the position."""
+        return (b.fen(), b.turn, b.phase, b.moves_left, b.attacks_left, b.turn_number,
+                tuple(sorted(b.pending_retreats)), b.outcome(),
+                frozenset((sq, u.unit_type, u.owner) for sq, u in b.unit_map().items()),
+                len(b._undo_redo_manager.undo_stack), len(b._undo_redo_manager.redo_stack),
+                len(b.move_stack))
+
+    def test_a_copy_plays_its_own_game(self):
+        """Whatever either board does, the other's state stands still."""
+        board = create_default_game()
+        board.enable_networks()
+        for _ in range(2):
+            board.push(next(iter(board.legal_moves)))
+        clone = board.copy()
+        assert self._state(clone) == self._state(board)
+
+        snapshot = self._state(board)
+        # The copy moves on: a turn of its own, with a unit placed on an empty
+        # square, a retreat marked, terrain and an arsenal set beside it
+        clone.push(Move.to_battle_phase())
+        clone.push(Move.pass_attack())
+        clone.push(Move.end_turn())
+        free = [sq for sq in SQUARES if clone.unit_at(sq) is None and clone.get_terrain(*divmod(sq, 25)) is None]
+        row, col = divmod(free[len(free) // 2], 25)
+        clone.create_and_place_unit(row, col, 'INFANTRY', 'SOUTH')
+        clone._units_must_retreat.add((row, col))
+        clone.set_terrain(row + 1, col, 'MOUNTAIN')
+        clone.set_arsenal(row, col + 1, 'SOUTH')
+        clone.set_kfen_metadata({'game_name': 'twin'})
+        assert self._state(board) == snapshot
+
+        # And the original moves on: the copy stands still
+        twin = self._state(clone)
+        board.undo()
+        board.push(next(iter(board.legal_moves)))
+        board.push(Move.to_battle_phase())
+        assert self._state(clone) == twin
+
+    def test_the_undo_stacks_are_independent(self):
+        """Undoing and redoing on one board leaves the other's stacks as they were."""
+        board = create_default_game()
+        board.push(next(iter(board.legal_moves)))
+        board.undo()
+        assert board.can_redo() and not board.can_undo()
+        clone = board.copy()
+        assert clone.can_redo() and not clone.can_undo()
+
+        clone.redo()
+        assert clone.can_undo() and not clone.can_redo()
+        assert board.can_redo() and not board.can_undo()  # the original's redo is still there
+
+        board.redo()
+        board.undo()
+        board.undo() if board.can_undo() else None
+        assert clone.can_undo() and len(clone.move_stack) == 1
+
+    def test_copy_without_stack_leaves_the_history_behind(self):
+        """stack=False: nothing to undo, redo or pop, and pushes and pops work below it."""
+        board = create_default_game()
+        board.push(next(iter(board.legal_moves)))
+        clone = board.copy(stack=False)
+        assert self._state(clone)[:-3] == self._state(board)[:-3]  # the position travels
+        assert not clone.can_undo() and not clone.can_redo() and clone.move_stack == []
+        assert clone.undo_redo_manager.max_history == board.undo_redo_manager.max_history
+
+        before = clone.fen()
+        move = next(iter(clone.legal_moves))
+        clone.push(move)
+        assert clone.move_stack == [move] and clone.can_undo()
+        clone.pop()
+        assert clone.fen() == before and clone.move_stack == []
+
+        assert len(board.move_stack) == 1 and board.can_undo()  # the original keeps its own
+
+    def test_a_copy_of_a_loaded_game_undoes_and_saves(self):
+        """A copy of a game loaded from KFEN undoes, and saves the same record."""
+        board = create_default_game()
+        for _ in range(3):
+            board.push(next(iter(board.legal_moves)))
+        from pykrieg.kfen import kfen_loads
+        loaded = Board.from_kfen(board.kfen())
+        clone = loaded.copy()
+        # kfen() stamps a save date, so compare the records, not the text
+        assert kfen_loads(clone.kfen()).turn_history == kfen_loads(loaded.kfen()).turn_history
+        while clone.can_undo():
+            clone.undo()
+        assert loaded.can_undo()  # the loaded original still has its history
+        assert (kfen_loads(clone.kfen()).turn_history
+                != kfen_loads(loaded.kfen()).turn_history)
+
+    def test_units_are_shared_between_copies(self):
+        """Units are immutable, so a copy shares them rather than duplicating them."""
+        board = create_default_game()
+        clone = board.copy()
+        for sq, unit in board.unit_map().items():
+            assert clone.unit_at(sq) is unit
+
+
 class TestOutcome:
     """Outcome classification: ongoing is None with a star score; captures and draws too."""
     def test_ongoing_is_none_and_star(self):
