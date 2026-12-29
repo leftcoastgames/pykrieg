@@ -171,7 +171,7 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `unit_at(square)` — Return the unit on a square given in any accepted form, or None.
   - `remove_unit(square)` — Remove and return the unit on a square given in any accepted form, or None.
   - `unit_map()` — Return every unit on the board, keyed by its Square.
-  - `copy()` — Return an independent deep copy of the board and its history.
+  - `copy(stack)` — Return an independent copy of the board.
   - `transform(function)` — Remap every square through function, in place — units, terrain and arsenals travel.
   - `mirror()` — Swap North and South in place: squares flip across the midline, owners swap.
   - `fen()` — Return the FEN string of the position and its turn state.
@@ -181,6 +181,7 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `set_kfen(kfen_text)` — Replace the board's state with the game a KFEN document describes.
   - `from_kfen(kfen_text)` — Build a board from the JSON text of a KFEN document.
   - `_adopt(other)` — Take over another board's state wholesale; its objects are shareable.
+- `_cloned(value)` — Return a copy's own container for a nested value; an immutable value is shared.
 - `_square_pair(move)` — Return the from and to squares of a Move in a square form; an order names none.
 - `_is_relay_type(unit_type)` — Check whether a unit type is a communications unit.
 
@@ -610,6 +611,7 @@ Board delegates undo(), redo() and the history queries here.
   - `set_max_history(max_size)` — Set maximum history size.
   - `clear()` — Clear all undo/redo history.
   - `restore(history, undoable)` — Adopt a history rebuilt from a file in place of the current one.
+  - `copy()` — Return an independent manager over the same records.
   - `get_history_size()` — Get current history size.
   - `_undo_move(board, action)` — Undo a move action.
   - `_undo_attack(board, action)` — Undo an attack action.
