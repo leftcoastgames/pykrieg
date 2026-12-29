@@ -18,6 +18,7 @@ API_MODULES = [
     ('pykrieg.layout', 'The classic board'),
     ('pykrieg.validation', 'The turn law and its refusals'),
     ('pykrieg.victory', "The game's end"),
+    ('pykrieg.zobrist', 'The position hash'),
     ('pykrieg.game', 'The game record'),
     ('pykrieg.kfen', 'The KFEN document'),
     ('pykrieg.fen', 'The FEN string'),
