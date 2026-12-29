@@ -3,6 +3,8 @@ Unit access, transforms, and the curated exports run against the classic default
 The retired coordinate API keeps its own suite.
 """
 
+import random
+
 import pytest
 
 from pykrieg import (
@@ -108,6 +110,137 @@ class TestPushAndPop:
         # The rewind restores the whole state the move was played in —
         # including the phase — because the phase switch was never pushed.
         assert board.phase == 'M'
+
+    def test_pop_after_an_attack_undoes_only_the_attack(self):
+        """An attack push pops back to the battle phase it was declared in."""
+        board = Board()
+        board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
+        board.create_and_place_unit(5, 12, 'INFANTRY', 'SOUTH')
+        board.create_and_place_unit(8, 10, 'INFANTRY', 'NORTH')
+        attacker = SQUARES[5 * 25 + 10]
+        movement = next(m for m in board.legal_moves if m.from_square != attacker)
+        board.push(movement)
+        board.switch_to_battle_phase()
+        before_attack = board.fen()
+
+        attack = next(iter(board.legal_moves))
+        assert attack.is_attack and board.attacks_left == 1
+        board.push(attack)
+        assert board.attacks_left == 0 and board.move_stack == [movement, attack]
+
+        assert board.pop() == attack
+        # The attack's own record went, and nothing below it: not the phase
+        # switch, not the movement move that preceded it
+        assert board.phase == 'B' and board.attacks_left == 1 and board.moves_left == 4
+        assert board.fen() == before_attack
+        assert board.move_stack == [movement]
+        assert board.pop() == movement
+        assert board.phase == 'M' and board.move_stack == []
+
+    def test_pop_rewinds_passes_and_turn_ends_recorded_above_the_move(self):
+        """A pass and a turn end made after a push are rewound to reach it."""
+        board = create_default_game()
+        root = board.fen()
+        movement = next(iter(board.legal_moves))
+        board.push(movement)
+        board.switch_to_battle_phase()
+        board.pass_attack()
+        assert board.end_turn_rejection() is None
+        board.end_turn()
+        assert board.turn == 'SOUTH' and board.phase == 'M'
+
+        assert board.pop() == movement
+        assert board.turn == 'NORTH' and board.phase == 'M' and board.moves_left == 5
+        assert board.fen() == root and board.move_stack == []
+        # The four rewound actions are redoable, the move among them
+        assert board.can_redo()
+
+    def test_pop_raises_when_the_record_already_left_through_undo(self):
+        """A move undone through undo() has no record left for pop(), which refuses."""
+        board = create_default_game()
+        board.push(next(iter(board.legal_moves)))
+        board.undo()
+        assert board.move_stack and not board.can_undo()
+        before = board.fen()
+
+        with pytest.raises(IndexError):
+            board.pop()
+
+        assert board.fen() == before and board.move_stack == []
+
+    def test_pop_works_on_a_game_loaded_mid_turn(self):
+        """A loaded game's in-progress actions are stamped so a fresh push pops."""
+        board = create_default_game()
+        board.set_max_undo_history(0)
+        board.push(next(iter(board.legal_moves)))
+        loaded = Board.from_kfen(board.kfen())
+        assert loaded.can_undo() and loaded.move_stack == []
+
+        move = next(iter(loaded.legal_moves))
+        before = loaded.fen()
+        loaded.push(move)
+
+        assert loaded.pop() == move and loaded.fen() == before
+        # The loaded game's own last action is still undoable underneath
+        assert loaded.can_undo()
+
+    def test_random_turns_unwind_exactly_through_push_and_the_helpers(self):
+        """Many actions pushed, passed and turned through unwind to the exact root state."""
+        rng = random.Random(11)
+        # Two lines of infantry and cavalry within range of each other, so every
+        # turn offers attacks to push as well as movements
+        board = Board()
+        for col in (10, 12, 14):
+            board.create_and_place_unit(9, col, 'INFANTRY', 'NORTH')
+            board.create_and_place_unit(11, col, 'INFANTRY', 'SOUTH')
+        board.create_and_place_unit(8, 12, 'CAVALRY', 'NORTH')
+        board.create_and_place_unit(12, 12, 'CAVALRY', 'SOUTH')
+        board.set_max_undo_history(0)
+
+        def snapshot(b: Board) -> tuple:
+            """Every rule-bearing field of the position."""
+            return (b.fen(), b.turn, b.phase, b.moves_left, b.attacks_left, b.turn_number,
+                    tuple(sorted(b.pending_retreats)), b.outcome(),
+                    frozenset((sq, u.unit_type, u.owner) for sq, u in b.unit_map().items()))
+
+        def act(b: Board) -> tuple[Move, tuple] | None:
+            """One action through the python-chess surface; the move and the state before its push."""
+            if b.phase == 'M':
+                moves = list(b.legal_moves)
+                if moves and rng.random() < 0.7:
+                    move, before = rng.choice(moves), snapshot(b)
+                    b.push(move)
+                    return move, before
+                b.switch_to_battle_phase()
+            elif b.attacks_left and (targets := list(b.legal_moves)) and rng.random() < 0.5:
+                move, before = rng.choice(targets), snapshot(b)
+                b.push(move)
+                return move, before
+            elif b.attacks_left:
+                b.pass_attack()
+            else:
+                b.end_turn()
+            return None
+
+        root = snapshot(board)
+        pushed: list[tuple[Move, tuple]] = []
+        for _ in range(120):
+            if board.is_game_over():
+                break
+            played = act(board)
+            if played is not None:
+                pushed.append(played)
+        assert len(pushed) >= 20
+        # The walk is worth something only if it pushed attacks, the form that broke pop()
+        assert sum(1 for move, _ in pushed if move.is_attack) >= 5
+
+        # Every pop lands on the exact state its move was pushed from, pass and turn
+        # ends recorded in between included; the last one lands on the root
+        while pushed:
+            move, before = pushed.pop()
+            assert board.pop() == move
+            assert snapshot(board) == before
+        assert snapshot(board) == root and board.move_stack == []
 
     def test_illegal_push_consumes_nothing(self):
         """An illegal push raises and consumes no turn state."""

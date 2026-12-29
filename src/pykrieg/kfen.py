@@ -992,7 +992,8 @@ def _reconstruct_undo_redo_history(board: 'Board', turn_history: List[KFENTurn])
     The complete history goes into ``action_history``, with a turn boundary
     after each recorded turn, so that a later save writes the same turns back.
     Only the actions of the current, un-ended turn also go on the undo stack;
-    their unit ids are replaced by the ids of the units now on the board.
+    their unit ids are replaced by the ids of the units now on the board. The
+    manager stamps the rebuilt history, so pop() can name its records.
 
     Args:
         board: Board object to populate history for
@@ -1003,11 +1004,13 @@ def _reconstruct_undo_redo_history(board: 'Board', turn_history: List[KFENTurn])
     current_turn_player = "NORTH"
     current_turn_number = 1
     last_index = len(turn_history) - 1
+    history: List[Any] = []
+    undoable: List[Any] = []
 
     for index, turn in enumerate(turn_history):
         # The last turn is still in progress when it was never ended
         in_progress = index == last_index and turn.end_turn is None
-        undoable: List[Any] = []
+        undoable = []
 
         # Add moves
         for move in turn.moves:
@@ -1027,7 +1030,7 @@ def _reconstruct_undo_redo_history(board: 'Board', turn_history: List[KFENTurn])
                     if move.destroyed_arsenal else None
                 )
             )
-            board.undo_redo_manager.action_history.append(move_action)
+            history.append(move_action)
             if in_progress:
                 undoable.append(move_action)
 
@@ -1035,14 +1038,14 @@ def _reconstruct_undo_redo_history(board: 'Board', turn_history: List[KFENTurn])
         # an attack or a pass, which are only made in the battle phase
         if turn.phase_change is not None or turn.attack is not None or turn.attack_passed:
             phase_action = PhaseChange(from_phase="M", to_phase="B")
-            board.undo_redo_manager.action_history.append(phase_action)
+            history.append(phase_action)
             if in_progress:
                 undoable.append(phase_action)
 
         # A passed attack spends the attack of the turn
         if turn.attack_passed:
             pass_action = PassAction(attacker=turn.player)
-            board.undo_redo_manager.action_history.append(pass_action)
+            history.append(pass_action)
             if in_progress:
                 undoable.append(pass_action)
 
@@ -1056,7 +1059,7 @@ def _reconstruct_undo_redo_history(board: 'Board', turn_history: List[KFENTurn])
                 captured_unit=turn.attack.captured_unit,
                 retreat_positions=retreat_pos_list
             )
-            board.undo_redo_manager.action_history.append(attack_action)
+            history.append(attack_action)
             if in_progress:
                 undoable.append(attack_action)
 
@@ -1070,14 +1073,15 @@ def _reconstruct_undo_redo_history(board: 'Board', turn_history: List[KFENTurn])
             from_attack_target=None,
             from_units_must_retreat=set()
         )
-        board.undo_redo_manager.action_history.append(turn_boundary_action)
+        history.append(turn_boundary_action)
 
         # Update turn tracking
         current_turn_number = turn.turn_number
         current_turn_player = turn.player
 
-        if in_progress:
-            board.undo_redo_manager.undo_stack.extend(undoable)
+    # The stamps follow the recorded order, so pop() can name the records of a
+    # loaded game exactly as it names those of a game played in this process
+    board.undo_redo_manager.restore(history, undoable)
 
 
 # =====================================================================

@@ -158,6 +158,7 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `is_legal(move)` — Return whether the side to move may play this move now.
   - `is_pseudo_legal(move)` — Return whether the move is sound for the side to move, turn law aside.
   - `push(move)` — Play a move now: the movement form moves a unit, the attack form fires.
+  - `_record_push(move)` — Put a just-played move on the move stack with the stamp of its own undo record.
   - `pop()` — Unplay the last pushed move and return it.
   - `peek()` — Return the last pushed move without unplaying it.
   - `outcome()` — Return how the game ended, or None while it is ongoing.
@@ -582,6 +583,7 @@ Board delegates undo(), redo() and the history queries here.
   - `to_dict()` — Convert PassAction to dictionary for KFEN serialization.
   - `from_dict(data)` — Create PassAction from dictionary (KFEN deserialization).
 - **class UndoRedoManager** — Manages undo/redo functionality for game board.
+  - `current_seq()` — Return the sequence number of the action on top of the undo stack; 0 when empty.
   - `record_action(action)` — Record an action for undo/redo.
   - `_drop_oldest()` — Drop the oldest history entry, and its undo record while it is still on the stack.
   - `undo(board)` — Undo most recent action.
@@ -592,6 +594,7 @@ Board delegates undo(), redo() and the history queries here.
   - `can_redo()` — Check if redo is available.
   - `set_max_history(max_size)` — Set maximum history size.
   - `clear()` — Clear all undo/redo history.
+  - `restore(history, undoable)` — Adopt a history rebuilt from a file in place of the current one.
   - `get_history_size()` — Get current history size.
   - `_undo_move(board, action)` — Undo a move action.
   - `_undo_attack(board, action)` — Undo an attack action.

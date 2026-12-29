@@ -97,6 +97,8 @@ class Board:
         self._undo_redo_manager = UndoRedoManager(max_history=100)  # Undo/redo support
         # The moves pushed through push(), oldest first (the python-chess stack)
         self._move_stack: List[Move] = []
+        # The sequence number of each pushed move's own undo record, beside the stack
+        self._move_seqs: List[int] = []
         # Use Any to handle both None and Unit objects due to circular imports
         self._board: List[List[Any]] = [[None for _ in range(self._cols)]
                                         for _ in range(self._rows)]
@@ -2996,7 +2998,7 @@ class Board:
             result = self.make_turn_attack(
                 square_row(move.target_square), square_col(move.target_square)
             )
-            self._move_stack.append(move)
+            self._record_push(move)
             return result
         if self._current_phase != constants.PHASE_MOVEMENT:
             raise IllegalActionError('move', RejectionReason.NOT_MOVEMENT_PHASE)
@@ -3004,32 +3006,42 @@ class Board:
             square_row(move.from_square), square_col(move.from_square),
             square_row(move.to_square), square_col(move.to_square),
         )
-        self._move_stack.append(move)
+        self._record_push(move)
         return self.get_unit(square_row(move.to_square), square_col(move.to_square))
+
+    def _record_push(self, move: Move) -> None:
+        """Put a just-played move on the move stack with the stamp of its own undo record."""
+        self._move_stack.append(move)
+        self._move_seqs.append(self._undo_redo_manager.current_seq())
 
     def pop(self) -> Move:
         """Unplay the last pushed move and return it.
 
-        The undo machinery rewinds the action history — across phase changes
-        and turn boundaries where it must — until the pushed move itself is
-        undone. Actions recorded outside push() (passes, turn ends) sit below
-        the move and stay.
+        The board returns to the state it had when the move was pushed: every
+        action recorded since — a phase switch, a turn end, another pushed move —
+        is rewound first, then the move's own record. Actions recorded before the
+        push stay. The record is found by its sequence number, so an attack, whose
+        record is not a movement, unwinds exactly as a movement does.
 
         Returns:
             The Move that was pushed last
 
         Raises:
-            IndexError: If no move is on the stack
+            IndexError: If no move is on the stack. Also when the move's record has
+                already left the undo stack — undone through :meth:`undo`, or trimmed
+                by a capped history; the board is then left as it is, and the stack
+                entry is consumed.
         """
         if not self._move_stack:
             raise IndexError('pop from an empty move stack')
         move = self._move_stack.pop()
-        from .undo_redo import MoveAction
+        target = self._move_seqs.pop()
         manager = self._undo_redo_manager
-        while manager.can_undo():
-            if isinstance(manager.undo(self), MoveAction):
-                return move
-        raise IndexError('the action history holds no move for that stack entry')
+        if manager.current_seq() < target:
+            raise IndexError('the undo record for that move has left the history')
+        while manager.current_seq() >= target:
+            manager.undo(self)
+        return move
 
     def peek(self) -> Move:
         """Return the last pushed move without unplaying it.
@@ -3178,6 +3190,7 @@ class Board:
         self._moved_unit_ids = set()
         self._retreated_unit_ids = set()
         self._move_stack = []
+        self._move_seqs = []
         self._undo_redo_manager = UndoRedoManager(max_history=100)
         self._last_retreat_captures = []
         self._network_dirty = True
