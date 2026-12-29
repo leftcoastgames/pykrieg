@@ -102,4 +102,4 @@ UCI_NEW_GAME = "ucinewgame"
 UCI_QUIT = "quit"
 
 # Pykrieg-specific constants
-PYKRIEG_PROTOCOL_VERSION = "1.0"
+PYKRIEG_PROTOCOL_VERSION = "1.1"

@@ -12,6 +12,7 @@ from pykrieg import (
     SQUARES,
     Infantry,
     Move,
+    RejectionReason,
     Status,
     Termination,
     create_default_game,
@@ -27,11 +28,44 @@ class TestMoveGeneration:
         assert len(board.legal_moves) > 0
 
     def test_legal_moves_belongs_to_the_side_to_move(self):
-        """Every legal move moves the side to move's own unit."""
+        """Every legal step moves the side to move's own unit; the orders name no square."""
         board = create_default_game()
         for move in board.legal_moves:
+            if move.is_turn_order:
+                assert move.from_square is None and move.to_square is None
+                continue
             unit = board.unit_at(move.from_square)
             assert unit is not None and unit.owner == board.turn
+
+    def test_the_orders_come_last_in_either_phase(self):
+        """A unit's action, when the side has one, is listed before the turn's orders."""
+        board = create_default_game()
+        moves = list(board.legal_moves)
+        orders = [move.is_turn_order for move in moves]
+        assert orders == sorted(orders) and not orders[0]
+        assert moves[-1].is_end_turn and Move.to_battle_phase() in moves
+
+        board = Board()
+        board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
+        board.create_and_place_unit(5, 12, 'INFANTRY', 'SOUTH')
+        board.switch_to_battle_phase()
+        moves = list(board.legal_moves)
+        orders = [move.is_turn_order for move in moves]
+        assert orders == sorted(orders) and not orders[0]
+        assert moves[-1] == Move.pass_attack()
+
+    def test_legal_moves_is_a_complete_action_set(self):
+        """A turn with nothing to fire on still lists its pass and then its end."""
+        board = create_default_game()
+        board.switch_to_battle_phase()  # no unit in range at the start
+        assert list(board.legal_moves) == [Move.pass_attack()]
+
+        board.push(Move.pass_attack())
+        assert list(board.legal_moves) == [Move.end_turn()]
+
+        board.push(Move.end_turn())
+        assert board.turn == 'SOUTH' and board.phase == 'M'
+        assert not next(iter(board.legal_moves)).is_turn_order  # the next side's steps are back
 
     def test_len_matches_iteration(self):
         """The length of the legal move list matches its iteration."""
@@ -52,7 +86,8 @@ class TestMoveGeneration:
         for _ in range(5):
             board.push(next(iter(board.legal_moves)))
         assert board.moves_left == 0
-        assert len(board.legal_moves) == 0
+        # No unit may move; the turn's two orders are all that is left
+        assert list(board.legal_moves) == [Move.to_battle_phase(), Move.end_turn()]
 
     def test_pseudo_legal_is_never_smaller_than_legal(self):
         """The pseudo-legal list is never smaller than the legal one."""
@@ -184,6 +219,86 @@ class TestPushAndPop:
         # The loaded game's own last action is still undoable underneath
         assert loaded.can_undo()
 
+    def test_push_plays_the_orders_and_pop_takes_each_back(self):
+        """The phase switch, the pass and the turn end push and pop like any move."""
+        board = create_default_game()
+        root = board.fen()
+        board.push(Move.to_battle_phase())
+        assert board.phase == 'B' and board.move_stack == [Move.to_battle_phase()]
+        board.push(Move.pass_attack())
+        assert board.attacks_left == 0
+        board.push(Move.end_turn())
+        assert board.turn == 'SOUTH' and board.phase == 'M' and board.attacks_left == 1
+
+        assert board.pop() == Move.end_turn()
+        assert board.turn == 'NORTH' and board.phase == 'B' and board.attacks_left == 0
+        assert board.pop() == Move.pass_attack()
+        assert board.attacks_left == 1
+        assert board.pop() == Move.to_battle_phase()
+        assert board.phase == 'M' and board.fen() == root and board.move_stack == []
+
+    def test_pushing_an_order_the_rules_refuse_consumes_nothing(self):
+        """A pass outside the battle phase, a second end_turn: refused, nothing consumed."""
+        from pykrieg.validation import IllegalActionError
+
+        board = create_default_game()
+        with pytest.raises(IllegalActionError) as refused:
+            board.push(Move.pass_attack())
+        assert refused.value.reason is RejectionReason.NOT_BATTLE_PHASE
+        with pytest.raises(IllegalActionError):
+            board.push(Move.to_battle_phase())
+            board.push(Move.to_battle_phase())
+        assert board.move_stack == [Move.to_battle_phase()] and board.phase == 'B'
+
+    def test_is_legal_reads_every_form_through_the_rejections(self):
+        """is_legal() agrees with the typed refusals for the orders as for the steps."""
+        board = create_default_game()
+        assert board.is_legal(Move.to_battle_phase()) and board.is_legal(Move.end_turn())
+        assert board.rejection_for(Move.pass_attack()) is RejectionReason.NOT_BATTLE_PHASE
+        assert not board.is_legal(Move.pass_attack())
+        board.switch_to_battle_phase()
+        assert board.is_legal(Move.pass_attack())
+        assert board.rejection_for(Move.end_turn()) is RejectionReason.ATTACK_OR_PASS_REQUIRED
+        board.pass_attack()
+        assert board.is_legal(Move.end_turn())
+        assert board.rejection_for(Move.to_battle_phase()) is RejectionReason.NOT_MOVEMENT_PHASE
+
+    def test_a_whole_game_plays_through_push_alone_and_unwinds(self):
+        """legal_moves and push() carry a game turn after turn; pop() unwinds all of it."""
+        rng = random.Random(3)
+        board = Board()
+        for col in (10, 12, 14):
+            board.create_and_place_unit(9, col, 'INFANTRY', 'NORTH')
+            board.create_and_place_unit(11, col, 'INFANTRY', 'SOUTH')
+        board.create_and_place_unit(8, 12, 'CAVALRY', 'NORTH')
+        board.create_and_place_unit(12, 12, 'CAVALRY', 'SOUTH')
+
+        def state(b: Board) -> tuple:
+            """Every rule-bearing field of the position."""
+            return (b.fen(), b.turn, b.phase, b.moves_left, b.attacks_left, b.turn_number,
+                    tuple(sorted(b.pending_retreats)), b.outcome(),
+                    frozenset((sq, u.unit_type, u.owner) for sq, u in b.unit_map().items()))
+
+        root = state(board)
+        trail: list[tuple[Move, tuple]] = []
+        turns = 0
+        for _ in range(400):
+            if board.is_game_over() or not board.legal_moves:
+                break
+            move = rng.choice(list(board.legal_moves))  # every choice is legal as listed
+            before = state(board)
+            board.push(move)
+            if not move.is_turn_order:
+                assert not board.is_legal(move)  # a played step or attack is spent
+            turns += move.is_end_turn
+            trail.append((move, before))
+        assert turns >= 5 and any(m.is_attack for m, _ in trail)
+
+        while trail:
+            move, before = trail.pop()
+            assert board.pop() == move and state(board) == before
+        assert state(board) == root and board.move_stack == []
+
     def test_random_turns_unwind_exactly_through_push_and_the_helpers(self):
         """Many actions pushed, passed and turned through unwind to the exact root state."""
         rng = random.Random(11)
@@ -212,7 +327,8 @@ class TestPushAndPop:
                     b.push(move)
                     return move, before
                 b.switch_to_battle_phase()
-            elif b.attacks_left and (targets := list(b.legal_moves)) and rng.random() < 0.5:
+            elif b.attacks_left and (targets := [m for m in b.legal_moves if m.is_attack]) \
+                    and rng.random() < 0.5:
                 move, before = rng.choice(targets), snapshot(b)
                 b.push(move)
                 return move, before
@@ -266,7 +382,10 @@ class TestAttackPhase:
         board.create_and_place_unit(5, 10, 'INFANTRY', 'NORTH')
         board.create_and_place_unit(5, 12, 'INFANTRY', 'SOUTH')
         board.switch_to_battle_phase()
-        attacks = list(board.legal_moves)
+        listed = list(board.legal_moves)
+        # The targets first, the pass last; the turn cannot end before one of them
+        assert listed[-1] == Move.pass_attack() and Move.end_turn() not in listed
+        attacks = listed[:-1]
         assert len(attacks) >= 1
         assert all(move.is_attack for move in attacks)
         assert any(move.target_square == SQUARES[5 * 25 + 12] for move in attacks)

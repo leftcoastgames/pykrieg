@@ -87,6 +87,7 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `pass_attack()` — Pass attack phase.
   - `end_turn_rejection()` — Return why the turn cannot be ended now, or None when it can.
   - `validate_end_turn()` — Check whether the turn may be ended right now.
+  - `phase_switch_rejection()` — Return why the turn cannot switch to its battle phase now, or None when it can.
   - `switch_to_battle_phase()` — Switch from movement phase to battle phase.
   - `resolve_retreats()` — Resolve pending retreats at the start of a turn.
   - `end_turn()` — End current turn and switch to next player.
@@ -155,9 +156,10 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `move_stack` — Return the moves pushed so far, oldest first.
   - `legal_moves` — Return every action the side to move may play now.
   - `pseudo_legal_moves` — Return every action that is sound apart from the turn law.
+  - `rejection_for(move)` — Return why the side to move may not play this move now, or None when it may.
   - `is_legal(move)` — Return whether the side to move may play this move now.
   - `is_pseudo_legal(move)` — Return whether the move is sound for the side to move, turn law aside.
-  - `push(move)` — Play a move now: the movement form moves a unit, the attack form fires.
+  - `push(move)` — Play a move now, in whichever form it comes.
   - `_record_push(move)` — Put a just-played move on the move stack with the stamp of its own undo record.
   - `pop()` — Unplay the last pushed move and return it.
   - `peek()` — Return the last pushed move without unplaying it.
@@ -177,6 +179,7 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `set_kfen(kfen_text)` — Replace the board's state with the game a KFEN document describes.
   - `from_kfen(kfen_text)` — Build a board from the JSON text of a KFEN document.
   - `_adopt(other)` — Take over another board's state wholesale; its objects are shareable.
+- `_square_pair(move)` — Return the from and to squares of a Move in a square form; an order names none.
 - `_is_relay_type(unit_type)` — Check whether a unit type is a communications unit.
 
 ## src/pykrieg/combat.py
@@ -312,17 +315,26 @@ board.validate_move layers the turn rules and the network on top of these.
 
 ## src/pykrieg/moves.py
 
-The Move value type — one board action, a from-square and a to-square.
-Immutable, hashable and totally ordered; notation() renders '11F 11G', the protocol's '11F11G'.
-Board.push() consumes moves; parsers build them with Move.parse_notation().
+The Move value type — one action on a turn, from a unit's step to the turn's own end.
+Immutable, hashable and totally ordered; notation() renders for players, compact() for the wire.
+Board.push() consumes every form; parsers build them with Move.parse_notation().
 
-- **class Move** — One action on the board: a from-square and a to-square, each in any accepted square form.
+- **class Move** — One action on a turn: a unit's step, an attack on a square, or one of the turn's orders.
   - `attack(target)` — Build the attack form — a move that names one square as its target.
-  - `is_attack` — True when this is the attack form — from and to name the same square.
-  - `target_square` — Return the square an attack names; meaningful only in the attack form.
-  - `notation()` — Render the move; the attack form names its single square, a move renders 'from to'.
-  - `compact()` — Render the move in the protocol's compact square form — no spaces.
-  - `parse_notation(text)` — Parse '11F 11G', the protocol's compact '11F11G', or a lone square (the attack form).
+  - `pass_attack()` — Build the pass — the battle phase's attack, declined.
+  - `end_turn()` — Build the turn's end — the order that hands the turn to the other side.
+  - `to_battle_phase()` — Build the switch to the battle phase — the movement phase, declared done.
+  - `_squares()` — Return the from and to squares of a square form; an order names none and never asks.
+  - `is_attack` — True when this is the attack form — a single square named as the target.
+  - `is_pass` — True when this is the pass of the battle phase.
+  - `is_end_turn` — True when this is the turn's end.
+  - `is_phase_change` — True when this is the switch to the battle phase.
+  - `is_turn_order` — True when this is one of the three orders — a pass, a turn end, a phase switch.
+  - `target_square` — Return the square an attack names; None for every other form.
+  - `notation()` — Render the move for a player; the turn's orders read as words.
+  - `compact()` — Render the move in the protocol's compact form — one token, no spaces.
+  - `parse_notation(text)` — Parse any rendered form: '11F 11G', '11F11G', a lone square, or an order's word.
+  - `_order_key()` — Steps first by their squares, then attacks by theirs, then the orders by kind.
 - **class LegalMoveGenerator** — The actions the side to move may play — iterable, sized and membership-testable.
   - `_generate()` — Compute every action the board's phase and this generator's mode allow.
 

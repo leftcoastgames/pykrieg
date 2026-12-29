@@ -1116,7 +1116,7 @@ class TestHistoryTrimming:
             if board.is_game_over():
                 break
             if board.phase == 'M':
-                moves = list(board.legal_moves)
+                moves = [m for m in board.legal_moves if not m.is_turn_order]
                 if moves and rng.random() < 0.8:
                     board.push(rng.choice(moves))
                 else:
