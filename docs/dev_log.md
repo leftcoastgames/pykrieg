@@ -2,6 +2,30 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-29 — the ladder to 0.5.0: researched, sequenced and filed
+
+The research pass behind the 0.4.2 amendment, now written down and filed
+as four epics with sub-issues.
+
+- What the research said: python-chess's scope is the API bar (core, pgn,
+  the chess.engine client, polyglot books, the tablebase probes; a fuzz
+  directory and perft-pinned counts are the testing bar — plain unittest,
+  the discipline not the framework). A Stockfish-class engine needs async
+  go, time controls, ponder and rich info from the protocol (the 0.4.2
+  entry's own deferral), plus fast make/unmake, an incremental key and
+  repetition detection from the library. fishtest decides patches by SPRT
+  with paired games and recorded bounds (0/5, alpha = beta = 0.05).
+- What the benchmark said (0.4.2, this machine): fresh movegen 5 ms start
+  and 38.6 ms developed, zobrist 376 us, cached ops 425-540 us, push+pop
+  576 us, copy 72 us, fen 1.58 ms, depth-2 ~3,990 leaves/s, self-play ~39
+  actions/s — 100-250x off python-chess. The baseline and the staged
+  targets live in ROADMAP's ladder section; the harness (#40) makes them
+  checkable.
+- What got filed: #52 (0.4.3: #34, #41, #33, #35), #54 (0.4.4: #40, #42,
+  #44), #53 (0.4.5: #46, #43, #45, #49, #39), #55 (0.5.0: #47, #48, #50,
+  #51, and #32's removal). ROADMAP's Now/Next/Later carries the sequence;
+  the deprecation line and the staged targets are rulings in decisions.md.
+
 ## 2026-12-29 — the 0.4.2 amendment: the console on the intended surface, the internals private
 
 The research pass (python-chess's API scope, the UCI requirements of a
