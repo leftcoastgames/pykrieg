@@ -1,6 +1,6 @@
-"""Test suite for input buffer edge cases.
-
-Tests command parsing, buffer management, and display.
+"""Test suite for the input buffer's edge cases.
+Covers the command parsing, the buffer management, and the display plumbing.
+Runs against the console package's own buffer objects.
 """
 
 from pykrieg_console.input_buffer import CommandBuffer, parse_multi_command_input

@@ -1,5 +1,6 @@
-"""
-Test coordinate system conversions in pykrieg.board module.
+"""Tests for the coordinate conversions in the board module.
+The old and the new coordinate notations map through the Board's helpers.
+Runs against a fresh classic board per test.
 """
 import pytest
 

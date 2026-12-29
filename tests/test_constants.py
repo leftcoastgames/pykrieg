@@ -1,4 +1,7 @@
-"""Test constants module."""
+"""Tests for the constants module.
+The board dimensions and the shared constants match the ruled numbers.
+Runs headless against the constants module directly.
+"""
 
 from pykrieg import constants
 

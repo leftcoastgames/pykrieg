@@ -1,4 +1,7 @@
-"""Tests for terrain display rendering."""
+"""Tests for the terrain display rendering.
+The terrain draws under both players' perspectives.
+Runs against a real Board and the console display objects.
+"""
 
 
 from pykrieg.board import Board

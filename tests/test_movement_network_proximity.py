@@ -1,8 +1,6 @@
-"""Tests for movement with network proximity propagation.
-
-This test file verifies that squares adjacent to friendly units are considered online
-for movement path validation, fixing the bug where units with 2+ movement speed
-couldn't properly move through empty squares adjacent to friendly units.
+"""Movement with network proximity propagation.
+Squares adjacent to friendly units count as online for movement paths.
+Pins the fix for fast units stalling beside friendly lines.
 """
 
 
@@ -83,7 +81,7 @@ class TestMovementWithNetworkProximity:
         assert not can_reach_square(board, 10, 10, 10, 14, PLAYER_NORTH)
 
     def test_swift_relay_movement_through_online_proximity(self):
-        """Test swift relay (movement 2) can move through empty squares adjacent to friendly units."""
+        """A swift relay moves through online proximity at speed two."""
         board = Board()
         board.set_arsenal(10, 12, PLAYER_NORTH)
         board.create_and_place_unit(10, 12, "SWIFT_RELAY", PLAYER_NORTH)

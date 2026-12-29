@@ -1,6 +1,6 @@
-"""Test suite for mouse handler functionality.
-
-Tests mouse click handling, selection state, and status display.
+"""Test suite for the mouse handler.
+Covers the click handling, the selection state, and the status display.
+Runs against a real Board and the console mouse objects.
 """
 
 from pykrieg import Board

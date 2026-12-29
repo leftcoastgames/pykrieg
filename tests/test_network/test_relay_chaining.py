@@ -1,4 +1,7 @@
-"""Tests for relay-to-relay chaining."""
+"""Tests for relay-to-relay chaining.
+A relay fed by another relay carries the network further.
+Runs against a fresh classic board per test.
+"""
 
 
 from pykrieg.board import Board

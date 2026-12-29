@@ -1,9 +1,6 @@
 """The turn state an undo has to give back: the phase switch and the pass.
-
-Switching to the battle phase and passing the attack change no square, so for
-a long time neither was recorded and an undo popped the action before it.
-These tests pin the records themselves, the save file that carries them, and
-what the file refuses.
+Neither changes a square, so for a long time neither was recorded.
+An undo popped the action before it; the records and refusals are pinned here.
 """
 import json
 
@@ -91,12 +88,14 @@ def north_after_a_pass():
 
 
 def save(board, tmp_path, name="game.kfen"):
+    """Writes a board's KFEN under a tmp_path name."""
     path = tmp_path / name
     write_kfen(board, str(path))
     return path
 
 
 def load(path):
+    """Rebuilds the board from a saved KFEN file."""
     return reconstruct_board_from_history(read_kfen(str(path)))
 
 
@@ -109,11 +108,14 @@ def rewrite(path, edit):
 
 
 def last_turn(document):
+    """The last recorded turn of a KFEN document."""
     return document.turn_history[-1]
 
 
 class TestPhaseSwitchUndo:
+    """The phase switch is an undoable action: recorded, undone, redone, cleared."""
     def test_switch_is_recorded(self):
+        """Switching to battle records the phase change."""
         board = ongoing_board()
         board.switch_to_battle_phase()
         assert stack_types(board) == ["PhaseChange"]
@@ -121,6 +123,7 @@ class TestPhaseSwitchUndo:
         assert (action.from_phase, action.to_phase) == ("M", "B")
 
     def test_undo_returns_to_the_movement_phase(self):
+        """Undoing the switch returns to the movement phase."""
         board = ongoing_board()
         board.create_and_place_unit(5, 5, INF, NORTH)
         before = state(board)
@@ -142,6 +145,7 @@ class TestPhaseSwitchUndo:
         assert stack_types(board) == []
 
     def test_redo_switches_again(self):
+        """Redoing the switch re-enters the battle phase."""
         board = ongoing_board()
         board.switch_to_battle_phase()
         board.undo()
@@ -150,6 +154,7 @@ class TestPhaseSwitchUndo:
         assert stack_types(board) == ["PhaseChange"]
 
     def test_a_new_action_clears_the_redo_of_a_switch(self):
+        """A new action after undoing clears the switch's redo."""
         board = ongoing_board()
         board.create_and_place_unit(5, 5, INF, NORTH)
         board.switch_to_battle_phase()
@@ -160,7 +165,9 @@ class TestPhaseSwitchUndo:
 
 
 class TestPassUndo:
+    """The pass is an undoable action: recorded, undone, redone, traversed."""
     def test_pass_is_recorded(self):
+        """Passing the attack records the pass."""
         board = ongoing_board()
         board.switch_to_battle_phase()
         board.pass_attack()
@@ -168,6 +175,7 @@ class TestPassUndo:
         assert board.undo_redo_manager.undo_stack[1].attacker == NORTH
 
     def test_undo_gives_the_attack_back(self):
+        """Undoing the pass gives the attack back."""
         board = north_after_a_pass()
         assert board.end_turn_rejection() is None
         board.undo()
@@ -179,6 +187,7 @@ class TestPassUndo:
         assert board.end_turn_rejection() is REASON.ATTACK_OR_PASS_REQUIRED
 
     def test_redo_passes_again(self):
+        """Redoing passes again."""
         board = north_after_a_pass()
         board.undo()
         board.redo()
@@ -188,6 +197,7 @@ class TestPassUndo:
         assert board.end_turn_rejection() is None
 
     def test_undo_across_the_end_of_a_passed_turn(self):
+        """Undo crosses the end of a passed turn coherently."""
         board = north_after_a_pass()
         passed = state(board)
         board.end_turn()
@@ -200,7 +210,9 @@ class TestPassUndo:
 
 
 class TestWholeTurnsReplay:
+    """Whole turns replay step by step under undo and redo."""
     def test_two_turns_undo_and_redo_step_by_step(self):
+        """Two turns undo and redo action by action to identical states."""
         board = north_before_a_charge()
         steps = [
             lambda: board.make_turn_move(10, 10, 11, 10),
@@ -240,6 +252,7 @@ class TestWholeTurnsReplay:
         assert board.can_redo() is False
 
     def test_undo_count_counts_the_switch_and_the_pass(self):
+        """The undo count includes the switch and the pass records."""
         board = north_after_a_pass()
         # One undo takes the pass, a second the switch, a third the move
         board.undo(3)
@@ -250,17 +263,21 @@ class TestWholeTurnsReplay:
 
 
 class TestActionRecords:
+    """The action records: dict roundtrips, value comparison, undo placement."""
     @pytest.mark.parametrize("action", [PhaseChange("M", "B"), PassAction("SOUTH")])
     def test_to_dict_and_back(self, action):
+        """A record's dict roundtrips to an equal record."""
         rebuilt = type(action).from_dict(action.to_dict())
         assert rebuilt == action
         assert rebuilt.action_type == action.action_type
 
     def test_records_compare_by_value(self):
+        """Records compare by value, not identity."""
         assert PhaseChange("M", "B") == PhaseChange("M", "B")
         assert PassAction(NORTH) != PassAction(SOUTH)
 
     def test_records_sit_among_the_other_actions(self):
+        """The records sit in the UndoRedoManager beside the moves."""
         manager = UndoRedoManager()
         for action in (
             MoveAction((0, 0), (1, 1), 1, "INFANTRY", NORTH, False),
@@ -275,27 +292,34 @@ class TestActionRecords:
 
 
 def set_game_phase_to_movement(data):
+    """Rewrites a saved game back into the movement phase."""
     data["game_state"]["current_phase"] = "M"
 
 
 def add_a_pass_to_the_last_turn(data):
+    """Adds an attack-passed flag to the saved last turn."""
     data["turn_history"][-1]["attack_passed"] = True
 
 
 def write_the_pass_as_a_word(data):
+    """Writes the attack-passed flag as a word instead of a boolean."""
     data["turn_history"][-1]["attack_passed"] = "yes"
 
 
 def switch_back_in_the_last_turn(data):
+    """Rewrites the saved switch back into the movement phase."""
     data["turn_history"][-1]["phase_change"]["to"] = "M"
 
 
 def drop_the_recorded_switch(data):
+    """Removes the phase-change record from the saved turn."""
     data["turn_history"][-1].pop("phase_change")
 
 
 class TestSavedTurnState:
+    """The saved turn state: writes, refusals, and reloads hold exactly."""
     def test_switch_and_pass_are_written(self, tmp_path):
+        """The saved turn records both the switch and the pass."""
         path = save(north_after_a_pass(), tmp_path)
         turn = last_turn(read_kfen(str(path)))
 
@@ -307,6 +331,7 @@ class TestSavedTurnState:
         assert '"attack_passed": true' in path.read_text()
 
     def test_turn_without_a_pass_writes_no_key(self, tmp_path):
+        """A turn without a pass writes no attack-passed key."""
         board = ongoing_board()
         board.create_and_place_unit(5, 5, INF, NORTH)
         board.make_turn_move(5, 5, 6, 5)
@@ -314,6 +339,7 @@ class TestSavedTurnState:
         assert "attack_passed" not in save(board, tmp_path).read_text()
 
     def test_loaded_turn_undoes_to_the_movement_phase(self, tmp_path):
+        """A loaded passed turn still undoes to the movement phase."""
         board = load(save(north_after_a_pass(), tmp_path))
 
         assert board.current_phase == "B"
@@ -337,6 +363,7 @@ class TestSavedTurnState:
         assert board.get_attacks_this_turn() == 1
 
     def test_switch_without_attack_or_pass_is_saved(self, tmp_path):
+        """A lone switch saves without an attack or a pass."""
         board = ongoing_board()
         board.switch_to_battle_phase()
         board = load(save(board, tmp_path))
@@ -348,6 +375,7 @@ class TestSavedTurnState:
         assert board.current_phase == "M"
 
     def test_attack_is_saved_with_its_switch(self, tmp_path):
+        """The attack saves together with its switch."""
         board = north_before_a_charge()
         board.switch_to_battle_phase()
         board.make_turn_attack(7, 6)
@@ -361,6 +389,7 @@ class TestSavedTurnState:
         assert board.current_phase == "M"
 
     def test_saved_again_after_loading(self, tmp_path):
+        """A loaded turn saves again identically."""
         board = load(save(north_after_a_pass(), tmp_path))
         turn = last_turn(read_kfen(str(save(board, tmp_path, "again.kfen"))))
 
@@ -384,11 +413,13 @@ class TestSavedTurnState:
         assert board.current_phase == "M"
 
     def test_passed_turn_saved_in_the_movement_phase_is_refused(self, tmp_path):
+        """A passed turn saved in the movement phase is refused."""
         path = rewrite(save(north_after_a_pass(), tmp_path), set_game_phase_to_movement)
         with pytest.raises(ValueError, match="battle phase"):
             load(path)
 
     def test_attack_and_pass_together_are_refused(self, tmp_path):
+        """An attack and a pass together are refused."""
         board = north_before_a_charge()
         board.switch_to_battle_phase()
         board.make_turn_attack(7, 6)
@@ -397,17 +428,20 @@ class TestSavedTurnState:
             load(path)
 
     def test_pass_that_is_not_true_or_false_is_refused(self, tmp_path):
+        """A pass flag that is not true or false is refused."""
         path = rewrite(save(north_after_a_pass(), tmp_path), write_the_pass_as_a_word)
         with pytest.raises(ValueError, match="attack_passed"):
             read_kfen(str(path))
 
     def test_other_phase_changes_are_refused(self, tmp_path):
+        """Phase changes other than movement-to-battle are refused."""
         path = rewrite(save(north_after_a_pass(), tmp_path), switch_back_in_the_last_turn)
         with pytest.raises(ValueError, match="unsupported phase change"):
             load(path)
 
 
 class TestHistoryInForce:
+    """The history stays in force: replaced moves were never played."""
     def test_replaced_move_is_not_written(self, tmp_path):
         """A move that was undone for another one was not played."""
         board = ongoing_board()
@@ -426,6 +460,7 @@ class TestHistoryInForce:
         assert board.get_unit(6, 10) is not None
 
     def test_redone_action_is_written_once(self, tmp_path):
+        """A redone action is written into the save exactly once."""
         board = ongoing_board()
         board.create_and_place_unit(5, 5, INF, NORTH)
         board.make_turn_move(5, 5, 6, 5)
@@ -458,6 +493,7 @@ class TestHistoryInForce:
 
         # Four actions per turn: a move, the switch, a pass, the end of turn
         def play_turn(row, col):
+            """Plays one turn's move and switches to battle."""
             board.make_turn_move(row, col, row + (1 if row == 5 else -1), col)
             board.switch_to_battle_phase()
             board.pass_attack()
@@ -520,12 +556,14 @@ class TestOwedRetreats:
     """
 
     def test_the_two_lists_are_told_apart(self):
+        """The pending list stays empty while the owed obligation stands."""
         board = south_owes_a_retreat()
         assert board.get_pending_retreats() == []
         assert board.get_units_must_retreat() == [(7, 6)]
         assert board.get_retreats_owed() == [(7, 6)]
 
     def test_pending_and_owed_are_both_listed(self):
+        """The pending list and the owed obligation can both be listed."""
         board = south_owes_a_retreat()
         # North's infantry at (10, 10) dislodged, waiting for North's turn
         board.add_pending_retreat(10, 10)
@@ -534,6 +572,7 @@ class TestOwedRetreats:
         assert board.get_retreats_owed() == [(10, 10), (7, 6)]
 
     def test_undone_retreat_move_gives_the_obligation_back(self):
+        """Undoing the retreat move restores the obligation."""
         board = south_owes_a_retreat()
         board.make_turn_move(7, 6, 6, 5)
         board.undo()
@@ -543,6 +582,7 @@ class TestOwedRetreats:
         assert board.get_retreats_owed() == [(7, 6)]
 
     def test_kfen_keeps_the_obligation(self, tmp_path):
+        """KFEN keeps the owed obligation across a save."""
         path = save(south_owes_a_retreat(), tmp_path)
         assert read_kfen(str(path)).game_state.pending_retreats == [
             {"row": 7, "col": 6},
@@ -550,11 +590,13 @@ class TestOwedRetreats:
         refuses_everything_but_the_retreat(load(path))
 
     def test_fen_keeps_the_obligation(self):
+        """FEN keeps the owed obligation in its tail."""
         text = board_to_fen(south_owes_a_retreat())
         assert text.endswith("/S/M/[]/2/[7,6]")
         refuses_everything_but_the_retreat(fen_to_board(text))
 
     def test_both_lists_survive_a_kfen_round_trip(self, tmp_path):
+        """Both lists survive a KFEN round trip."""
         board = south_owes_a_retreat()
         board.add_pending_retreat(10, 10)
         loaded = load(save(board, tmp_path))
@@ -599,22 +641,27 @@ def attack_on_north_infantry(board):
 
 
 def name_an_empty_square(data):
+    """Marks a dislodged unit on an empty square."""
     data["game_state"]["dislodged_units"] = [{"row": 5, "col": 5}]
 
 
 def name_an_enemy_unit(data):
+    """Marks a dislodged unit on an enemy-occupied square."""
     data["game_state"]["dislodged_units"] = [{"row": 3, "col": 2}]
 
 
 def switch_the_destroying_rule_back_on(data):
+    """Turns the dislodged-unit destruction rule on."""
     data["rules"]["dislodged_offline_unit_destroyed"] = True
 
 
 def write_the_key_as_a_word(data):
+    """Writes the dislodged-units key as a word instead of a list."""
     data["game_state"]["dislodged_units"] = "none"
 
 
 def drop_dislodged_units(data):
+    """Deletes the dislodged-units key from the save."""
     del data["game_state"]["dislodged_units"]
 
 
@@ -626,6 +673,7 @@ class TestDislodgedUnits:
     """
 
     def test_it_stays_and_adds_nothing(self):
+        """A dislodged unit stays listed and adds nothing new."""
         board = south_has_a_dislodged_unit()
         assert board.get_units_must_retreat() == []
         assert board.get_dislodged_units() == [(1, 2)]
@@ -635,18 +683,21 @@ class TestDislodgedUnits:
         assert attack_on_north_infantry(board) == 0
 
     def test_cleared_with_the_turn(self):
+        """The dislodged marking clears with the turn."""
         board = south_has_a_dislodged_unit()
         board.end_turn()
         assert board.get_dislodged_units() == []
         assert board.is_unit_retreated(1, 2) is False
 
     def test_a_retreat_by_move_is_not_one(self):
+        """A retreat made by move stops being a pending retreat."""
         board = south_owes_a_retreat()
         board.make_turn_move(7, 6, 6, 5)
         assert board.is_unit_retreated(6, 5) is True
         assert board.get_dislodged_units() == []
 
     def test_kfen_round_trip(self, tmp_path):
+        """The dislodged marking survives a KFEN round trip."""
         board = south_has_a_dislodged_unit()
         path = save(board, tmp_path)
         assert read_kfen(str(path)).game_state.dislodged_units == [
@@ -666,6 +717,7 @@ class TestDislodgedUnits:
         assert attack_on_north_infantry(loaded) == 4
 
     def test_key_is_written_only_when_there_is_one(self, tmp_path):
+        """The dislodged-units key writes only when a unit is marked."""
         path = save(north_after_a_pass(), tmp_path)
         assert "dislodged_units" not in json.loads(path.read_text())["game_state"]
 
@@ -679,11 +731,13 @@ class TestDislodgedUnits:
         ],
     )
     def test_files_that_cannot_be_played_are_refused(self, tmp_path, edit, message):
+        """Saves edited into impossible shapes are refused with the reason."""
         path = rewrite(save(south_has_a_dislodged_unit(), tmp_path), edit)
         with pytest.raises(ValueError, match=message):
             load(path)
 
     def test_only_a_unit_that_still_stood_there_can_be_marked(self):
+        """Only a unit still standing on its square can be marked dislodged."""
         board = north_after_a_pass()
         with pytest.raises(ValueError, match="has moved this turn"):
             board.mark_dislodged(6, 5)
@@ -710,6 +764,7 @@ class TestUnitsPutBack:
     """
 
     def test_undone_capture_puts_the_same_unit_back(self):
+        """An undone capture puts the same unit back on the board."""
         board = ongoing_board()
         for row, col, owner in ((7, 5, NORTH), (6, 6, NORTH), (7, 6, SOUTH)):
             board.create_and_place_unit(row, col, INF, owner)
@@ -725,6 +780,7 @@ class TestUnitsPutBack:
         assert board.get_unit(7, 6) is unit
 
     def test_unit_lost_for_want_of_a_square_comes_back_the_same(self):
+        """A unit lost for want of a retreat square comes back identical on undo."""
         board = Board()
         for row, col, owner in ((0, 0, SOUTH), (0, 1, NORTH), (1, 0, NORTH), (1, 1, NORTH)):
             board.create_and_place_unit(row, col, INF, owner)
@@ -737,6 +793,7 @@ class TestUnitsPutBack:
         assert board.get_unit(0, 0) is unit
 
     def test_rewound_into_its_turn_the_unit_still_counts_as_moved(self):
+        """A unit rewound into its own turn still counts as moved."""
         board = south_owes_a_retreat()
         board.make_turn_move(7, 6, 6, 5)
         unit = board.get_unit(6, 5)
@@ -770,6 +827,7 @@ class TestRetreatMoveMark:
     """
 
     def test_undo_and_redo_of_the_retreat_move(self):
+        """The retreat move undoes and redoes coherently."""
         board = south_owes_a_retreat()
         board.make_turn_move(7, 6, 6, 5)
         assert board.get_units_retreated_this_turn() == [(6, 5)]
@@ -779,6 +837,7 @@ class TestRetreatMoveMark:
         assert board.get_units_retreated_this_turn() == [(6, 5)]
 
     def test_kfen_keeps_the_mark_and_fen_refuses(self, tmp_path):
+        """KFEN keeps the moved dislodged mark while FEN refuses it."""
         board = south_owes_a_retreat()
         board.make_turn_move(7, 6, 6, 5)
         # An enemy two squares from the retreated unit: in range, were it allowed

@@ -1,6 +1,6 @@
-"""Test suite for display coordinate mapping.
-
-Tests screen-to-board coordinate conversion, highlights, and rendering.
+"""Test suite for the display coordinate mapping.
+Covers screen-to-board conversion, the highlights, and the rendering.
+Runs against a real Board and the console display objects.
 """
 
 from pykrieg import Board

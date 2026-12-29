@@ -1,5 +1,6 @@
-"""
-Sphinx configuration file for Pykrieg documentation.
+"""Sphinx configuration for the Pykrieg documentation.
+Puts the src tree on the path so the autodoc imports the real distribution.
+Carries the project metadata and the theme setup.
 """
 
 import os

@@ -1,7 +1,6 @@
-"""
-Edge case tests for KFEN (Krieg Forsyth-Edwards Notation) module.
-
-This module tests boundary conditions, special cases, and error scenarios.
+"""Edge case tests for the KFEN module.
+Covers the boundary conditions, the special cases, and the error scenarios.
+The happy-path battery leaves those open; this one closes them.
 """
 
 import json

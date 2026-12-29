@@ -1,7 +1,6 @@
-"""
-Property-based tests for KFEN (Krieg Forsyth-Edwards Notation) module.
-
-This module uses Hypothesis to verify invariants across generated inputs.
+"""Property-based tests for the KFEN module.
+Hypothesis verifies the invariants across generated inputs.
+Runs headless with the generated documents.
 """
 
 import json

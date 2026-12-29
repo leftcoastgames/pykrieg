@@ -1,4 +1,7 @@
-"""Test suite for movement system (patch 0.1.2)."""
+"""Test suite for the movement system (patch 0.1.2).
+The movement laws: can_move and execute_move over the ruled reaches.
+Runs against a fresh classic board per test.
+"""
 
 import pytest
 

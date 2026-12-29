@@ -1,29 +1,8 @@
 #!/usr/bin/env python3
+"""Converts spreadsheet coordinates from the old A1 order to the new 1A order.
+The conversion matches Debord's original convention: the column letter first, then the row number.
+Runs over the test files and the documentation in place.
 """
-Automated script to convert spreadsheet coordinates from old format (A1)
-to new format (1A) throughout test files and documentation.
-
-This script converts the coordinate system to match Debord's original convention:
-- Old: LETTERS + NUMBERS (e.g., "A1" where A=column, 1=row)
-- New: NUMBERS + LETTERS (e.g., "1A" where 1=column, A=row)
-
-Usage:
-    python scripts/convert_test_coordinates.py [--dry-run] <file_or_directory> [...]
-
-Examples:
-    # Preview changes without modifying files
-    python scripts/convert_test_coordinates.py --dry-run tests/
-
-    # Apply changes to test files
-    python scripts/convert_test_coordinates.py tests/
-
-    # Apply changes to specific file
-    python scripts/convert_test_coordinates.py tests/test_coordinates.py
-
-    # Apply changes to documentation
-    python scripts/convert_test_coordinates.py docs/
-"""
-
 import argparse
 import re
 import sys

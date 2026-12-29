@@ -1,4 +1,7 @@
-"""Helpers shared by the test modules."""
+"""Helpers shared by the test modules.
+Carries the corner-piece boards and the small setups the batteries reuse.
+One infantry per side, in corners no other test uses.
+"""
 
 from typing import Dict, Tuple
 

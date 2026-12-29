@@ -1,8 +1,6 @@
-"""Tests for pathfinding-based movement validation.
-
-This module tests the BFS pathfinding algorithm that ensures units cannot move
-through solid walls of enemy units, but can move through friendly units and gaps
-in enemy lines.
+"""Tests for the pathfinding-based movement validation.
+The BFS refuses moves through solid enemy walls.
+Friendly units and gaps in the enemy lines stay passable.
 """
 
 from pykrieg.board import Board

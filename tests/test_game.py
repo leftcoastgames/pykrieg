@@ -27,7 +27,9 @@ def _battle_scarred_board() -> Board:
 
 
 class TestGameRecord:
+    """The game record: from_board records the final position and the headers."""
     def test_from_board_records_the_final_position(self):
+        """from_board records the position after the played moves as the final board."""
         board = create_default_game()
         board.push(next(iter(board.legal_moves)))
         game = Game.from_board(board)
@@ -35,6 +37,7 @@ class TestGameRecord:
         assert game.result() == 'ONGOING'
 
     def test_headers_carry_the_metadata(self):
+        """The record's headers carry the given metadata."""
         board = create_default_game()
         game = Game.from_board(board, KFENMetadata(game_name='Test', event='Suite'))
         headers = game.headers
@@ -43,6 +46,7 @@ class TestGameRecord:
         assert headers['result'] == 'ONGOING'
 
     def test_mainline_lists_moves_and_attacks(self):
+        """The mainline lists the moves and the attacks a battle-scarred board played."""
         board = _battle_scarred_board()
         game = Game.from_board(board)
         moves = list(game.mainline())
@@ -51,6 +55,7 @@ class TestGameRecord:
         assert moves[0].target_square == 5 * 25 + 12
 
     def test_mainline_covers_movement_moves(self):
+        """The mainline covers plain movement moves too."""
         board = create_default_game()
         played = []
         for _ in range(3):
@@ -62,7 +67,9 @@ class TestGameRecord:
 
 
 class TestReadWrite:
+    """Reading and writing: records roundtrip through paths and streams."""
     def test_roundtrip_through_a_path(self):
+        """A record roundtrips through a file path."""
         import os
         import tempfile
 
@@ -77,6 +84,7 @@ class TestReadWrite:
         assert loaded.board().unit_map() == game.board().unit_map()
 
     def test_roundtrip_through_a_stream(self):
+        """A record roundtrips through a stream."""
         board = create_default_game()
         game = Game.from_board(board)
         stream = io.StringIO()
@@ -85,6 +93,7 @@ class TestReadWrite:
         assert loaded.board().unit_map() == board.unit_map()
 
     def test_the_record_loads_as_a_kfen_document_too(self):
+        """The record loads as a KFEN document through kfen_loads."""
         from pykrieg.kfen import kfen_loads
 
         board = create_default_game()
@@ -94,7 +103,9 @@ class TestReadWrite:
 
 
 class TestExtraction:
+    """Extraction: the dataclasses left the namespace; the names ride the exports."""
     def test_the_dataclasses_left_the_top_level_namespace(self):
+        """The game dataclasses no longer sit in pykrieg's top-level namespace."""
         import pykrieg
 
         for name in DATA_NAMES:
@@ -104,6 +115,7 @@ class TestExtraction:
             assert getattr(pykrieg.kfen, name) is not None
 
     def test_game_names_are_exported(self):
+        """The game-record names ride the package exports."""
         import pykrieg
 
         for name in ('game', 'Game', 'read_game', 'write_game'):

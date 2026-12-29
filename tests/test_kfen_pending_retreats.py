@@ -1,4 +1,7 @@
-"""Test pending retreats serialization in KFEN format."""
+"""Tests for pending-retreat serialization in the KFEN format.
+The owed retreats ride the document across saves.
+Runs headless with the temp-file fixtures.
+"""
 
 import tempfile
 from pathlib import Path

@@ -1,6 +1,6 @@
-"""Test suite for console interface.
-
-Tests display, parsing, mouse handling, input buffer, and game integration.
+"""Test suite for the console interface.
+Covers the display, the parsing, the mouse handling, the input buffer, and the game integration.
+The suite runs against a real Board and the console package's own objects.
 """
 
 import os

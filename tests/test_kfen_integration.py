@@ -1,7 +1,6 @@
-"""
-Integration tests for KFEN (Krieg Forsyth-Edwards Notation) module.
-
-This module tests KFEN integration with the Board class and other systems.
+"""Integration tests for the KFEN module.
+KFEN integrates with the Board class and the other systems.
+Runs headless with the temp-file fixtures.
 """
 
 import os

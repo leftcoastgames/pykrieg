@@ -1,7 +1,6 @@
-"""
-Success criteria tests for Pykrieg 0.1.0.
-
-These tests verify the acceptance criteria defined in the implementation plan.
+"""Success criteria tests for Pykrieg 0.1.0.
+The acceptance criteria from the implementation plan, verified end to end.
+Runs against a fresh classic board per test.
 """
 
 from pykrieg import Board

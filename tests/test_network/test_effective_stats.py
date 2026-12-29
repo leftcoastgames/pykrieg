@@ -1,4 +1,7 @@
-"""Tests for effective stats (online/offline units)."""
+"""Tests for the effective stats: online versus offline units.
+The network state drives the stats the combat and the movement read.
+Runs against a fresh classic board per test.
+"""
 
 
 from pykrieg.board import Board

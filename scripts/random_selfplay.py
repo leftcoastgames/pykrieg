@@ -1,20 +1,6 @@
-"""Random self-play with invariant checks (CI gate).
-
-Plays whole games with a fixed seed, choosing only among legal actions. The
-player closes in on the enemy most of the time, so that battles happen. After
-every action the engine's invariants are checked, and undo, then redo, must
-restore exactly the state before and after it. At the end of a game every
-action still on the undo stack is undone, then redone, with the same
-comparison at each step. At the end of every turn the position is written to
-KFEN, read back and compared with the live board.
-
-Usage::
-
-    python scripts/random_selfplay.py                  # the gate itself
-    python scripts/random_selfplay.py --write-default PATH --save PATH
-
-The second form regenerates the default position and a sample save from a
-valid game.
+"""Random self-play with invariant checks (the CI gate).
+Plays seeded games among the legal actions, closing on the enemy so battles happen.
+Every action's invariants, undo, and redo are checked for exact restoration.
 """
 import argparse
 import random
@@ -51,6 +37,7 @@ STATE_GETTERS = (
 
 
 def squares(board: Board) -> List[Square]:
+    """Every square of the board as coordinate pairs."""
     return [(row, col) for row in range(board.rows) for col in range(board.cols)]
 
 
@@ -79,6 +66,7 @@ def snapshot(board: Board, arsenals: List[Square]) -> tuple:
 
 
 def check_invariants(board: Board) -> None:
+    """Asserts the engine's per-turn invariants: the five-move cap and the one-attack cap."""
     assert board.get_moves_this_turn() <= 5
     assert board.get_attacks_this_turn() <= 1
     for row, col in squares(board):
@@ -140,6 +128,7 @@ def replay_whole_game(board: Board, arsenals, trail, opening, stats) -> None:
 
 
 def legal_moves(board: Board) -> List[Tuple[Square, Square]]:
+    """Every legal movement move on the board as from/to pairs."""
     moves = []
     for row, col in squares(board):
         if board.get_unit(row, col) is None:
@@ -156,6 +145,7 @@ def legal_moves(board: Board) -> List[Tuple[Square, Square]]:
 
 
 def legal_attacks(board: Board) -> List[Square]:
+    """Every legal attack's target square."""
     return [
         (row, col)
         for row, col in squares(board)
@@ -193,6 +183,7 @@ def choose_move(board: Board, rng: random.Random, moves) -> Tuple[Square, Square
             return rng.choice(charges)
 
     def distance_to_enemy(move):
+        """The Chebyshev distance from a move's target to the nearest enemy."""
         target = move[1]
         return min(max(abs(target[0] - row), abs(target[1] - col)) for row, col in enemy)
 
@@ -255,11 +246,13 @@ def play_turn(board: Board, rng: random.Random, arsenals, stats, trail) -> bool:
 
 
 def count(stats: Dict[str, int], name: str) -> None:
+    """Bumps one named counter in the stats dict."""
     stats[name] = stats.get(name, 0) + 1
 
 
 def play_game(seed: int, turns: int, stats: Dict[str, int], scratch: Optional[Path],
               ruleset: Optional[RuleSet] = None):
+    """Plays one seeded self-play game with invariant checks and optional undo/redo probing."""
     rng = random.Random(seed)
     board = create_default_game(ruleset=ruleset)
     board.enable_networks()
@@ -298,6 +291,7 @@ COUNTED = ("games", "turns", "moves", "attacks", "passes", "undo_redo", "replaye
 
 
 def report(label: str, stats: Dict[str, int]) -> None:
+    """Prints the counted outcomes and the raw stats under a label."""
     played = {name: stats[name] for name in COUNTED}
     rest = {key: value for key, value in stats.items()
             if key not in COUNTED and key != "undo_checks"}
@@ -306,6 +300,7 @@ def report(label: str, stats: Dict[str, int]) -> None:
 
 
 def main() -> int:
+    """Parses the CLI, runs the games, and reports."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--games", type=int, default=5)
     parser.add_argument("--turns", type=int, default=40)
@@ -353,6 +348,7 @@ def main() -> int:
 
 
 def new_stats(undo: bool) -> Dict[str, int]:
+    """A fresh stats dict with the counted keys zeroed."""
     keys = ("turns", "moves", "attacks", "passes", "undo_redo", "replayed",
             "roundtrips", "games")
     stats: Dict[str, int] = dict.fromkeys(keys, 0)

@@ -1,4 +1,7 @@
-"""Tests for terrain combat modifiers."""
+"""Tests for the terrain combat modifiers.
+The terrain defense bonuses and the combat previews hold per terrain kind.
+Runs against a fresh classic board per test.
+"""
 
 
 from pykrieg.board import Board

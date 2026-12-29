@@ -1,7 +1,6 @@
-"""Test suite for combat system in Pykrieg.
-
-This module provides comprehensive tests for vector-based combat calculation,
-cavalry charge mechanics, retreat tracking, and turn management.
+"""Test suite for the combat system.
+Covers the vector-based combat calculation and the cavalry charge mechanics.
+Retreat tracking and turn management complete the battery.
 """
 
 import pytest

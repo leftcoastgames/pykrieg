@@ -1,3 +1,8 @@
+"""Protocol integration tests.
+The frontend loop is parse, handle, render.
+A real engine drives full sessions through the typed surface.
+"""
+
 # Protocol integration tests — the frontend loop is parse, handle, render
 
 from typing import List
@@ -25,12 +30,15 @@ class SimpleEngine(UCIEngine):
         self.position_set = False
 
     def get_name(self) -> str:
+        """The integration backend's fixed engine name."""
         return 'Pykrieg Test Engine'
 
     def get_author(self) -> str:
+        """The integration backend's fixed author."""
         return 'Pykrieg Test Team'
 
     def go(self, params: GoParameters) -> Move:
+        """The integration backend plays a deterministic deterministic-search move per call."""
         # Generate deterministic moves for testing
         self.move_counter += 1
         row = (self.move_counter // 24) % 19 + 1
@@ -38,24 +46,30 @@ class SimpleEngine(UCIEngine):
         return Move((row, col), (row, col + 1))
 
     def position(self, position: 'Position') -> None:
+        """The integration backend records that a position arrived."""
         super().position(position)
         self.position_set = True
 
     def status(self) -> StatusResponse:
+        """The integration backend's fixed movement-phase status."""
         return StatusResponse(turn='NORTH', phase='movement', turn_number=1)
 
     def network(self) -> NetworkResponse:
+        """The integration backend's fixed network counts."""
         return NetworkResponse(
             north_online=10, north_offline=2, south_online=10, south_offline=2
         )
 
     def victory(self) -> VictoryResponse:
+        """The integration backend's ongoing victory read."""
         return VictoryResponse()
 
     def phase(self, phase: str | None = None) -> PhaseResponse:
+        """The integration backend's phase read, honoring an explicit phase."""
         return PhaseResponse(phase=phase or 'movement')
 
     def retreats(self) -> RetreatsResponse:
+        """The integration backend's empty retreats read."""
         return RetreatsResponse(squares=[])
 
 
@@ -81,8 +95,9 @@ class MockFrontend:
 
 
 class TestProtocolIntegration:
+    """The protocol integration: the frontend loop is parse, handle, render."""
     def test_full_initialization_sequence(self) -> None:
-        """Test complete engine initialization sequence."""
+        """The complete initialization sequence runs end to end."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 
@@ -388,6 +403,7 @@ class TestProtocolIntegration:
         original_go = engine.go
 
         def no_moves_go(params):  # type: ignore[no-untyped-def]
+            """A backend whose go returns nothing — the no-move path's driver."""
             return None
 
         engine.go = no_moves_go  # type: ignore[method-assign]
@@ -410,7 +426,7 @@ class TestProtocolIntegration:
         engine.go = original_go  # type: ignore[method-assign]
 
     def test_cleanup_on_quit(self) -> None:
-        """Test cleanup when quit command is sent."""
+        """Quits the frontend and proves the engine cleaned up."""
         engine = SimpleEngine()
         frontend = MockFrontend(engine)
 

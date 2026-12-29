@@ -1,4 +1,7 @@
-"""Tests for adjacency-based relay propagation configuration."""
+"""Tests for the adjacency-based relay propagation configuration.
+The option's off state is the default the suite pins.
+The relay serves by line unless the option says otherwise.
+"""
 
 
 from pykrieg.board import Board

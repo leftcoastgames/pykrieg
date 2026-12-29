@@ -1,4 +1,7 @@
-"""Test relay chaining in console game context."""
+"""Tests relay chaining in the console game context.
+The relay's propagation walks the same engine paths the network suite pins.
+Boards roundtrip through FEN across the cases.
+"""
 
 import os
 import tempfile

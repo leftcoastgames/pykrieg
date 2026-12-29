@@ -1,7 +1,6 @@
-"""
-Performance tests for KFEN (Krieg Forsyth-Edwards Notation) module.
-
-This module tests that KFEN operations meet performance requirements.
+"""Performance tests for the KFEN module.
+The operations meet their timing requirements on the standard documents.
+Runs headless with the temp-file fixtures.
 """
 
 import os
