@@ -2,6 +2,27 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-29 — the README wears the template (for #31)
+
+- `template_lint` had been reporting six findings on the README (six H2
+  sections outside the canon, the missing `## Usage` anchor) and
+  CONTRIBUTING drift — all advisory: exit 0 by design plus `|| true` in
+  standards-check. The strict-flip ask is recorded as standards#139; the
+  vendor audit that surfaced it is standards#138.
+- The README carries the template's exact H2 set now: CI/CD, Usage,
+  Credits, Licenses. About, Installation, Features, Quick Start, Rule
+  Options and Testing folded into Usage or died; the CI/CD slot holds the
+  exact ci.yml commands; the Python quickstart teaches the canonical
+  surface (`create_default_game`, `legal_moves`, `push`/`pop`) instead of
+  the legacy verbs; the status line reads shipped at 0.4.0. The author
+  wrote the prose; the agent moved structure and code.
+- CONTRIBUTING.md returns to canon verbatim (its copy had kept two
+  em-dash lines the template has since scrubbed).
+- Linter quirk found while landing this: `markdown_lint` reads `#`
+  comment lines inside fenced code as headings (no fence awareness), so
+  a code comment trips the heading-order rule. Noted on standards#139 —
+  the strict flip needs fence awareness first.
+
 ## 2026-12-29 — the ship: 0.4.0 is on PyPI, both distributions (the #5 series closes)
 
 - `v0.4.0` (annotated) cut on `main` @ `8a47e1e` by `release.sh cut`; the
