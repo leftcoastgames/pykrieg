@@ -11,7 +11,7 @@ EXPECTED_ALL = [
     # The packages
     'board', 'combat', 'constants', 'fen', 'game', 'kfen', 'layout',
     'movement', 'moves', 'ruleset', 'squares', 'types', 'turn',
-    'validation', 'victory',
+    'validation', 'victory', 'zobrist',
     # The board and its vocabulary
     'Board', 'Move', 'MoveKind', 'LegalMoveGenerator', 'Square', 'SQUARES', 'IntoSquare',
     'square', 'square_name', 'parse_square', 'square_row', 'square_col',
@@ -28,6 +28,8 @@ EXPECTED_ALL = [
     'RejectionReason', 'IllegalActionError', 'Status', 'describe_rejection',
     # The game's end
     'Outcome', 'Termination',
+    # The position's identity
+    'zobrist_hash',
     # The game record
     'Game', 'read_game', 'write_game',
 ]

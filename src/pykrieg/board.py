@@ -3153,6 +3153,42 @@ class Board:
             return '*'
         return outcome.result()
 
+    def is_repetition(self, count: int = 3) -> bool:
+        """Return whether the position has occurred `count` times in this game, now included.
+
+        The game has no repetition rule; this is the engine's predicate, the way
+        python-chess's is_repetition() is, for a search that wants to see a
+        shuffle. Two positions are the same when their Zobrist keys are (see
+        :func:`pykrieg.zobrist.zobrist_hash`): the turn number does not count.
+
+        The whole undo history is walked back and replayed, so the cost grows
+        with the game, and a history trimmed by a cap cannot show what it no
+        longer holds. The board is exactly as it was afterwards, a pending redo
+        stack included. A search that asks at every node keeps its own keys.
+
+        Args:
+            count: How many occurrences, the current one included, make a repetition
+
+        Returns:
+            True when the position has occurred at least ``count`` times
+        """
+        from .zobrist import zobrist_hash
+
+        current = zobrist_hash(self)
+        manager = self._undo_redo_manager
+        seen = 1
+        walked = 0
+        try:
+            while seen < count and manager.can_undo():
+                manager.undo(self)
+                walked += 1
+                if zobrist_hash(self) == current:
+                    seen += 1
+        finally:
+            for _ in range(walked):
+                manager.redo(self)
+        return seen >= count
+
     def status(self) -> Status:
         """Return the position's validity flags — checking instead of raising.
 

@@ -39,6 +39,8 @@ The packages
 
 .. module:: pykrieg.victory
 
+.. module:: pykrieg.zobrist
+
 pykrieg.squares
 ===============
 
@@ -156,6 +158,13 @@ The game's end
 .. autoclass:: pykrieg.Outcome
 
 .. autoclass:: pykrieg.Termination
+
+pykrieg.zobrist
+===============
+
+The position hash
+
+.. autofunction:: pykrieg.zobrist_hash
 
 pykrieg.game
 ============

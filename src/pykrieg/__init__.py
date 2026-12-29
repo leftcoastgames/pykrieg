@@ -22,6 +22,7 @@ from . import turn as turn
 from . import types as types
 from . import validation as validation
 from . import victory as victory
+from . import zobrist as zobrist
 from .board import Board
 from .combat import CombatOutcome as CombatOutcome
 from .combat import calculate_attack_power as calculate_attack_power
@@ -106,6 +107,7 @@ from .victory import VictoryResult as VictoryResult
 from .victory import check_network_collapse as check_network_collapse
 from .victory import check_total_annihilation as check_total_annihilation
 from .victory import check_victory_conditions as check_victory_conditions
+from .zobrist import zobrist_hash as zobrist_hash
 
 __all__ = [
     # The packages
@@ -124,6 +126,7 @@ __all__ = [
     'turn',
     'validation',
     'victory',
+    'zobrist',
     # The board and its vocabulary
     'Board',
     'Move',
@@ -168,6 +171,8 @@ __all__ = [
     # The game's end
     'Outcome',
     'Termination',
+    # The position's identity
+    'zobrist_hash',
     # The game record
     'Game',
     'read_game',

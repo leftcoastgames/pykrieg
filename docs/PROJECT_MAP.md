@@ -165,6 +165,7 @@ Rule modules read it; the console, the protocol, and the saves serialize it.
   - `peek()` — Return the last pushed move without unplaying it.
   - `outcome()` — Return how the game ended, or None while it is ongoing.
   - `result()` — Return the traditional score string — '1-0', '0-1', '1/2-1/2' — or '*' while ongoing.
+  - `is_repetition(count)` — Return whether the position has occurred `count` times in this game, now included.
   - `status()` — Return the position's validity flags — checking instead of raising.
   - `unit_at(square)` — Return the unit on a square given in any accepted form, or None.
   - `remove_unit(square)` — Remove and return the unit on a square given in any accepted form, or None.
@@ -646,6 +647,16 @@ Board consults it after each accepted action; console and protocol report its ve
 - `check_total_annihilation(board, player)` — Check if player has been totally annihilated (no units remaining).
 - `check_network_collapse(board, player)` — Check if player's network has collapsed.
 - `check_victory_conditions(board)` — Check all victory conditions and return game state.
+
+## src/pykrieg/zobrist.py
+
+The Zobrist hash — a position's identity, for transposition tables and repetition.
+zobrist_hash() folds every rule-bearing field of a board into a 64-bit key from a fixed table.
+Engines key their tables with it; Board.is_repetition() counts a position's return with it.
+
+- `_key()` — Draw one key from the seeded generator; the sequence is the table.
+- `_rule_keys(board)` — The rule option keys, drawn once on the first board that asks.
+- `zobrist_hash(board)` — Return the 64-bit Zobrist key of the position the board holds.
 
 ## console/src/pykrieg_console/__init__.py
 

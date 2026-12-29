@@ -111,9 +111,9 @@ True
 ```
 
 In the movement phase that is one `Move` per unit-and-destination the turn
-law allows — five units may move, a unit that has moved does not move
+law allows (five units may move, a unit that has moved does not move
 again, a unit out of communication can do nothing, and while a dislodged
-unit owes its retreat nothing else in its army acts — and then the turn's
+unit owes its retreat nothing else in its army acts), and then the turn's
 two orders: the switch to the battle phase and the turn's end. In the
 battle phase it is one attack `Move` per target the side may fire on, then
 the pass and, once the attack has been made or declined, the turn's end.
@@ -164,12 +164,12 @@ Move.pass_attack()
 
 ## Playing
 
-`board.push(move)` plays any form — a step in the movement phase, an
+`board.push(move)` plays any form: a step in the movement phase, an
 attack in the battle phase, and the orders wherever the turn law allows
 them, so a whole game runs through `push()` and `pop()` alone. A rejected
 action raises `IllegalActionError` and consumes nothing. `board.pop()`
-takes the last pushed move back — and only that far, however many orders
-were pushed after it — `board.peek()` looks at it, and `board.move_stack`
+takes the last pushed move back, and only that far, however many orders
+were pushed after it; `board.peek()` looks at it, and `board.move_stack`
 remembers them:
 
 ```python
@@ -336,6 +336,40 @@ boundaries; redo brings it back:
 Relay('NORTH')
 >>> game.undo()
 >>> game.redo()
+```
+
+## A position's identity
+
+`zobrist_hash(board)` is a 64-bit key over every field the rules read:
+units, terrain, arsenals standing and destroyed, retreats owed, the side to
+move, the phase, what the turn has spent, whether the lines of communication
+are in force, the rule options. It reads nothing else, so two boards
+holding the same position hash the same however they came by it. The table is
+fixed, so a key outlives the process that drew it; an engine keys a
+transposition table with it. A `Board` is mutable and keeps its identity
+hash, as python-chess's does.
+
+```python
+>>> from pykrieg import zobrist_hash
+>>> game = create_default_game()
+>>> root = zobrist_hash(game)
+>>> move = next(iter(game.legal_moves))
+>>> _ = game.push(move)
+>>> zobrist_hash(game) != root
+True
+>>> _ = game.pop()
+>>> zobrist_hash(game) == root
+True
+```
+
+`board.is_repetition(count)` walks the undo history and says whether the
+position has come back `count` times, the present one included. The game has
+no repetition rule; this is the engine's predicate, for a search that wants
+to see a shuffle:
+
+```python
+>>> game.is_repetition(2)
+False
 ```
 
 ## Rule options
