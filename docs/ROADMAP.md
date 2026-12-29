@@ -1,19 +1,18 @@
 # Pykrieg Roadmap
 
-`main` is the trunk (AGENTS.md §9); version work rides the `0.4.0`
-feature branch and merges into it when the 0.4.0 series is complete.
-Nothing is released until all three phases of the 0.4.0
-series are complete and their acceptance criteria hold.
+`main` is the trunk (AGENTS.md §9). The 0.4.0 series is complete — all
+three phases done and merged (#13) — and ships as the `v0.4.0` release
+under #5: the tag on `main`, the GitHub Release, both PyPI projects.
 
 ## Now
 
-- [x] migrate to the tracker: the skeleton joins this phase table (rides 0.4.0, no issue)
 - [x] close the 0.4.0 series — phase 2 (the console demo split) + phase 3 (the engine API) (#2)
+- [ ] ship 0.4.0: the tag, the GitHub Release, `pykrieg` and `pykrieg-console` on PyPI (#5)
 
 ## Next
 
-- the release bookkeeping: the v0.3.0 tag reconstruction (#5), the README
-  hero law and the docs site (#6), the comment-law audit (#8)
+- the post-release sweep: the stale branch cleanup (`2-console-demo-split`,
+  the gitea `0.4.0` mirror), the `pre-standardization` tag decision (#5)
 
 ## Later
 
@@ -340,9 +339,12 @@ Unscheduled, listed so the direction is visible:
 
 ## How we work
 
-- Feature branches merge into `0.4.0`; `main` moves only at releases.
-- `.github/workflows/gates.yml` is the definition of done: the suite with
-  doctests, ruff, mypy and random self-play, on Python 3.11–3.15.
+- Feature branches land on `main` through PRs (AGENTS.md §9); release tags
+  are cut on `main` by `standards/tools/release.sh`.
+- `.github/workflows/ci.yml` is the definition of done: `make check` (the
+  suite with doctests, ruff, mypy, the packaging/map/api-docs audits, the
+  markdown a11y rules and a self-play smoke) on Python 3.11–3.15, plus the
+  demo job that installs both distributions the way a user does.
 - Python versions: exactly those still receiving security fixes — the policy
   and the update checklist live in CONTRIBUTING.md.
 - The dev_log is updated with every change (the changelog retired 2026-12-18;

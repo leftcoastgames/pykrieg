@@ -50,11 +50,13 @@ The markdown a11y rules audit the docs in the same gate
   runtime dependencies) and `pykrieg-console` (the terminal demo, under
   `console/`, depends on the engine). Nothing with a user interface ships in
   the engine wheel; the demo never writes inside its install tree.
-- Releases: tag `v*` → `release.yml` builds, attaches to a GitHub Release,
-  and publishes to PyPI via trusted publishing (the `leftcoastgames` PyPI
-  account owns the project; the trusted publisher follows the GitHub repo).
-- Branches: `main` is the integration default; `0.4.0` is the active
-  development branch and merges to `main` when the version closes.
+- Releases: tag `v*` → `release.yml` gates, builds both distributions,
+  attaches them to a GitHub Release, and publishes both to PyPI via trusted
+  publishing (`pykrieg` is configured on the PyPI project; `pykrieg-console`
+  publishes through its pending publisher — the first publish creates it).
+- Branches: `main` is the integration default; all work rides feature
+  branches and lands through PRs; release tags are cut on `main` by
+  `standards/tools/release.sh` (the `0.4.0` series closed 2026-12-28).
 
 
 ## The repo specifics (from the old root CONTRIBUTING, the authorship bounds)
