@@ -148,19 +148,36 @@ def build_kfen_document(board: 'Board', metadata: Optional[KFENMetadata] = None)
     Args:
         board: The Board object to serialize
         metadata: Optional metadata for the game record; its save date
-            refreshes and its result follows the board's state
+            refreshes and its result follows the board's state. Without
+            it, the board's stored record is used - the created date is
+            born at the board's first save and stays with it
 
     Returns:
         KFENDocument object
     """
     from . import fen
 
-    # Use provided metadata or create default
+    # Use provided metadata, or the record the board carries, or a fresh one
     if metadata is None:
-        metadata = KFENMetadata()
-    else:
-        # Update save_date to current time
-        metadata.save_date = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
+        stored = dict(board.get_kfen_metadata() or {})
+        game_name = stored.get('game_name')
+        created = stored.get('created_date')
+        players = stored.get('players')
+        event = stored.get('event')
+        metadata = KFENMetadata(
+            game_name=game_name if isinstance(game_name, str) else None,
+            created_date=created if isinstance(created, str) else _default_timestamp(),
+            players=players if isinstance(players, dict) else None,
+            event=event if isinstance(event, str) else None,
+        )
+    # The save date always describes this save
+    metadata.save_date = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
+    # A game's created date is born at its first save and then travels with
+    # the board, so the next save keeps it
+    stored = board.get_kfen_metadata() or {}
+    if not stored.get('created_date'):
+        stored['created_date'] = metadata.created_date
+        board.set_kfen_metadata(stored)
 
     # Set result from board state
     if board.is_game_over():
@@ -886,6 +903,18 @@ def reconstruct_board_from_history(document: KFENDocument,
 
     # Set undo/redo state
     board.undo_redo_manager.max_history = document.undo_redo.max_history
+
+    # The record's identity fields travel with the document: a loaded game
+    # saves again under its own name and creation date (the save date
+    # describes saves, not the game, so it is not restored)
+    metadata = document.metadata
+    board._kfen_metadata = {
+        'game_name': metadata.game_name,
+        'created_date': metadata.created_date,
+        'players': metadata.players,
+        'event': metadata.event,
+        'result': metadata.result,
+    }
 
     return board
 

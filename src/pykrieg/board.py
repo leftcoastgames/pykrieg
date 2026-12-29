@@ -3180,7 +3180,6 @@ class Board:
         self._move_stack = []
         self._undo_redo_manager = UndoRedoManager(max_history=100)
         self._last_retreat_captures = []
-        self._kfen_metadata = None
         self._network_dirty = True
         for cache in (
             self._active_north, self._active_south, self._relay_online_status,
