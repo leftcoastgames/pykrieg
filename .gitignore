@@ -54,6 +54,7 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+.zai/
 
 # mypy
 .mypy_cache/
