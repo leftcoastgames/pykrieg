@@ -12,10 +12,11 @@ epics #52, #54, #53 and #55.
 - [x] close the 0.4.0 series — phase 2 (the console demo split) + phase 3 (the engine API) (#2)
 - [x] ship 0.4.0: the tag, the GitHub Release, `pykrieg` and `pykrieg-console` on PyPI (#5)
 - [x] ship 0.4.1: the KFEN round trip (#30)
-- [ ] land 0.4.2: the search primitives, the console migration, the
-  privatization wave (#38) — gate green on `0.4.2` @ `7b42df1`, PR held
-- [ ] cut `v0.4.2` by `release.sh` once merged: the tag, the GitHub
-  Release, both PyPI publishes
+- [x] land 0.4.2: the search primitives, the console migration, the
+  privatization wave (#38, PR #56, rebase-merged at `4ee9f49`)
+- [x] cut `v0.4.2`: the tag, the GitHub Release with all four artifacts,
+  both PyPI publishes (release run 52642970132); the install smoke ran
+  from PyPI and the shipped wheel answers the pinned start key
 
 ## Next
 
