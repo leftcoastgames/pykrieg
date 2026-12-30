@@ -2,6 +2,33 @@
 
 Append-only. Dated entries: what changed and why — evidence, not law.
 
+## 2026-12-29 — the ship: v0.4.2 on PyPI, both distributions (#38)
+
+- PR #56 (the search primitives, the console on the intended surface, the
+  privatization wave) landed on `main` by rebase at `4ee9f49`; CI green on
+  all nine checks (the 3.11-3.15 matrix, the demo, the flow gate,
+  gitleaks, standards conformance).
+- The gitleaks gate caught one finding on the first CI run:
+  `tests/test_zobrist.py`'s pinned `START_KEY` constant — the
+  start-position hash, a game constant, not a credential; the
+  generic-api-key rule sees KEY followed by a long hex and trips. Inspected
+  before anything else, no credential involved, so no revoke/rotate path:
+  the `gitleaks:allow` comment was folded into the introducing commit and
+  the branch force-pushed (`f7536f8` -> `bff4104`), after which the
+  full-history scan passed. The local pre-commit hook had scanned
+  per-commit clean — the full-history scan was what saw the bare line.
+- `release.sh cut` tagged `v0.4.2` on `main`; release.yml ran green (run
+  52642970132): the gate, then the GitHub Release with all four artifacts
+  and both PyPI publishes.
+- The install smoke ran from PyPI, not the checkout: a fresh venv installs
+  `pykrieg==0.4.2` and `pykrieg-console==0.4.2`; the shipped wheel's start
+  key answers `0x398d8f2baa605f10` — the pinned key, outliving the process
+  that drew it — the orders render (`phase pass endturn`), 139 legal
+  moves, and `python -m pykrieg_console` answers.
+- pr.sh merge did the rebase-merge and the branch deletion but was cut off
+  before the gitea mirror sync (the operator's 30-second tool cap); the
+  mirror follows its pull cycle, as its dev_log notes have it.
+
 ## 2026-12-29 — the ladder to 0.5.0: researched, sequenced and filed
 
 The research pass behind the 0.4.2 amendment, now written down and filed
